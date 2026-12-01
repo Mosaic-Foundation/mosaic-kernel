@@ -117,6 +117,8 @@ const ADDED: Record<string, string> = {
   "POST /feedback/screenshot": "Feedback: a screenshot for a bug report (signed in), the kernel's image upload",
   // News Sync's own type (2026-11-18): a News item's page reads it.
   "GET /news/:id": "News sync: one News item, for its page",
+  // When a process ends, for the line under every process page's header (2026-12-01).
+  "GET /process/:id/ends": "the end-date line under a process page's header",
 };
 
 interface Layer {
