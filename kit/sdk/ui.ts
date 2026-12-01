@@ -73,6 +73,7 @@ export { dayHeading, dayKey, groupByDay, shiftDay } from "../../ui/src/kit/dates
 export {
   apiRequest,
   apiUpload,
+  notifyItemsChanged,
   ApiError,
   useApi,
   useAction,

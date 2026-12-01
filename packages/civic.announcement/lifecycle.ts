@@ -6,9 +6,11 @@
 //
 // Authorization to edit:
 //   - The original author can always edit their own announcement.
-//   - A user with admin role can edit any announcement (e.g. to correct
-//     a factual error or enforce policy).
-//   - A non-admin author cannot edit another author's announcement.
+//   - An admin can edit an announcement posted as "Admin" (any admin's).
+//   - Nobody else edits an official's announcement, admins included (Adam,
+//     2026-12-01): an edit would stand publicly as the official's words.
+//     An admin can still remove it (with a reason, in the moderation log)
+//     and ask the official to change it.
 
 import type { AnnouncementProcessState } from "./models.js";
 
@@ -23,6 +25,11 @@ export function canEdit(
   editorId: string,
   editorRole: AnnouncementEditorRole,
 ): boolean {
-  if (editorRole === "admin") return true;
-  return state.author_id === editorId;
+  if (state.author_id === editorId) return true;
+  return editorRole === "admin" && postedAsAdmin(state);
+}
+
+/** Posted as "Admin" (an admin who holds no office), not as an official. */
+export function postedAsAdmin(state: Pick<AnnouncementProcessState, "author_role">): boolean {
+  return state.author_role === "Admin";
 }

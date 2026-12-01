@@ -78,6 +78,12 @@ export async function updateAnnouncement(
   ctx: AnnouncementProcessContext,
 ): Promise<AnnouncementActionOutcome> {
   if (!canEdit(state, editor.id, editor.role)) {
+    if (editor.role === "admin") {
+      throw new ForbiddenError(
+        "Only the official who posted this announcement can edit it. You can remove it, or ask them to change it.",
+        "official_post",
+      );
+    }
     throw new ForbiddenError("Not authorized to edit this announcement.", "not_authorized");
   }
 
