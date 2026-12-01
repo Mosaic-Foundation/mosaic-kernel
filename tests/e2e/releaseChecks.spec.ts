@@ -324,32 +324,44 @@ test("5. each feature switches off and back on in Plugins, and the rest of the h
   await admin.context().close();
 });
 
-test("6. an urgent pin is listed first on the Pinned card, with no line across the top, and goes when unpinned", async ({ browser }) => {
+test("6. an urgent pin is listed first on the Pinned card, with no line across the top, and goes when unpinned", async ({ browser, request }) => {
   const announcement = sample("civic.announcement");
-  const admin = await pageAs(browser, adminToken);
-  await admin.goto(`${HUB}/announcement/${announcement.id}`);
-  const pin = admin.locator("main").getByRole("region", { name: "Pin" });
-  await pin.getByRole("button", { name: "Pin", exact: true }).click();
-  await pin.getByLabel("Urgent").check();
-  await pin.getByRole("button", { name: "Pin", exact: true }).click();
+  // The Pinned card is a right-column card, drawn in the Three columns layout
+  // only (ui/src/aside/AsideColumn.tsx); a new hub starts on top tabs.
+  const layout = (value: string) =>
+    request.put(`${API}/admin/hub/settings`, {
+      headers: auth(adminToken),
+      data: { section: "theme", values: { "nav.layout": value } },
+    });
+  expect((await layout("three_columns")).ok()).toBeTruthy();
+  try {
+    const admin = await pageAs(browser, adminToken);
+    await admin.goto(`${HUB}/announcement/${announcement.id}`);
+    const pin = admin.locator("main").getByRole("region", { name: "Pin" });
+    await pin.getByRole("button", { name: "Pin", exact: true }).click();
+    await pin.getByLabel("Urgent").check();
+    await pin.getByRole("button", { name: "Pin", exact: true }).click();
 
-  // A visitor sees it first on the card, marked Urgent, and no urgent line.
-  const visitor = await pageAs(browser, null);
-  await visitor.goto(`${HUB}/`);
-  const card = visitor.getByRole("region", { name: "Pinned" });
-  const first = card.getByRole("listitem").first();
-  await expect(first).toContainText(announcement.title);
-  await expect(first).toContainText("Urgent");
-  await expect(visitor.getByRole("region", { name: "Urgent" })).toHaveCount(0);
-  await visitor.context().close();
+    // A visitor sees it first on the card, marked Urgent, and no urgent line.
+    const visitor = await pageAs(browser, null);
+    await visitor.goto(`${HUB}/`);
+    const card = visitor.getByRole("region", { name: "Pinned" });
+    const first = card.getByRole("listitem").first();
+    await expect(first).toContainText(announcement.title);
+    await expect(first).toContainText("Urgent");
+    await expect(visitor.getByRole("region", { name: "Urgent" })).toHaveCount(0);
+    await visitor.context().close();
 
-  // Unpinned, it leaves the card.
-  await admin.goto(`${HUB}/announcement/${announcement.id}`);
-  await pin.getByRole("button", { name: /Unpin/ }).click();
-  const after = await pageAs(browser, null);
-  await after.goto(`${HUB}/`);
-  await expect(after.locator(".feed-filter")).toBeVisible();
-  await expect(after.getByRole("region", { name: "Pinned" }).getByText(announcement.title)).toHaveCount(0);
-  await after.context().close();
-  await admin.context().close();
+    // Unpinned, it leaves the card.
+    await admin.goto(`${HUB}/announcement/${announcement.id}`);
+    await pin.getByRole("button", { name: /Unpin/ }).click();
+    const after = await pageAs(browser, null);
+    await after.goto(`${HUB}/`);
+    await expect(after.locator(".feed-filter")).toBeVisible();
+    await expect(after.getByRole("region", { name: "Pinned" }).getByText(announcement.title)).toHaveCount(0);
+    await after.context().close();
+    await admin.context().close();
+  } finally {
+    await layout("top_tabs");
+  }
 });
