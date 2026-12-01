@@ -670,9 +670,9 @@ export interface WaitlistEntry {
 
 /**
  * An account an admin has designated as holding a public office.
- * Designating someone an official also grants announcement posting —
- * identity and that capability are fused for now, and can be split later
- * without changing this shape.
+ * Designating someone an official also grants announcement posting while
+ * the Announcements setting "Allow officials to post announcements" is on
+ * (the default; Adam, 2026-12-01).
  */
 export interface Official {
   /** The admin's input key. The hub has no user directory to pick from. */

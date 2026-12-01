@@ -156,7 +156,8 @@ export default function OfficialsSection() {
       <p className="form-hint">
         Officials are the people who hold a public office, such as the members of
         a board or council. Their title shows beside their name wherever they post,
-        and they can post announcements and respond to briefs.
+        and they can respond to briefs. They can also post announcements unless
+        that is turned off under Plugins, Announcements.
       </p>
       <p className="form-hint">
         Leave a name blank to use the name on their account. Admins can already post,

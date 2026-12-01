@@ -15,6 +15,7 @@ const AdminPinned = lazy(() => import("./ui/AdminPinned"));
 
 const WHO_LABELS: Record<string, string> = {
   admins: "Admins only",
+  officials: "Admins and officials",
   members: "Every member",
 };
 

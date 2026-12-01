@@ -1023,9 +1023,10 @@ const BEFORE_STEP_22 = new Set<string>([]);
  * stylesheets, unchanged, so the hub looks the same while the package stops
  * reaching into it. Steps 17 and 22 wait for the release that rebuilds those
  * pages on the kit, which takes its entry out. By name and version; the list
- * only shrinks.
+ * only shrinks. A release that changes no page moves its entry to the new
+ * version (Announcements 0.4.1, 2026-12-01: a settings checkbox only).
  */
-const MOVED_HUB_PAGES = new Set<string>(["civic.wordcloud@0.3.0", "civic.announcement@0.4.0", "civic.proposal@0.3.0", "civic.project@0.3.0", "civic.meeting_summary@0.3.0", "civic.vote@0.4.0", "civic.brief@0.4.0", "civic.polis_deliberation@0.4.0", "civic.news@0.2.0"]);
+const MOVED_HUB_PAGES = new Set<string>(["civic.wordcloud@0.3.0", "civic.announcement@0.4.1", "civic.proposal@0.3.0", "civic.project@0.3.0", "civic.meeting_summary@0.3.0", "civic.vote@0.4.0", "civic.brief@0.4.0", "civic.polis_deliberation@0.4.0", "civic.news@0.2.0"]);
 
 function movedHubPages(type: string): string | null {
   const loaded = loadedPackages().find((p) => p.type === type);
