@@ -24,7 +24,7 @@ import https from "node:https";
 import net from "node:net";
 import { env } from "../../config/env.js";
 import { dashboardFakeEnabled } from "../../config/devFlags.js";
-import { cached } from "./cache.js";
+import { cached, peekCached } from "./cache.js";
 
 export const HEALTH_TIMEOUT_MS = 8_000;
 /** One try and one retry. */
@@ -213,8 +213,15 @@ async function limited<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+const healthKey = (hub: { id: string; hostname: string }) => `health:${hub.id}:${hub.hostname}`;
+
+/** The hub's last answer if this server has one from the past minute; never asks. */
+export function cachedHubHealth(hub: { id: string; hostname: string }): HubHealth | null {
+  return peekCached<HubHealth>(healthKey(hub)) ?? null;
+}
+
 export function hubHealth(hub: { id: string; hostname: string }, fresh: boolean): Promise<HubHealth> {
-  return cached(`health:${hub.id}:${hub.hostname}`, fresh, () =>
+  return cached(healthKey(hub), fresh, () =>
     limited(() => checkWithRetry(async (n) => get(await targetFor(hub, n), HEALTH_TIMEOUT_MS))),
   );
 }
