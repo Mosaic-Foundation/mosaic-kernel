@@ -1,5 +1,5 @@
 // The end-date line under every process page's header (Adam, 2026-12-01):
-// "Ends January 9, 2027 at 2:41 PM", in the hub's time zone. Drawn by the
+// "Ends January 9, 2027", the day in the hub's time zone. Drawn by the
 // kernel for any type that declares a deadline (votes, proposals,
 // conversations today, and any type added later), from GET
 // /process/:id/ends, so no package draws or words its own. Nothing while
