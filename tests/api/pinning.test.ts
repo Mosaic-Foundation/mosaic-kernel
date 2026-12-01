@@ -2,7 +2,7 @@
 // kernel step 4, 2026-11-19): a vote, not only an announcement, is pinned
 // from POST /pins/:id; the card (GET /pins) and Admin → Pinned list it with
 // its type's word; a pin may be marked urgent (listed first, and the line
-// across the top); who may pin is the space's setting (admins by default,
+// on the card); who may pin is the space's setting (admins by default,
 // or every member); each change is a public `updated` event with `data.pin`;
 // an archived item can't be pinned; an end date that has passed drops off
 // with nothing run; at most ten at once; the plugin's switch off answers 404
@@ -106,7 +106,7 @@ describe("the Pinning plugin", () => {
     expect((await call("GET", "/admin/pins", FLOYD, undefined, resident)).status).toBe(403);
   });
 
-  it("marked urgent, it comes first and is the line across the top; unmarked, it is not", async () => {
+  it("marked urgent, it comes first and is the card's urgent; unmarked, it is not", async () => {
     const other = await announce(`Pinned first ${run}`);
     expect((await pin(other)).status).toBe(200);
     expect((await pin(vote, { urgent: true })).body).toMatchObject({ pinned: true, urgent: true });
@@ -132,6 +132,14 @@ describe("the Pinning plugin", () => {
     const before = (await pinEvents()).length;
     expect((await pin(vote, { pinned_until: null, urgent: false })).status).toBe(200);
     expect((await pinEvents()).length).toBe(before);
+  });
+
+  it("a pin's view carries when the item itself closes, for the Pin form's end date; an announcement has none", async () => {
+    const view = (await call("GET", `/pins/${vote}`, FLOYD, undefined, admin)).body as { item_ends_at?: string | null };
+    expect(typeof view.item_ends_at).toBe("string");
+    expect(Date.parse(view.item_ends_at!)).toBeGreaterThan(Date.now());
+    const id = await announce(`No end ${run}`);
+    expect((await call("GET", `/pins/${id}`, FLOYD, undefined, admin)).body.item_ends_at).toBeNull();
   });
 
   it("refuses an end date that has passed", async () => {

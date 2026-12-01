@@ -9,9 +9,9 @@
 //            member). Stays up until unpinned or its
 //            optional end date. At most PINNED_MAX at once; the card shows
 //            BOARD_SHOWN and scrolls for the rest.
-//   Urgent   a flag on a pin (Adam, 2026-11-19): the item is listed first,
-//            marked Urgent, and the newest urgent pin is the line across the
-//            top of the space's pages. Whoever may pin may flag.
+//   Urgent   a flag on a pin (Adam, 2026-11-19): the item is listed first on
+//            the card, marked Urgent. Not a line across the top of the pages
+//            (dropped, Adam 2026-12-01). Whoever may pin may flag.
 //
 // It stays on the space: a pin is not sent to the Fediverse or other spaces,
 // and does not move an item in the feed. An end date is read when the pins

@@ -25,7 +25,7 @@ export const PINNING_MANIFEST = defineFeatureManifest({
   pluginSection: {
     order: 95,
     name: "Pinning",
-    what: "Pin any item to the Pinned card in the right column, with an optional end date. A pin can be marked urgent: it is listed first and shown as a line across the top of every page.",
+    what: "Pin any item to the Pinned card in the right column, with an optional end date. A pin can be marked urgent: it is listed first on the card.",
     fields: [{ key: "plugin.pinning.who", kind: "choice", options: ["admins", "officials", "members"] }],
     words: ["pin", "pinned", "sticky", "right column", "featured", "urgent", "who can pin", "officials"],
   },

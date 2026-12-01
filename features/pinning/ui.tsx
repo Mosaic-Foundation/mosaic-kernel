@@ -1,14 +1,14 @@
 // The Pinning plugin's UI module (ui/src/features.ts): the Pin control on
-// every item's page, the Pinned card in the right column, the urgent line
-// across the top of the pages, Admin → Pinned, and its panel on the Plugins
-// page (who may pin).
+// every item's page, the Pinned card in the right column (urgent pins listed
+// first), Admin → Pinned, and its panel on the Plugins page (who may pin).
+// No line across the top of the pages since Adam, 2026-12-01: urgent means
+// listed first on the card, nothing more.
 
 import { lazy } from "react";
 import type { FeatureUi } from "../../ui/src/features";
 import { ChoiceField } from "../../ui/src/pages/settings/fields";
 import PinButton from "./ui/PinButton";
 import PinnedCard from "./ui/PinnedCard";
-import UrgentLine from "./ui/UrgentLine";
 import { WHO_CAN_PIN_KEY } from "./rules";
 
 const AdminPinned = lazy(() => import("./ui/AdminPinned"));
@@ -33,14 +33,13 @@ const pinningUi: FeatureUi = {
       Component: PinnedCard,
     },
   ],
-  pageTop: UrgentLine,
   settingsPanel: (f) => (
     <ChoiceField
       f={f}
       k={WHO_CAN_PIN_KEY}
       label="Who can pin"
       labels={WHO_LABELS}
-      hint="Whoever may pin may also mark a pin urgent. Admin → Pinned lists everything pinned."
+      hint="Whoever may pin may also mark a pin urgent, which lists it first on the Pinned card. Admin → Pinned lists everything pinned."
     />
   ),
 };

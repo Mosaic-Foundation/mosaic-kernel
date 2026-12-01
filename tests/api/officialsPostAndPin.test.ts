@@ -79,6 +79,27 @@ describe("Allow officials to post announcements", () => {
   });
 });
 
+describe("Who may edit an announcement (Adam, 2026-12-01)", () => {
+  it("an official edits their own; an admin may not edit it; an admin's post any admin may edit", async () => {
+    const mine = await announce(official, `Official's own ${run}`);
+    expect(mine.status, JSON.stringify(mine.body)).toBe(201);
+    const id = mine.body.id as string;
+    const byOfficial = await call("PATCH", `/announcement/${id}`, FLOYD, { title: `Edited by the official ${run}` }, official);
+    expect(byOfficial.status, JSON.stringify(byOfficial.body)).toBe(200);
+    const byAdmin = await call("PATCH", `/announcement/${id}`, FLOYD, { title: `Edited by an admin ${run}` }, admin);
+    expect(byAdmin.status).toBe(403);
+    expect(byAdmin.body.code).toBe("official_post");
+
+    const adminPost = await announce(admin, `Admin's own ${run}`);
+    expect(adminPost.status).toBe(201);
+    const byOwner = await call("PATCH", `/announcement/${adminPost.body.id}`, FLOYD, { title: `Admin edited ${run}` }, admin);
+    expect(byOwner.status, JSON.stringify(byOwner.body)).toBe(200);
+    // A member may edit neither.
+    expect((await call("PATCH", `/announcement/${adminPost.body.id}`, FLOYD, { title: "x" }, resident)).status).toBe(403);
+    expect((await call("PATCH", `/announcement/${id}`, FLOYD, { title: "x" }, resident)).status).toBe(403);
+  });
+});
+
 describe("Who can pin: Admins and officials", () => {
   it("an official pins and unpins; a member can't; the card says who may", async () => {
     const target = await announce(admin, `Pin by official ${run}`);

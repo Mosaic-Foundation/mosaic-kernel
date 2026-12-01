@@ -270,7 +270,7 @@ function AppContent() {
       {/* Demo hubs (Phase 7): explains the Sample badge; admins get the
           link to remove the sample content. */}
       {hub.demo_mode && <DemoBanner />}
-      {/* A feature's line across the top of every public page (Pinning's urgent pin). */}
+      {/* A feature's line across the top of every public page (none today; Pinning's urgent line went, 2026-12-01). */}
       {!inAdmin && featurePageTops((id) => hub.plugins.enabled(id)).map(({ feature, Top }) => <Top key={feature} />)}
     </>
   );

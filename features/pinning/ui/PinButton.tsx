@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useAction } from "../../../ui/src/hooks/useAction";
 import { useHub } from "../../../ui/src/config/hub";
-import { dayFromToday, endOfDay } from "../../../ui/src/components/boardDates";
+import { dayFromToday, dayOf, endOfDay } from "../../../ui/src/components/boardDates";
 import { getPin, loadBoard, onBoardChanged, pinItem, refreshBoard, unpinItem, type PinView } from "./api";
 import "../../../ui/src/components/AdminArchiveButton.css";
 
@@ -90,14 +90,18 @@ export default function PinButton({ processId }: { processId: string }) {
               onChange={(e) => setUntil(e.target.value)}
             />
           </label>
-          <p className="admin-archive-note">Without a date it stays until it is unpinned.</p>
+          <p className="admin-archive-note">
+            {pin.item_ends_at && until === dayOf(pin.item_ends_at, hub.timeZone)
+              ? "Filled in with the day this ends. Clear it to keep it until it is unpinned."
+              : "Without a date it stays until it is unpinned."}
+          </p>
           <label className="admin-archive-label">
             <span>
               <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent
             </span>
           </label>
           <p className="admin-archive-note">
-            An urgent pin is listed first and shown as a line across the top of every page. For a fire ban, a road
+            An urgent pin is listed first on the Pinned card, marked Urgent. For a fire ban, a road
             closure, a boil-water notice.
           </p>
           <div className="admin-archive-actions">
@@ -115,7 +119,12 @@ export default function PinButton({ processId }: { processId: string }) {
           <button
             type="button"
             className="admin-archive-open-btn"
-            onClick={() => (pin.pinned ? void change(false) : setAsking(true))}
+            onClick={() => {
+              if (pin.pinned) return void change(false);
+              // Starts at the day the item itself ends (an event's end, a vote's close), when it has one; it can be changed or cleared.
+              setUntil(dayOf(pin.item_ends_at, hub.timeZone));
+              setAsking(true);
+            }}
             disabled={action.busy}
             aria-busy={action.busy}
           >

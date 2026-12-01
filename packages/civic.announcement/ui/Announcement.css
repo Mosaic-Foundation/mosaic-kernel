@@ -44,15 +44,6 @@
   line-height: var(--line-height-base);
 }
 
-.announcement-edit-link {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-.announcement-edit-link:hover {
-  text-decoration: underline;
-}
-
 .announcement-body {
   margin: 0 0 var(--space-xl);
   font-size: var(--font-size-base);

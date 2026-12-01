@@ -93,7 +93,8 @@ export default function AnnouncementPage() {
   const roleLabel =
     announcement.author_role === "board" ? "Board member" : announcement.author_role;
   const isAdminLabel = roleLabel === "Admin";
-  const canEdit = isAdmin || !!announcement.is_owner;
+  // Its author, or an admin on a post made as "Admin"; never an admin on an official's post (Adam, 2026-12-01).
+  const canEdit = !!announcement.is_owner || (isAdmin && announcement.author_role === "Admin");
   const wasEdited = announcement.edit_count > 0;
   const isRemoved = !!announcement.moderation?.removed;
 
@@ -178,17 +179,6 @@ export default function AnnouncementPage() {
               </time>
             </>
           )}
-          {canEdit && !isRemoved && (
-            <>
-              {" · "}
-              <Link
-                to={`/announcement/${announcement.id}/edit`}
-                className="announcement-edit-link"
-              >
-                Edit
-              </Link>
-            </>
-          )}
         </p>
       </header>
 
@@ -196,9 +186,16 @@ export default function AnnouncementPage() {
           and only on the announcement detail page (not the feed card).
           Sits under the header so the admin can act without scrolling
           past the content. */}
-      {isAdmin && (
-        <div className="announcement-admin-toolbar" role="region" aria-label="Moderation">
-          {isRemoved ? (
+      {/* Edit is a button here, not a link in the byline (Adam, 2026-12-01: "a little more obvious"),
+          for whoever may edit: its author, or an admin. */}
+      {(isAdmin || (canEdit && !isRemoved)) && (
+        <div className="announcement-admin-toolbar" role="region" aria-label={isAdmin ? "Moderation" : "Your announcement"}>
+          {canEdit && !isRemoved && (
+            <button type="button" onClick={() => navigate(`/announcement/${announcement.id}/edit`)}>
+              Edit announcement
+            </button>
+          )}
+          {!isAdmin ? null : isRemoved ? (
             <>
               <span>
                 <strong>Removed</strong>

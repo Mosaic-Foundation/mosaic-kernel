@@ -626,17 +626,32 @@ export function adminListArchived(): Promise<{
   return request("GET", "/admin/archived");
 }
 
-export function adminArchiveProcess(
+export async function adminArchiveProcess(
   id: string,
   reason: string,
 ): Promise<{ message: string; id: string; status: string }> {
-  return request("POST", `/admin/processes/${id}/archive`, { reason });
+  const done = await request<{ message: string; id: string; status: string }>("POST", `/admin/processes/${id}/archive`, { reason });
+  notifyItemsChanged();
+  return done;
 }
 
-export function adminRestoreProcess(
+export async function adminRestoreProcess(
   id: string,
 ): Promise<{ message: string; id: string; status: string }> {
-  return request("POST", `/admin/processes/${id}/restore`);
+  const done = await request<{ message: string; id: string; status: string }>("POST", `/admin/processes/${id}/restore`);
+  notifyItemsChanged();
+  return done;
+}
+
+/**
+ * Fired after an item is archived, restored, removed or put back (Adam,
+ * 2026-12-01: an archived pinned vote stayed on the Pinned card until a
+ * reload). Whatever lists items reads them again (Pinning's card listens);
+ * no plugin needs to know which one did it.
+ */
+export const ITEMS_CHANGED = "civic:items-changed";
+export function notifyItemsChanged(): void {
+  window.dispatchEvent(new CustomEvent(ITEMS_CHANGED));
 }
 
 // --- The officials roster and the space's result recipients (Officials settings) ---
