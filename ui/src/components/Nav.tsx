@@ -316,7 +316,8 @@ export default function Nav() {
                     >
                       Your settings
                     </button>
-                    {canPostAnnouncements && hub.plugins.enabled("announcement") && (
+                    {/* Officials post from here; admins from the Admin menu (Adam, 2026-12-01). */}
+                    {canPostAnnouncements && !isAdmin && hub.plugins.enabled("announcement") && (
                       <button
                         type="button"
                         role="menuitem"

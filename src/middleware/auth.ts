@@ -109,6 +109,11 @@ export async function resolveCallerIsAdmin(req: Request): Promise<boolean> {
   return can(await resolveCallerActor(req), "hub.see_as_admin");
 }
 
+/** Whether the caller is an administrator or holds a public office ("hub.administer_or_office"). Never rejects. */
+export async function resolveCallerIsAdminOrOfficial(req: Request): Promise<boolean> {
+  return can(await resolveCallerActor(req), "hub.administer_or_office");
+}
+
 /**
  * The identity adapter: the signed-in user, from the session token, or
  * UnauthorizedError. Stores the user, the session's assurance and the actor
@@ -199,6 +204,17 @@ export const requireOfficial = route(async (req, res, next) => {
   const { actor } = await sessionUser(req, res);
   const { official } = await assertCan(actor, "office.respond");
   res.locals.officialIdentity = official;
+  next();
+});
+
+/**
+ * Require an administrator or an account holding a public office
+ * ("hub.administer_or_office"), for what a space lets both do, such as
+ * pinning when its setting is "Admins and officials".
+ */
+export const requireAdminOrOfficial = route(async (req, res, next) => {
+  const { actor } = await sessionUser(req, res);
+  await assertCan(actor, "hub.administer_or_office");
   next();
 });
 

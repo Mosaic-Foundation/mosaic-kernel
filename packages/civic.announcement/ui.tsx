@@ -3,7 +3,7 @@
 
 import { lazy } from "react";
 import { Link } from "react-router-dom";
-import { relativeTime, type FeedKindUi, type ProcessUi } from "@civic-social/plugin-sdk/ui";
+import { BooleanField, relativeTime, type FeedKindUi, type ProcessUi } from "@civic-social/plugin-sdk/ui";
 import { getAnnouncement } from "./ui/api";
 
 // Its pages are its own (./ui/), built from the SDK's UI entry, and load when first opened.
@@ -62,11 +62,20 @@ const announcementUi: ProcessUi = {
     announcement: announcementKind,
     "announcement-author": announcementKind,
   },
-  settingsPanel: () => (
-    <p className="form-hint">
-      Who may post is set under <Link to="/admin/settings/officials">Officials</Link>.
-      Admins can always post.
-    </p>
+  settingsPanel: (f) => (
+    <>
+      <BooleanField
+        f={f}
+        k="plugin.announcement.officials_post"
+        label="Allow officials to post announcements"
+        defaultOn
+        hint="Off: only admins can post. Officials can still respond to briefs."
+      />
+      <p className="form-hint">
+        Officials are listed under <Link to="/admin/settings/officials">Officials</Link>.
+        Admins can always post.
+      </p>
+    </>
   ),
 };
 

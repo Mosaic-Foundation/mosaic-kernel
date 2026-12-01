@@ -22,7 +22,8 @@ import type { OfficialIdentity } from "../shared/officialTypes.js";
 import { inferOfficialType, toOfficialIdentity } from "../shared/officialTypes.js";
 import { getHubRoles } from "../db/hubRolesStore.js";
 import { currentHubIdOrNull } from "../config/hubContext.js";
-import { areOfficialsMigrated } from "../services/hubSettings.js";
+import { areOfficialsMigrated, getSettingSync } from "../services/hubSettings.js";
+import { KEYS } from "../models/hubSettings.js";
 import { lookupOfficialBySubject } from "../services/officials.js";
 import { holds, type Actor, type AccountActor } from "./actor.js";
 import { declaredRuleRefusal, hubRuleRefusal } from "./eligibility.js";
@@ -39,8 +40,12 @@ export type HubAction =
   | "hub.administer"
   /** Be shown what an administrator is shown on a public read (unpublished records, account ids, the admin view of the wire). */
   | "hub.see_as_admin"
-  /** Post or edit announcements (an administrator, or an account holding a public office). */
+  /** Post or edit announcements (an administrator, or an account holding a public office while the hub's
+   * Announcements setting "Allow officials to post announcements" is on, the default). */
   | "announcement.post"
+  /** Do what a space lets administrators and officials do (an administrator, or an account holding a public
+   * office), such as pinning when its setting says so. */
+  | "hub.administer_or_office"
   /** Speak for a public office (an official response to a brief). Administrators as such may not. */
   | "office.respond";
 
@@ -119,6 +124,11 @@ export async function canActor(
       if (actor.kind !== "account") return refuse(signInRequired());
       if (actor.assurance !== "code") return refuse(codeRequired());
       const authorship = await authorshipOf(actor);
+      if (authorship && postingRole(authorship) === null) {
+        return refuse(
+          new ForbiddenError("On this hub only admins can post announcements.", "officials_post_off"),
+        );
+      }
       return authorship
         ? { allowed: true, authorship }
         : refuse(
@@ -127,6 +137,13 @@ export async function canActor(
               "author_required",
             ),
           );
+    }
+
+    case "hub.administer_or_office": {
+      if (actor.kind !== "account") return refuse(signInRequired());
+      if (actor.assurance !== "code") return refuse(codeRequired());
+      if (holds(actor, "admin") || (await officialOf(actor))) return ALLOW;
+      return refuse(new ForbiddenError("Only admins and officials can do this.", "admin_or_official_required"));
     }
 
     case "office.respond": {
@@ -275,6 +292,27 @@ async function officialParts(
 export async function officialOf(actor: Actor): Promise<OfficialIdentity | null> {
   if (actor.kind !== "account") return null;
   return (await officialParts(actor)).official;
+}
+
+/**
+ * Whether officials may post announcements on the hub in scope (Adam,
+ * 2026-12-01): the Announcements setting "Allow officials to post
+ * announcements". On unless an admin turned it off, so every hub keeps what
+ * it had. Administrators may always post.
+ */
+export function officialsMayPostAnnouncements(): boolean {
+  return getSettingSync(KEYS.PLUGIN_ANNOUNCEMENT_OFFICIALS_POST)?.trim().toLowerCase() !== "false";
+}
+
+/**
+ * The posting role /auth/me reports for an authorship: "admin", "author" (an
+ * official, while officials may post), or null. authorshipOf still answers
+ * for the office itself, which shows whatever the setting says.
+ */
+export function postingRole(authorship: Authorship | null): "admin" | "author" | null {
+  if (!authorship) return null;
+  if (authorship.isAdmin) return "admin";
+  return officialsMayPostAnnouncements() ? "author" : null;
 }
 
 /**

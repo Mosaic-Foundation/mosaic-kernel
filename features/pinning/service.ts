@@ -86,8 +86,9 @@ function viewOf(id: string, pin: PinRow | null, now: number = Date.now()): PinVi
 }
 
 /** An item's pin, for its Pin button. */
-export async function readPinView(store: PinStore, id: string): Promise<PinView> {
-  return viewOf(id, await store.one(id));
+export async function readPinView(store: PinStore, id: string, now: number = Date.now()): Promise<PinView> {
+  const ends = await items.endsAt(id);
+  return { ...viewOf(id, await store.one(id), now), item_ends_at: ends && Date.parse(ends) > now ? ends : null };
 }
 
 /** The database's timestamps come back in its own format: compare as ISO. */
