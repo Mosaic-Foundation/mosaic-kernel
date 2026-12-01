@@ -7,6 +7,8 @@ const on = new Set<string>();
 const hub = { plugins: { enabled: (p: string) => on.has(p) } };
 
 vi.mock("../config/hub", () => ({ useHub: () => hub }));
+// The end-date line reads the server; its words are tested in processEnds.test.ts.
+vi.mock("./ProcessEnds", () => ({ default: () => null }));
 vi.mock("../processes/display", () => ({
   pluginOfType: (type: string) => ({ "civic.brief": "brief", "civic.wordcloud": "wordcloud", "civic.vote": "vote" })[type],
 }));

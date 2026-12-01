@@ -381,6 +381,7 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /process/:id/edits": {},
   "GET /process/:id/edit-policy": {},
   "GET /process/:id/state": {},
+  "GET /process/:id/ends": {},
   // Districts and demographics (2026-11-16): totals by group, under 5 hidden.
   "GET /process/:id/breakdowns": {},
   "GET /process/:id": {},
