@@ -1587,3 +1587,16 @@ export function getBreakdowns(processId: string): Promise<{ breakdowns: Breakdow
   return request("GET", `/process/${processId}/breakdowns`);
 }
 
+
+/**
+ * When a process ends, as GET /api/process/:id/ends serves it (2026-12-01):
+ * the line under every process page's header. `state` null: no line.
+ */
+export interface ProcessEnds {
+  state: "open" | "ended" | "closed_early" | null;
+  at: string | null;
+}
+
+export function getProcessEnds(processId: string, signal?: AbortSignal): Promise<ProcessEnds> {
+  return request<ProcessEnds>("GET", `/process/${processId}/ends`, undefined, { signal });
+}

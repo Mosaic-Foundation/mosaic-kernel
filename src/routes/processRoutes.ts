@@ -5,6 +5,7 @@ import {
   handleProcessAction,
   handleListProcesses,
   handleGetProcessState,
+  handleGetProcessEnds,
 } from "../controllers/processController.js";
 import { handleGetBreakdowns } from "../controllers/breakdownController.js";
 import { requireResident, requireAdmin } from "../middleware/auth.js";
@@ -14,6 +15,8 @@ const router = Router();
 // Read layer — public
 router.get("/", handleListProcesses);
 router.get("/:id/state", handleGetProcessState);
+// When it ends: the line under every process page's header.
+router.get("/:id/ends", handleGetProcessEnds);
 // Totals by district, age group, race: one group at a time, under 5 hidden.
 router.get("/:id/breakdowns", handleGetBreakdowns);
 router.get("/:id", handleGetProcess);

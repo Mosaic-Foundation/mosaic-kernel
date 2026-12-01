@@ -7,12 +7,17 @@
 import { Fragment } from "react";
 import { useHub } from "../config/hub";
 import { contributionsOn } from "./packageContributions";
+import ProcessEnds from "./ProcessEnds";
 
-/** What packages add at the top of a process page, under its header. */
+/**
+ * The top of a process page, under its header: when it ends (the kernel's
+ * own line, for any type with a deadline, 2026-12-01), then what packages add.
+ */
 export function ProcessPageTop({ processId }: { processId: string }) {
   const hub = useHub();
   return (
     <>
+      <ProcessEnds processId={processId} />
       {contributionsOn(hub).map(({ type, contributes: { processTop: Top } }) =>
         Top ? <Top key={type} processId={processId} /> : null,
       )}

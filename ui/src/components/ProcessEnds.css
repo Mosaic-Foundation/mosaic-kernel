@@ -1,0 +1,26 @@
+/* The end-date line under a process page's header (2026-12-01): pulled up
+   to sit with the status badge, in body text weight so it reads at a glance. */
+.process-ends {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.process-ends-icon {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-primary);
+}
+
+.process-ends--ended {
+  color: var(--color-text-muted);
+}
+
+.process-ends--ended .process-ends-icon {
+  color: currentColor;
+}

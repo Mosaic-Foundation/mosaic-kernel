@@ -21,6 +21,7 @@ import { isPubliclyFetchable } from "../services/processLifecycle.js";
 import { buildProcessAnonNumbers } from "../services/processAnonymity.js";
 import { getDescriptor, isPublished } from "../processes/registry.js";
 import { buildProcessDescriptor, processTombstone, wantsDescriptor } from "../services/processDescriptor.js";
+import { readProcessEnds } from "../services/processEnds.js";
 import type { Request, Response } from "express";
 import type { Process } from "../models/process.js";
 
@@ -208,6 +209,13 @@ export const handleListProcesses = route(async (req, res) => {
   // (`publication`).
   const filtered = all.filter((p) => isPublished((p as { type?: string }).type ?? "", p as Record<string, unknown>));
   res.json(filtered);
+});
+
+/** When it ends, for the line under every process page's header (2026-12-01). Public, like the page. */
+export const handleGetProcessEnds = route(async (req, res) => {
+  const ends = await readProcessEnds(req.params.id as string);
+  if (!ends) throw new NotFoundError("Process not found");
+  res.json(ends);
 });
 
 export const handleGetProcessState = route(async (req, res) => {

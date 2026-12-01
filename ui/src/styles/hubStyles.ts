@@ -34,6 +34,7 @@ import "../components/DetailActions.css";
 import "../components/CloseEarly.css";
 import "../components/AdminArchiveButton.css";
 import "../components/ProcessHeader.css";
+import "../components/ProcessEnds.css";
 import "../components/EditHistory.css";
 import "../components/AssistantPanel.css";
 import "../components/DraftShell.css";
