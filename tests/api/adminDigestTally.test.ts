@@ -50,6 +50,11 @@ beforeAll(async () => {
   expect(res.status, JSON.stringify(res.body)).toBe(201);
   admin = await mintSession(HUB, ADMIN);
   resident = await mintSession(HUB, `adt-resident-${run}@example.test`);
+  // Activity adds its monthly note to the first digest of each month (the
+  // 1st, in the hub's time zone), which makes an otherwise empty digest send.
+  // These counts are about the queues, so leave Activity out of this hub.
+  const off = await call("PUT", "/admin/hub/settings", HOST, { section: "plugins", values: { "plugin.analytics.enabled": "false" } }, admin);
+  expect(off.status, JSON.stringify(off.body)).toBe(200);
 });
 
 describe("the admin digest counts what is new since the last one", () => {

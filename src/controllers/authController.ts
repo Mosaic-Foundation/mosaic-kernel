@@ -28,7 +28,7 @@ import {
   logout,
 } from "../modules/civic.auth/index.js";
 import { actorFor, SIGNED_OUT } from "../authz/actor.js";
-import { authorshipOf } from "../authz/canActor.js";
+import { authorshipOf, postingRole } from "../authz/canActor.js";
 import { clientIp } from "../utils/clientIp.js";
 import { setHiddenFromMembers } from "../services/members.js";
 
@@ -94,7 +94,7 @@ async function answerSignedIn(res: Response, result: { token: string; user: { em
   const authorship = await authorshipOf(session ? await actorFor(session.user, session.assurance) : SIGNED_OUT);
   res.json({
     ...result,
-    role: authorship?.role ?? null,
+    role: postingRole(authorship),
     author_label: authorship?.label ?? null,
     official_type: authorship?.official?.type ?? null,
     official_title: authorship?.official?.title ?? null,
@@ -116,7 +116,7 @@ export const handleHandoff = route(async (req, res) => {
   const authorship = await authorshipOf(session ? await actorFor(session.user, session.assurance) : SIGNED_OUT);
   res.json({
     ...result,
-    role: authorship?.role ?? null,
+    role: postingRole(authorship),
     author_label: authorship?.label ?? null,
     official_type: authorship?.official?.type ?? null,
     official_title: authorship?.official?.title ?? null,
@@ -181,7 +181,7 @@ export const handleGetMe = route(async (req, res) => {
   const authorship = await authorshipOf(await actorFor(session.user, session.assurance));
   res.json({
     user: session.user,
-    role: authorship?.role ?? null,
+    role: postingRole(authorship),
     author_label: authorship?.label ?? null,
     official_type: authorship?.official?.type ?? null,
     official_title: authorship?.official?.title ?? null,

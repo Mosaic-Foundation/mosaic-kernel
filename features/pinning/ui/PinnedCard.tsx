@@ -11,7 +11,7 @@ import { AsideCard } from "../../../ui/src/aside/cards";
 import { BOARD_SHOWN } from "../rules";
 import { loadBoard, onBoardChanged, type Board } from "./api";
 
-/** The card's read, shared with the urgent line and the Pin buttons. */
+/** The card's read, shared with the Pin buttons. */
 export function useBoard(): Board | null {
   const [board, setBoard] = useState<Board | null>(null);
   useEffect(() => {

@@ -50,9 +50,15 @@ export const ANNOUNCEMENT_MANIFEST = defineManifest({
   pluginSection: {
  order: 70,
  name: "Announcements",
- what: "Posts from officials and admins on the feed.", fields: [],
+ what: "Posts from officials and admins on the feed.",
+    fields: [
+      {
+        key: "plugin.announcement.officials_post", kind: "boolean",
+        help: { text: "When on (the default), officials listed under Officials can post announcements. Off: only admins can. Either way, officials can still respond to briefs.", page: "/reference/plugins", anchor: "plugin-announcement-officials-post", pending: true },
+      },
+    ],
     words: ["announcements", "news", "notices", "posts", "updates"],
-    help: { text: "Posts from admins and officials on the feed. People can read them but not reply. Who may post is set under Officials.", page: "/reference/plugins", anchor: "plugins-announcement" },
+    help: { text: "Posts from admins and officials on the feed. People can read them but not reply. Admins can always post; a checkbox here says whether officials can too.", page: "/reference/plugins", anchor: "plugins-announcement" },
   },
   activities: {},
   // What hub:payload carries publicly, per event (Architecture 3, ADR-010).

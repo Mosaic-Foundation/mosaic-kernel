@@ -78,6 +78,9 @@
  * requirement names features/admin_digest, and the admin_digest job moves to
  * the end of JOBS, after the other features' (vercel.json's crons follow).
  * Only those (diffed before writing).
+ * And (2026-12-01, Adam): Announcements' panel gains
+ * plugin.announcement.officials_post, and plugin.pinning.who gains
+ * "officials". Only those (diffed before writing).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

@@ -19,6 +19,7 @@ import { getStoredToken } from "../services/tokenStore";
 
 // --- Calling the kernel's API: the session, errors as ApiError, the read cache ----------
 export { request as apiRequest, upload as apiUpload } from "../services/http";
+export { notifyItemsChanged, ITEMS_CHANGED } from "../services/api";
 export { ApiError } from "../utils/httpError";
 export { useApi, type ApiState, type UseApiOptions } from "../hooks/useApi";
 export { useAction, type ActionRunner } from "../hooks/useAction";

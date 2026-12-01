@@ -70,6 +70,9 @@ export default function AdminMenu() {
             {FEATURE_UI.filter((u) => u.adminTab && !u.adminTab.group && hub.plugins.enabled(u.feature)).map((u) => (
               <MenuItem key={u.feature} label={u.adminTab!.label} onClick={() => choose(() => navigate(u.adminTab!.path))} />
             ))}
+            {hub.plugins.enabled("announcement") && (
+              <MenuItem label="Post announcement" onClick={() => choose(() => navigate("/announcement/new"))} />
+            )}
             <MenuItem label="Hub settings" onClick={() => choose(() => navigate("/admin/settings"))} />
             <MenuItem label="Plugins" onClick={() => choose(() => navigate("/admin/settings/plugins"))} />
             <MenuItem label="Contact Civic.Social" onClick={() => choose(() => navigate("/admin/contact-civic-social"))} />

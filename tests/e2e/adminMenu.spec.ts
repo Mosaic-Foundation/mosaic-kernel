@@ -83,7 +83,8 @@ async function reviewCount(page: Page): Promise<number> {
 }
 
 // Activity: the Activity feature's page (ADR-016), on by default.
-const ADMIN_ITEMS = ["Reviews", "Moderation", "Activity", "Hub settings", "Plugins", "Contact Civic.Social"];
+// Post announcement: admins post from here, officials from the account menu (Adam, 2026-12-01).
+const ADMIN_ITEMS = ["Reviews", "Moderation", "Activity", "Post announcement", "Hub settings", "Plugins", "Contact Civic.Social"];
 
 // Since the navigation slice (2026-10-14) the Admin pill and the review icon
 // are in the header only on a desktop with Top tabs; a phone has More's Admin
@@ -115,6 +116,7 @@ test("1. the Admin menu and the review icon (desktop, Top tabs)", async ({ page 
     const account = page.getByRole("menu", { name: "Account menu" });
     await expect(account.getByRole("menuitem", { name: "My submissions" })).toBeVisible();
     await expect(account.getByRole("menuitem", { name: "Your settings" })).toBeVisible();
+    await expect(account.getByRole("menuitem", { name: "Post announcement" })).toHaveCount(0);
     await expect(account.getByRole("menuitem", { name: /Admin panel/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
 

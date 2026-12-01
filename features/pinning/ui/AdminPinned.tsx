@@ -76,7 +76,7 @@ export default function AdminPinned() {
         Everything on the Pinned card, of any kind. Pin an item from its own
         page: the Pin button sits at the bottom, beside Archive. A pin stays
         until you unpin it or its end date passes. Mark a pin urgent and it is
-        listed first and shown as a line across the top of every page. Who may
+        listed first on the card, marked Urgent. Who may
         pin is set in Settings → Plugins → Pinning. Pinning doesn't move
         anything in the feed and isn't sent to the Fediverse.
       </p>

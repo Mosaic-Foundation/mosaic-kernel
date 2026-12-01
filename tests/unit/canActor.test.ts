@@ -26,7 +26,7 @@ vi.mock("../../src/services/hubSettings.js", async (importOriginal) => ({
   areOfficialsMigrated: mocks.areOfficialsMigrated,
 }));
 
-const { canActor, callerMayCall } = await import("../../src/authz/canActor.js");
+const { canActor, callerMayCall, postingRole, authorshipOf } = await import("../../src/authz/canActor.js");
 const { SIGNED_OUT } = await import("../../src/authz/actor.js");
 const { HUB_ELIGIBILITY, satisfies } = await import("../../src/authz/eligibility.js");
 const { MANIFEST_LIST } = await import("../../src/shared/processManifests.js");
@@ -108,6 +108,34 @@ describe("canActor — the hub's questions", () => {
     expect(await code(demo, "announcement.post")).toBe("code_sign_in_required");
     expect(await code(demo, "office.respond")).toBe("code_sign_in_required");
     expect(await code(demo, "hub.see_as_admin")).toBe("admin_required");
+  });
+
+  it("admins or officials: either passes, a member does not (Adam, 2026-12-01: pinning's Admins and officials)", async () => {
+    expect(await code(account({ roles: ["admin"] }), "hub.administer_or_office")).toBe("allowed");
+    expect(await code(account({ subject: "user_official" }), "hub.administer_or_office")).toBe("allowed");
+    expect(await code(account(), "hub.administer_or_office")).toBe("admin_or_official_required");
+    expect(await code(SIGNED_OUT, "hub.administer_or_office")).toBe("sign_in_required");
+    expect(await code(account({ subject: "user_official", assurance: "demo" }), "hub.administer_or_office")).toBe("code_sign_in_required");
+  });
+
+  it("with officials' posting turned off, an official may not post announcements but still speaks for the office; an admin still posts", async () => {
+    const off = { "plugin.announcement.officials_post": "false" };
+    const ask = async (actor: Actor, action: HubAction) => {
+      const d = await withHubScope(HUB, off, () => canActor(actor, action));
+      return d.allowed ? "allowed" : d.error.code;
+    };
+    const official = account({ subject: "user_official" });
+    expect(await ask(official, "announcement.post")).toBe("officials_post_off");
+    expect(await ask(official, "office.respond")).toBe("allowed");
+    expect(await ask(account({ roles: ["admin"] }), "announcement.post")).toBe("allowed");
+    expect(await ask(account({ roles: ["admin"], subject: "user_official" }), "announcement.post")).toBe("allowed");
+    // What /auth/me reports: no posting role for the official, the office itself unchanged.
+    const authorship = await withHubScope(HUB, off, () => authorshipOf(official));
+    expect(authorship?.official?.title).toBe("Board of Supervisors");
+    expect(await withHubScope(HUB, off, async () => postingRole(authorship))).toBeNull();
+    expect(await inHub(async () => postingRole(authorship))).toBe("author");
+    // Anything but "false" is on.
+    expect((await withHubScope(HUB, { "plugin.announcement.officials_post": "true" }, () => canActor(official, "announcement.post"))).allowed).toBe(true);
   });
 
   it("an official speaks for the office; an admin as such may not", async () => {

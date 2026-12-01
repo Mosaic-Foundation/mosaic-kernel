@@ -364,9 +364,9 @@ None of these is required; each has a step in the suite where you use it (`docs/
 
 ### Pinning (nothing to do)
 
-Pinning is a plugin of its own (`features/pinning`, kernel step 4): whoever the space allows (admins by default, or
-every member) pins any item to the Pinned card, with an optional end date, and may mark a pin urgent (listed first,
-and the line across the top of the pages). Its Pin button sits at the bottom of every item page, beside Archive;
+Pinning is a plugin of its own (`features/pinning`, kernel step 4): whoever the space allows (admins by default,
+admins and officials, or every member) pins any item to the Pinned card, with an optional end date, and may mark a
+pin urgent (listed first on the card). Its Pin button sits at the bottom of every item page, beside Archive;
 Admin → Pinned lists every pinned item. Your plugin writes no pin code and needs nothing in its manifest: its items can
 be pinned as soon as they have a page (`detailPath`), and they show on the card with your type's label. A space can
 switch Pinning off; your plugin works the same. There is no hook for a plugin to put its own rows on the card.

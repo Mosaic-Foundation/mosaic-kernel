@@ -626,6 +626,10 @@
       "processType": "civic.wordcloud"
     },
     {
+      "key": "plugin.announcement.officials_post",
+      "kind": "boolean"
+    },
+    {
       "key": "plugin.meeting_summary.connector_id",
       "kind": "choice",
       "options": [
@@ -710,6 +714,7 @@
       "kind": "choice",
       "options": [
         "admins",
+        "officials",
         "members"
       ]
     },

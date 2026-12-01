@@ -1,15 +1,18 @@
 // The Pinning plugin's calls (features/pinning/routes.ts), and its one shared
-// read of the card: the Pinned card, the urgent line and each Pin button read
-// the same GET /pins, once per page load, and read it again after a change.
+// read of the card: the Pinned card and each Pin button read the same GET
+// /pins, once per page load, and read it again after a pin changes or the
+// host says an item was archived, removed or put back.
 
 import { request } from "../../../ui/src/services/http";
+// The host's "an item was archived, restored, removed or put back".
+import { ITEMS_CHANGED } from "../../../ui/src/services/api";
 import type { BoardRow, PinnedRow, PinView } from "../types";
 
 export type { BoardRow, PinnedRow, PinView };
 
 export interface Board {
   items: BoardRow[];
-  /** The newest urgent pin, for the line across the top of the pages. */
+  /** The newest urgent pin, or null (the card lists urgent pins first; nothing else draws this since 2026-12-01). */
   urgent: BoardRow | null;
   /** The reader may pin (the space's "Who can pin" setting). */
   can_pin: boolean;
@@ -29,10 +32,18 @@ export function refreshBoard(): void {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-/** Call `fn` when the pins change; returns the unsubscribe. */
+/** Call `fn` when the pins change, or an item does; returns the unsubscribe. */
 export function onBoardChanged(fn: () => void): () => void {
+  const itemChanged = () => {
+    pending = null;
+    fn();
+  };
   window.addEventListener(CHANGED, fn);
-  return () => window.removeEventListener(CHANGED, fn);
+  window.addEventListener(ITEMS_CHANGED, itemChanged);
+  return () => {
+    window.removeEventListener(CHANGED, fn);
+    window.removeEventListener(ITEMS_CHANGED, itemChanged);
+  };
 }
 
 export function getPin(id: string): Promise<PinView> {

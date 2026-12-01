@@ -20,6 +20,13 @@ export interface PinView {
   pinned: boolean;
   pinned_until: string | null;
   urgent: boolean;
+  /**
+   * ISO: when the item itself ends or closes (an event's end, a vote's
+   * close), still to come, or null: the Pin form's end date starts there
+   * (Adam, 2026-12-01). Read through the kernel's items service, so Pinning
+   * knows nothing of Events or Votes.
+   */
+  item_ends_at?: string | null;
 }
 
 /** One row of Admin → Pinned. */
