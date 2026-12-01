@@ -36,4 +36,9 @@ describe("whoCanPinOf", () => {
     expect(whoCanPinOf("members")).toBe("members");
     expect(whoCanPinOf(" members ")).toBe("members");
   });
+
+  it("reads admins and officials (Adam, 2026-12-01)", () => {
+    expect(whoCanPinOf("officials")).toBe("officials");
+    expect(whoCanPinOf(" officials ")).toBe("officials");
+  });
 });

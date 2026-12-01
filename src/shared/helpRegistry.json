@@ -112,7 +112,7 @@
     "anchor": "plugins-brief"
   },
   "plugins.announcement": {
-    "text": "Posts from admins and officials on the feed. People can read them but not reply. Who may post is set under Officials.",
+    "text": "Posts from admins and officials on the feed. People can read them but not reply. Admins can always post; a checkbox here says whether officials can too.",
     "page": "/reference/plugins",
     "anchor": "plugins-announcement"
   },
@@ -122,7 +122,7 @@
     "anchor": "plugins-meeting-summary"
   },
   "plugins.pinning": {
-    "text": "Pin any item to the Pinned card in the right column, with an optional end date, and mark a pin urgent to list it first and show it as a line across the top of every page. Admin → Pinned lists them. Off, nothing shows as pinned.",
+    "text": "Pin any item to the Pinned card in the right column, with an optional end date, and mark a pin urgent to list it first on the card. Admin → Pinned lists them. Off, nothing shows as pinned.",
     "page": "/reference/plugins",
     "anchor": "plugins-pinning",
     "pending": true
@@ -615,9 +615,15 @@
     "pending": true
   },
   "plugin.pinning.who": {
-    "text": "Who may pin items and mark them urgent: admins only (the default), or every member.",
+    "text": "Who may pin items and mark them urgent: admins only (the default), admins and officials, or every member.",
     "page": "/reference/plugins",
     "anchor": "plugin-pinning-who",
+    "pending": true
+  },
+  "plugin.announcement.officials_post": {
+    "text": "When on (the default), officials listed under Officials can post announcements. Off: only admins can. Either way, officials can still respond to briefs.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-announcement-officials-post",
     "pending": true
   }
 }

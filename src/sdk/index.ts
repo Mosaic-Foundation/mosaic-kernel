@@ -47,6 +47,8 @@ export {
   resolveCallerUser,
   requireOfficial,
   resolveCallerIsAdmin,
+  resolveCallerIsAdminOrOfficial,
+  requireAdminOrOfficial,
   requireBoardOrAdmin,
   requireAdmin,
   requireAuthor,

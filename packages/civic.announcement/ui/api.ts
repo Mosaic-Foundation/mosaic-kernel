@@ -2,7 +2,7 @@
 // (@civic-social/plugin-sdk/ui): its routes (/announcement, /announcements)
 // and the kernel's moderation routes for it. Pinning is the hub's.
 
-import { apiRequest } from "@civic-social/plugin-sdk/ui";
+import { apiRequest, notifyItemsChanged } from "@civic-social/plugin-sdk/ui";
 
 /**
  * Free-form display label for the announcement author ("Admin", "Board
@@ -143,15 +143,17 @@ export function listAnnouncements(limit?: number): Promise<AnnouncementSummary[]
 // --- Admin: remove and restore ---
 
 /** Remove an announcement (renders a tombstone for non-admin viewers). */
-export function adminRemoveAnnouncement(
+export async function adminRemoveAnnouncement(
   processId: string,
   reason: string,
 ): Promise<Announcement> {
-  return apiRequest(
+  const done = await apiRequest<Announcement>(
     "POST",
     `/admin/moderation/announcements/${processId}/remove`,
     { reason },
   );
+  notifyItemsChanged();
+  return done;
 }
 
 /**
@@ -165,11 +167,13 @@ export async function processTypeOf(id: string): Promise<string | null> {
 }
 
 /** Restore a previously removed announcement. */
-export function adminRestoreAnnouncement(
+export async function adminRestoreAnnouncement(
   processId: string,
 ): Promise<Announcement> {
-  return apiRequest(
+  const done = await apiRequest<Announcement>(
     "POST",
     `/admin/moderation/announcements/${processId}/restore`,
   );
+  notifyItemsChanged();
+  return done;
 }

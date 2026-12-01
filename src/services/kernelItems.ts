@@ -11,6 +11,8 @@
 import { publicCardRows, type CardRow } from "./processRows.js";
 import { isProcessTypeEnabled } from "./pluginGate.js";
 import { getManifest } from "../processes/registry.js";
+import { readDeadline } from "./closeEarly.js";
+import type { Process } from "../models/process.js";
 
 /** One item as a feature plugin sees it. */
 export interface ItemSummary {
@@ -63,5 +65,18 @@ export const items = {
   async publicSummary(id: string): Promise<ItemSummary | null> {
     const [one] = await items.publicSummaries([id]);
     return one && one.on ? one : null;
+  },
+  /**
+   * ISO: when a public item ends or closes, from the deadline its type
+   * declares (a vote's close, an event's end, a proposal's support window,
+   * a conversation's deadline), or null when its type has none (2026-12-01:
+   * Pinning starts a pin's end date there, for every type alike).
+   */
+  async endsAt(id: string): Promise<string | null> {
+    const [row] = await publicCardRows([id]);
+    const source = row ? getManifest(row.type)?.descriptor.deadline?.source : undefined;
+    if (!row || !source) return null;
+    const due = await readDeadline(source, { id: row.id, state: row.state ?? {} } as Process);
+    return due ? new Date(due).toISOString() : null;
   },
 };

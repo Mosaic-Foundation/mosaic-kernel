@@ -137,6 +137,10 @@ export function useNavGroups({ onShare }: { onShare: () => void }): NavGroups {
           to: u.adminTab!.path,
           current: pathname.startsWith(u.adminTab!.path),
         })),
+        // Admins post announcements from here; officials from their account menu (Adam, 2026-12-01).
+        ...(hub.plugins.enabled("announcement")
+          ? [{ id: "announce", label: "Post announcement", icon: "announce", to: "/announcement/new", current: pathname === "/announcement/new" }]
+          : []),
         ...ADMIN_PAGES.slice(1).map(({ match, ...page }) => ({ ...page, current: match(pathname) })),
       ]
     : null;
@@ -166,7 +170,7 @@ export function useNavGroups({ onShare }: { onShare: () => void }): NavGroups {
           to: "/settings",
           current: pathname === "/settings",
         },
-        ...(canPostAnnouncements && hub.plugins.enabled("announcement")
+        ...(canPostAnnouncements && !isAdmin && hub.plugins.enabled("announcement")
           ? [{ id: "announce", label: "Post announcement", icon: "announce", to: "/announcement/new" }]
           : []),
         {

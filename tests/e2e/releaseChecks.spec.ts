@@ -18,7 +18,8 @@
  *    word cloud is where they land.
  * 5. Pinning, Search, Feedback, Members and Admin digest each switch off and
  *    back on in Hub settings → Plugins, while the rest of the hub carries on.
- * 6. An urgent pin is the line across the top of every page, and goes when
+ * 6. An urgent pin is listed first on the Pinned card, marked Urgent, with no
+ *    line across the top of the pages (Adam, 2026-12-01), and goes when
  *    unpinned.
  *
  * Not covered here (docs/RELEASE-CHECKS.md says why): News items (they come
@@ -323,36 +324,44 @@ test("5. each feature switches off and back on in Plugins, and the rest of the h
   await admin.context().close();
 });
 
-test("6. an urgent pin is the line across the top of every page, and goes when unpinned", async ({ browser }) => {
+test("6. an urgent pin is listed first on the Pinned card, with no line across the top, and goes when unpinned", async ({ browser, request }) => {
   const announcement = sample("civic.announcement");
-  const admin = await pageAs(browser, adminToken);
-  await admin.goto(`${HUB}/announcement/${announcement.id}`);
-  const pin = admin.locator("main").getByRole("region", { name: "Pin" });
-  await pin.getByRole("button", { name: "Pin", exact: true }).click();
-  await pin.getByLabel("Urgent").check();
-  await pin.getByRole("button", { name: "Pin", exact: true }).click();
+  // The Pinned card is a right-column card, drawn in the Three columns layout
+  // only (ui/src/aside/AsideColumn.tsx); a new hub starts on top tabs.
+  const layout = (value: string) =>
+    request.put(`${API}/admin/hub/settings`, {
+      headers: auth(adminToken),
+      data: { section: "theme", values: { "nav.layout": value } },
+    });
+  expect((await layout("three_columns")).ok()).toBeTruthy();
+  try {
+    const admin = await pageAs(browser, adminToken);
+    await admin.goto(`${HUB}/announcement/${announcement.id}`);
+    const pin = admin.locator("main").getByRole("region", { name: "Pin" });
+    await pin.getByRole("button", { name: "Pin", exact: true }).click();
+    await pin.getByLabel("Urgent").check();
+    await pin.getByRole("button", { name: "Pin", exact: true }).click();
 
-  // A visitor sees it on the home page, a vote's page, and on a phone.
-  for (const [path, viewport] of [
-    ["/", DESKTOP],
-    [`/process/${sample("civic.vote", "active").id}`, DESKTOP],
-    ["/", PHONE],
-  ] as const) {
-    const visitor = await pageAs(browser, null, viewport);
-    await visitor.goto(`${HUB}${path}`);
-    const line = visitor.getByRole("region", { name: "Urgent" });
-    await expect(line, `${path} at ${viewport.width}px`).toContainText(announcement.title);
-    await expect(line.getByRole("link")).toHaveAttribute("href", new RegExp(announcement.id));
+    // A visitor sees it first on the card, marked Urgent, and no urgent line.
+    const visitor = await pageAs(browser, null);
+    await visitor.goto(`${HUB}/`);
+    const card = visitor.getByRole("region", { name: "Pinned" });
+    const first = card.getByRole("listitem").first();
+    await expect(first).toContainText(announcement.title);
+    await expect(first).toContainText("Urgent");
+    await expect(visitor.getByRole("region", { name: "Urgent" })).toHaveCount(0);
     await visitor.context().close();
-  }
 
-  // Unpinned, the line goes.
-  await admin.goto(`${HUB}/announcement/${announcement.id}`);
-  await pin.getByRole("button", { name: /Unpin/ }).click();
-  const visitor = await pageAs(browser, null);
-  await visitor.goto(`${HUB}/`);
-  await expect(visitor.locator(".feed-filter")).toBeVisible();
-  await expect(visitor.getByRole("region", { name: "Urgent" })).toHaveCount(0);
-  await visitor.context().close();
-  await admin.context().close();
+    // Unpinned, it leaves the card.
+    await admin.goto(`${HUB}/announcement/${announcement.id}`);
+    await pin.getByRole("button", { name: /Unpin/ }).click();
+    const after = await pageAs(browser, null);
+    await after.goto(`${HUB}/`);
+    await expect(after.locator(".feed-filter")).toBeVisible();
+    await expect(after.getByRole("region", { name: "Pinned" }).getByText(announcement.title)).toHaveCount(0);
+    await after.context().close();
+    await admin.context().close();
+  } finally {
+    await layout("top_tabs");
+  }
 });

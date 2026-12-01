@@ -7,15 +7,18 @@
 //   DELETE /pins/:id      unpin it
 //   GET    /admin/pins    Admin → Pinned: everything pinned now (admins)
 //
-// Who may pin is the space's setting (./rules.ts): admins, or every member.
+// Who may pin is the space's setting (./rules.ts): admins, admins and
+// officials, or every member.
 
 import { Router, type Request, type RequestHandler } from "express";
 import {
   getAuthUser,
   getSettingSync,
   requireAdmin,
+  requireAdminOrOfficial,
   requireResident,
   resolveCallerIsAdmin,
+  resolveCallerIsAdminOrOfficial,
   resolveCallerUser,
   route,
   ValidationError,
@@ -30,11 +33,17 @@ export function whoCanPin() {
 }
 
 /** Let the request on when its caller may pin. */
-const requirePinner: RequestHandler = (req, res, next) => (whoCanPin() === "members" ? requireResident : requireAdmin)(req, res, next);
+const requirePinner: RequestHandler = (req, res, next) => {
+  const who = whoCanPin();
+  const guard = who === "members" ? requireResident : who === "officials" ? requireAdminOrOfficial : requireAdmin;
+  return guard(req, res, next);
+};
 
 /** Whether the caller may pin, for the card's answer (never refuses). */
 async function callerCanPin(req: Request): Promise<boolean> {
-  if (whoCanPin() === "members") return Boolean(await resolveCallerUser(req));
+  const who = whoCanPin();
+  if (who === "members") return Boolean(await resolveCallerUser(req));
+  if (who === "officials") return resolveCallerIsAdminOrOfficial(req);
   return resolveCallerIsAdmin(req);
 }
 

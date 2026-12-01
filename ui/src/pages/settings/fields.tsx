@@ -280,7 +280,11 @@ export function ImageField({
   );
 }
 
-export function BooleanField({ f, k, label, hint }: Common) {
+/**
+ * A checkbox stored as "true" / "false". `defaultOn`: a key that reads as on
+ * until an admin turns it off (unset or anything but "false" is checked).
+ */
+export function BooleanField({ f, k, label, hint, defaultOn = false }: Common & { defaultOn?: boolean }) {
   const id = useId();
   return (
     <div className="settings-field settings-boolean">
@@ -288,7 +292,7 @@ export function BooleanField({ f, k, label, hint }: Common) {
         <input
           id={id}
           type="checkbox"
-          checked={f.value(k) === "true"}
+          checked={defaultOn ? f.value(k) !== "false" : f.value(k) === "true"}
           onChange={(e) => f.set(k, e.target.checked ? "true" : "false")}
           disabled={f.disabled}
         />

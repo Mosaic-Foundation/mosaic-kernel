@@ -69,8 +69,8 @@ export default function PostAnnouncement() {
         </Link>
         <h1>Not available</h1>
         <p>
-          Only officials and admins can post announcements. If you believe
-          this is a mistake, contact the hub administrator.
+          You can't post announcements on this hub. If you believe this is
+          a mistake, contact the hub administrator.
         </p>
       </div>
     );

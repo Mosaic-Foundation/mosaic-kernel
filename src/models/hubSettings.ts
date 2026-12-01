@@ -243,8 +243,10 @@ export const KEYS = {
   PLUGIN_ANALYTICS_PUBLIC_NUMBERS: "plugin.analytics.public_numbers",
   // Fediverse phase 2 (2026-11-14): how often the hub posts (each | daily |
   // weekly), the hashtags added to each post, the servers it ignores. Admin-only.
-  // Pinning (kernel step 4): admins (default) or every member.
+  // Pinning (kernel step 4): admins (default), admins and officials (Adam, 2026-12-01), or every member.
   PLUGIN_PINNING_WHO: "plugin.pinning.who",
+  // Announcements (Adam, 2026-12-01): whether officials may post. Unset or anything but "false" is on.
+  PLUGIN_ANNOUNCEMENT_OFFICIALS_POST: "plugin.announcement.officials_post",
   PLUGIN_FEDIVERSE_POST_MODE: "plugin.fediverse.post_mode",
   PLUGIN_FEDIVERSE_HASHTAGS: "plugin.fediverse.hashtags",
   PLUGIN_FEDIVERSE_BLOCKED_SERVERS: "plugin.fediverse.blocked_servers",

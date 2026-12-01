@@ -13,7 +13,7 @@ import { adminPinRoutes, pinRoutes } from "./routes.js";
 
 const pinning: FeaturePackage = {
   name: "@civic-social/feature-pinning",
-  version: "0.1.0",
+  version: "0.1.1",
   displayName: "Pinning",
   manifest: PINNING_MANIFEST,
   server(host) {
