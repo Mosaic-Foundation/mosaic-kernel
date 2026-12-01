@@ -7,7 +7,7 @@ import { readAll, hubDisplayNameSync, type FeatureHost, type ProcessTypeSummary 
 import { MEASURES } from "../../src/shared/participation.js";
 import { buildPlan, feeders, provenance, rolesOf } from "./plan.js";
 import { hubTimeZone, launchDay } from "./rollup.js";
-import { periodLabel, periodOf, previousPeriod, todayIn, type Period, type PeriodKind } from "./periods.js";
+import { isRollingKind, periodLabel, periodOf, previousPeriod, rollingWindow, todayIn, type Period, type PeriodKind, type RollingKind } from "./periods.js";
 import type { Count, MeasureRow, Report, TypeRow } from "./types.js";
 
 export type { Count, MeasureRow, Report, TypeRow };
@@ -48,16 +48,22 @@ function sentence(template: string, prov: ReturnType<typeof provenance>): string
   return template.replace("{participation}", part(prov.participation)).replace("{outcome}", part(prov.outcome));
 }
 
-/** The period of `kind` holding `at` (default today), in the hub's time zone. */
-export async function resolvePeriod(host: FeatureHost, kind: PeriodKind, at: string | null, now: Date): Promise<{ period: Period; today: string; launch: string }> {
+/** The period of `kind` holding `at` (default today), or the window ending on it, in the hub's time zone. */
+export async function resolvePeriod(
+  host: FeatureHost,
+  kind: PeriodKind | RollingKind,
+  at: string | null,
+  now: Date,
+): Promise<{ period: Period; today: string; launch: string }> {
   const today = todayIn(hubTimeZone(), now);
   const launch = await launchDay(host);
-  return { period: periodOf(kind, at ?? today, launch), today, launch };
+  const day = at ?? today;
+  return { period: isRollingKind(kind) ? rollingWindow(kind, day) : periodOf(kind, day, launch), today, launch };
 }
 
 export async function buildReport(
   host: FeatureHost,
-  opts: { kind: PeriodKind; at: string | null; exact: boolean; now: Date },
+  opts: { kind: PeriodKind | RollingKind; at: string | null; exact: boolean; now: Date },
 ): Promise<Report> {
   const { period, today, launch } = await resolvePeriod(host, opts.kind, opts.at, opts.now);
   const end = period.end < today ? period.end : today;
@@ -76,7 +82,11 @@ export async function buildReport(
       .order("event_type")
       .range(a, b),
   );
-  const stored = await db
+  // A rolling window is never stored (the job stores calendar periods), so it is always counted live.
+  const rolling = isRollingKind(period.kind);
+  const stored = rolling
+    ? []
+    : await db
     .from("analytics_period")
     .select<{ measure: string; value: number; computed_at: string }>("measure, value, computed_at")
     .eq("period_kind", period.kind)
@@ -92,7 +102,7 @@ export async function buildReport(
   const toDate = period.end >= today;
   const fresh = computedAt !== null && opts.now.getTime() - Date.parse(computedAt) < STALE_AFTER_MS;
   let live = false;
-  if (toDate && !fresh) {
+  if (rolling || (toDate && !fresh)) {
     const tz = hubTimeZone();
     const prev = previousPeriod(period, launch);
     days = await host.eventLog().countByDay(tz, period.start, end);
