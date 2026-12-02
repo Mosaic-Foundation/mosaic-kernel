@@ -41,6 +41,8 @@ function asDashboardSection(s: FeatureConsoleSection): DashboardSection {
     id: s.id,
     name: s.name,
     timeoutMs: HUBS_TIMEOUT_MS,
+    // Reads every live hub: the console asks for it after the quick answer.
+    deferred: true,
     load: async (ctx) => {
       const base = env.CIVIC_UI_BASE_URL ?? env.BASE_URL ?? "http://localhost:3000";
       const hubs = (await listHubs())
@@ -49,6 +51,24 @@ function asDashboardSection(s: FeatureConsoleSection): DashboardSection {
       return s.load({ now: ctx.now, hubs, inHub: inHubScope });
     },
   };
+}
+
+const strings = (v: unknown, max: number): string[] | undefined =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : undefined;
+
+/** The operator API's dashboard arguments, checked: anything unknown is dropped. */
+export function dashboardRequest(opts: unknown): { ctx: SectionContext; sections: readonly DashboardSection[] } {
+  const o = (opts && typeof opts === "object" ? opts : {}) as Record<string, unknown>;
+  const now = typeof o.now === "string" && !Number.isNaN(Date.parse(o.now)) ? new Date(o.now) : new Date();
+  const ids = strings(o.sections, 50);
+  const hubIds = strings(o.hub_ids, 500);
+  const ctx: SectionContext = {
+    now,
+    fresh: o.fresh === true,
+    ...(o.quick === true ? { quick: true } : {}),
+    ...(hubIds ? { hubIds } : {}),
+  };
+  return { ctx, sections: ids ? HUB_DASHBOARD_SECTIONS.filter((s) => ids.includes(s.id)) : HUB_DASHBOARD_SECTIONS };
 }
 
 export async function hubDashboardSections(

@@ -66,7 +66,7 @@ import {
   withdrawEntry,
 } from "./pluginCatalog.js";
 import { feedbackInbox, updateFeedbackItem } from "./platformFeedback.js";
-import { hubDashboardSections } from "./dashboard/registry.js";
+import { dashboardRequest, hubDashboardSections } from "./dashboard/registry.js";
 import type { HubDetail, OperatorApi } from "./api.js";
 
 async function requireHub(hubId: string): Promise<ControlHub> {
@@ -231,7 +231,10 @@ export function localOperator(): OperatorApi {
       return listHubAdminAudit(hubId, limit);
     },
 
-    dashboard: ({ fresh, now }) => hubDashboardSections({ fresh, now: new Date(now) }),
+    dashboard: (opts) => {
+      const { ctx, sections } = dashboardRequest(opts);
+      return hubDashboardSections(ctx, sections);
+    },
 
     catalog: () => catalogView(),
     approveEntry: (id, by, notes, signature) => catalogChange(() => approveEntry(id, by, notes, signature)),

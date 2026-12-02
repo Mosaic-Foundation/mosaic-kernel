@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { runSection, runSections, type DashboardSection } from "../../src/shared/dashboardRun.js";
 import { checkWithRetry, readHealth } from "../../src/operator/dashboard/hubHealth.js";
 import { jobRows } from "../../src/operator/dashboard/jobs.js";
-import { clearDashboardCache } from "../../src/operator/dashboard/cache.js";
+import { cached, clearDashboardCache, peekCached } from "../../src/operator/dashboard/cache.js";
 import { JOBS } from "../../src/jobs/registry.js";
 
 afterEach(() => {
@@ -30,6 +30,27 @@ describe("dashboard sections", () => {
     // The error's own text stays in the server log, not on the page.
     expect(page.sections[2].message).toBe("This section could not be loaded.");
     expect(Date.parse(page.gathered_at)).not.toBeNaN();
+  });
+
+  it("a quick answer leaves deferred sections pending without running them", async () => {
+    let ran = false;
+    const slow: DashboardSection = { id: "slow", name: "Slow", deferred: true, load: async () => { ran = true; return 1; } };
+    const fast: DashboardSection = { id: "fast", name: "Fast", load: async () => 2 };
+    const quick = await runSections([slow, fast], { now: new Date(), fresh: false, quick: true });
+    expect(quick.map((s) => [s.id, s.status, s.data])).toEqual([["slow", "pending", null], ["fast", "ok", 2]]);
+    expect(ran).toBe(false);
+    const full = await runSections([slow, fast], { now: new Date(), fresh: false });
+    expect(full.map((s) => s.status)).toEqual(["ok", "ok"]);
+  });
+
+  it("peeks at a cached answer only once it has arrived", async () => {
+    let resolve!: (v: number) => void;
+    const p = cached("k", false, () => new Promise<number>((r) => { resolve = r; }));
+    expect(peekCached("k")).toBeUndefined();
+    resolve(7);
+    await p;
+    expect(peekCached("k")).toBe(7);
+    expect(peekCached("other")).toBeUndefined();
   });
 
   it("runs one section and reports its time", async () => {
