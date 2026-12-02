@@ -257,3 +257,46 @@ describe("waiting for attention", () => {
     for (const id of archived) expect(ids).not.toContain(id);
   });
 });
+
+describe("the quick answer and the per-hub check (Dec 2026)", () => {
+  async function ask(opts: Record<string, unknown>): Promise<Section[]> {
+    const res = await operatorCall("dashboard", { now: new Date().toISOString(), ...opts });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    return res.body as Section[];
+  }
+
+  it("quick waits on no hub: the slow hub is pending, Activity is pending, the rest load", async () => {
+    const started = Date.now();
+    const sections = await ask({ fresh: true, quick: true });
+    expect(Date.now() - started).toBeLessThan(8_000);
+    const hubs = sections.find((s) => s.id === "hubs")!;
+    expect(hubs.status).toBe("ok");
+    const slow = hubs.data.hubs.find((h: Row) => h.id === SLOW);
+    expect(slow).toMatchObject({ health: null, health_pending: true });
+    expect(slow.members).toEqual(expect.any(Number));
+    for (const h of hubs.data.hubs.filter((x: Row) => x.group === "archived")) expect(h.health_pending).toBeUndefined();
+    expect(sections.find((s) => s.id === "activity")).toMatchObject({ status: "pending", data: null });
+    for (const id of ["jobs", "attention", "plugins"]) expect(sections.find((s) => s.id === id)?.status, id).toBe("ok");
+  });
+
+  it("one hub on its own: only the hubs section, only that hub, with its health", async () => {
+    const sections = await ask({ fresh: true, sections: ["hubs"], hub_ids: ["floyd"] });
+    expect(sections.map((s) => s.id)).toEqual(["hubs"]);
+    expect(sections[0].data.hubs.map((h: Row) => h.id)).toEqual(["floyd"]);
+    expect(sections[0].data.hubs[0].health).toMatchObject({ state: "up" });
+    expect(sections[0].data.hubs[0].health_pending).toBeUndefined();
+  });
+
+  it("after a check, a quick answer reuses that hub's cached health", async () => {
+    await ask({ fresh: true, sections: ["hubs"], hub_ids: ["floyd"] });
+    const sections = await ask({ fresh: false, quick: true, sections: ["hubs"] });
+    const floyd = sections[0].data.hubs.find((h: Row) => h.id === "floyd");
+    expect(floyd.health).toMatchObject({ state: "up" });
+    expect(floyd.health_pending).toBeUndefined();
+  });
+
+  it("a deferred section asked for on its own loads", async () => {
+    const sections = await ask({ fresh: false, sections: ["activity"] });
+    expect(sections.map((s) => [s.id, s.status])).toEqual([["activity", "ok"]]);
+  });
+});

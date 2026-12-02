@@ -12,6 +12,17 @@ export interface SectionContext {
   now: Date;
   /** The manual refresh: skip the one-minute caches. */
   fresh: boolean;
+  /**
+   * The console's first, quick answer (Dec 2026). The hubs section waits on no
+   * hub: a hub with a cached health answer gets it, the others come back with
+   * `health: null` and `health_pending: true`. Slow sections (`deferred`) come
+   * back with status "pending" and no data. The console then asks for each
+   * pending hub and section on its own, so the page shows at once and awake
+   * hubs fill in first. Without it every section waits, as before.
+   */
+  quick?: boolean;
+  /** Only these hubs in the hubs section (the console's per-hub check). */
+  hubIds?: readonly string[];
 }
 
 export interface DashboardSection {
@@ -22,6 +33,8 @@ export interface DashboardSection {
   readonly load: (ctx: SectionContext) => Promise<unknown>;
   /** Defaults to SECTION_TIMEOUT_MS. */
   readonly timeoutMs?: number;
+  /** Slow enough that a quick answer leaves it out (status "pending"). */
+  readonly deferred?: boolean;
 }
 
 /** Long enough for any section's database reads and an outside service's 5 s. */
@@ -32,7 +45,8 @@ export const HUBS_TIMEOUT_MS = 60_000;
 export interface SectionResult {
   id: string;
   name: string;
-  status: "ok" | "timeout" | "error";
+  /** pending: left out of a quick answer; ask for the section on its own. */
+  status: "ok" | "timeout" | "error" | "pending";
   /** How long the loader took (or the timeout). */
   ms: number;
   data: unknown;
@@ -76,5 +90,11 @@ export async function runSection(section: DashboardSection, ctx: SectionContext)
 }
 
 export async function runSections(sections: readonly DashboardSection[], ctx: SectionContext): Promise<SectionResult[]> {
-  return Promise.all(sections.map((s) => runSection(s, ctx)));
+  return Promise.all(
+    sections.map((s) =>
+      ctx.quick && s.deferred
+        ? { id: s.id, name: s.name, status: "pending" as const, ms: 0, data: null, message: "Still loading." }
+        : runSection(s, ctx),
+    ),
+  );
 }

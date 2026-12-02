@@ -144,8 +144,14 @@ export interface OperatorApi {
   hubAdminAudit(hubId: string, limit: number): Promise<HubAdminAuditRow[]>;
 
   // --- Dashboard ---
-  /** The hub's dashboard sections (now: ISO time). */
-  dashboard(opts: { fresh: boolean; now: string }): Promise<SectionResult[]>;
+  /**
+   * The hub's dashboard sections (now: ISO time). Optional, and ignored by
+   * kernels before Dec 2026: `sections` keeps only those ids; `quick`
+   * waits on no hub's health and leaves slow sections "pending"
+   * (shared/dashboardRun.ts); `hub_ids` keeps only those hubs in the hubs
+   * section.
+   */
+  dashboard(opts: DashboardOptions): Promise<SectionResult[]>;
 
   // --- Plugin catalog (ADR-014, ADR-015) ---
   // The console signs; the hub stores a signature
@@ -164,6 +170,14 @@ export interface OperatorApi {
   feedbackInbox(filter: { stream?: unknown; status?: unknown }): Promise<InboxView>;
   feedbackCount(): Promise<number>;
   updateFeedback(id: string, body: unknown): Promise<FeedbackUpdateResult | null>;
+}
+
+export interface DashboardOptions {
+  fresh: boolean;
+  now: string;
+  sections?: string[];
+  quick?: boolean;
+  hub_ids?: string[];
 }
 
 /** Every method's name: the HTTP router's dispatch list and the client's. */

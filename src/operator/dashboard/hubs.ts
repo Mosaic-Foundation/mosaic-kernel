@@ -8,6 +8,10 @@
 // Order: live, beta (real people are on both: production), demo, then
 // archived, which the page shows collapsed. An archived hub's health is not
 // read: it is meant to be off.
+//
+// Quick mode (ctx.quick): no hub is asked; a hub without a cached
+// answer is marked health_pending and the console asks for it alone
+// (ctx.hubIds), so one asleep hub no longer holds up the whole page.
 
 import { deploymentCommit } from "../../config/deployment.js";
 import { forHub } from "../../db/forHub.js";
@@ -15,7 +19,7 @@ import { currentHubId } from "../../config/hubContext.js";
 import { memberCount } from "../../services/members.js";
 import { listHubs, type ControlHub } from "../hubs.js";
 import { inHubScope } from "../inHub.js";
-import { hubHealth, type HubHealth } from "./hubHealth.js";
+import { cachedHubHealth, hubHealth, type HubHealth } from "./hubHealth.js";
 import type { SectionContext } from "../../shared/dashboardRun.js";
 
 export type HubGroup = "live" | "beta" | "demo" | "archived";
@@ -31,6 +35,12 @@ export interface HubRow {
   /** "suspended" shows beside the name. */
   status: string;
   health: HubHealth | null;
+  /**
+   * True when the page asked for a quick answer (ctx.quick) and
+   * this hub had none: the console checks it on its own next. Absent otherwise,
+   * so a console reading an older kernel never waits for a second answer.
+   */
+  health_pending?: true;
   /** Null when the hub didn't answer, or reported no commit. */
   commit: string | null;
   commit_matches: boolean | null;
@@ -70,8 +80,9 @@ async function hubCounts(hubId: string): Promise<{ members: number; last: string
 
 async function hubRow(hub: ControlHub, ctx: SectionContext, consoleCommit: string): Promise<HubRow> {
   const group = hubGroup(hub);
+  const quick = ctx.quick === true && group !== "archived";
   const [health, counts] = await Promise.all([
-    group === "archived" ? Promise.resolve(null) : hubHealth(hub, ctx.fresh),
+    group === "archived" ? Promise.resolve(null) : quick ? Promise.resolve(ctx.fresh ? null : cachedHubHealth(hub)) : hubHealth(hub, ctx.fresh),
     hubCounts(hub.id).catch((err) => {
       console.warn(`[dashboard] counts for ${hub.id} failed:`, err);
       return null;
@@ -87,6 +98,7 @@ async function hubRow(hub: ControlHub, ctx: SectionContext, consoleCommit: strin
     group,
     status: hub.status,
     health,
+    ...(quick && !health ? { health_pending: true as const } : {}),
     commit,
     commit_matches: commit ? commit === consoleCommit : null,
     members: counts?.members ?? null,
@@ -97,7 +109,8 @@ async function hubRow(hub: ControlHub, ctx: SectionContext, consoleCommit: strin
 
 export async function loadHubs(ctx: SectionContext): Promise<HubsSection> {
   const consoleCommit = deploymentCommit();
-  const hubs = await listHubs();
+  const all = await listHubs();
+  const hubs = ctx.hubIds ? all.filter((h) => ctx.hubIds!.includes(h.id)) : all;
   const rows = await Promise.all(hubs.map((h) => hubRow(h, ctx, consoleCommit)));
   rows.sort(
     (a, b) => HUB_GROUP_ORDER.indexOf(a.group) - HUB_GROUP_ORDER.indexOf(b.group) || a.name.localeCompare(b.name),
