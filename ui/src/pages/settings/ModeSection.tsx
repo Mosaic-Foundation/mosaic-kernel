@@ -104,6 +104,12 @@ export default function ModeSection() {
 
   const items = readiness?.items ?? [];
   const blocked = items.filter((i) => i.blocking && !i.done);
+  // Going live emails the waitlist (its box ticked by default): the warning
+  // says so among the consequences and shows the email word for word (Adam,
+  // 2026-12-02).
+  const waitlistToTell = readiness?.consequences.waitlist_to_tell ?? 0;
+  const waitlistPeople = `${waitlistToTell} ${waitlistToTell === 1 ? "person" : "people"}`;
+  const waitlistEmail = readiness?.consequences.waitlist_email ?? null;
   const open = items.filter(
     (i) => !i.done && !i.blocking && !(i.id === "samples" ? removeSample !== null : accepted.has(i.id)),
   );
@@ -347,8 +353,15 @@ export default function ModeSection() {
                   {readiness.consequences.lines.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
+                  {pending === "live" && waitlistToTell > 0 && (
+                    <li data-testid="waitlist-email-consequence">
+                      {tellWaitlist
+                        ? `${waitlistPeople} on the waitlist ${waitlistToTell === 1 ? "gets" : "get"} the email below, once, as soon as the switch is made. It can't be called back.`
+                        : `${waitlistPeople} on the waitlist ${waitlistToTell === 1 ? "is" : "are"} not emailed. They stay on the waitlist, and the next switch to live offers to tell them again.`}
+                    </li>
+                  )}
                 </ul>
-                {pending === "live" && readiness.consequences.waitlist_to_tell > 0 && (
+                {pending === "live" && waitlistToTell > 0 && (
                   <label className="mode-readiness-accept">
                     <input
                       type="checkbox"
@@ -356,10 +369,25 @@ export default function ModeSection() {
                       disabled={saving || codeSent}
                       onChange={(e) => setTellWaitlist(e.target.checked)}
                     />
-                    Email the {readiness.consequences.waitlist_to_tell}{" "}
-                    {readiness.consequences.waitlist_to_tell === 1 ? "person" : "people"} on the waitlist that the hub is
+                    Email the {waitlistPeople} on the waitlist that the hub is
                     open (they were promised it)
                   </label>
+                )}
+                {pending === "live" && tellWaitlist && waitlistEmail && (
+                  <figure className="mode-email-preview" aria-label="The waitlist email" data-testid="waitlist-email-preview">
+                    <figcaption className="mode-email-preview-caption">The email, word for word</figcaption>
+                    <dl className="mode-email-preview-head">
+                      {waitlistEmail.from && (
+                        <>
+                          <dt>From</dt>
+                          <dd>{waitlistEmail.from}</dd>
+                        </>
+                      )}
+                      <dt>Subject</dt>
+                      <dd>{waitlistEmail.subject}</dd>
+                    </dl>
+                    <div className="mode-email-preview-body">{waitlistEmail.text}</div>
+                  </figure>
                 )}
               </div>
             )}

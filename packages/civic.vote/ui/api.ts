@@ -50,15 +50,16 @@ export interface VoteSummary extends ProcessSummaryBase {
   closes_at: string | null;
 }
 
-/** Vote-results summary as it appears in the public process list. The
- *  public listProcesses endpoint only returns vote-results records with
+/** A vote's results as they appear in the public process list: its brief
+ *  (civic.brief; civic.vote_results is the retired type). The public
+ *  listProcesses endpoint only returns briefs with
  *  publication_status === "published"; pending/approved records are
  *  filtered out server-side.
  *
  *  Renamed from PublishedBriefSummary in Slice 8.5. */
 export interface PublishedVoteResultsSummary {
   id: string;
-  type: "civic.vote_results";
+  type: "civic.brief" | "civic.vote_results";
   title: string;
   source_process_id: string;
   publication_status: "published";

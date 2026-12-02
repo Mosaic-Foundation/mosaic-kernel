@@ -11,7 +11,7 @@ import { voteSamples } from "./samples.js";
 
 const votePackage: PluginPackage = {
   name: "@civic-social/plugin-vote",
-  version: "0.4.1",
+  version: "0.4.2",
   displayName: "Votes",
   manifest,
   server() {

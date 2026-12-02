@@ -43,6 +43,7 @@ import {
 } from "./hubSettings.js";
 import { sampleContentSummary } from "./sampleContent.js";
 import { listOfficials } from "./officials.js";
+import { hubOpenEmailPreview, type HubOpenEmailPreview } from "./waitlistOpen.js";
 import { SETTINGS_SECTIONS } from "../shared/hubSettingsSections.js";
 import { placeTimeZone, zonePlainName } from "../shared/hubTimeZone.js";
 
@@ -76,6 +77,8 @@ export interface ModeConsequences {
   lines: string[];
   /** People on the waitlist who haven't been told the hub is open (→ live only). */
   waitlist_to_tell: number;
+  /** The email those people get if the admin leaves its box ticked; null when no one would get it. */
+  waitlist_email: HubOpenEmailPreview | null;
 }
 
 export interface ModeReadiness {
@@ -386,6 +389,7 @@ async function consequences(from: HubMode, to: HubMode): Promise<ModeConsequence
   const digestOn = isPluginEnabledSync("digest");
   const subscribers = digestOn ? members.filter((m) => m.digest_frequency_days !== null).length : 0;
   let waitlist_to_tell = 0;
+  let waitlist_email: HubOpenEmailPreview | null = null;
 
   if (from === "demo") {
     const demoOnly = await demoOnlyCount();
@@ -427,12 +431,13 @@ async function consequences(from: HubMode, to: HubMode): Promise<ModeConsequence
     );
     lines.push(from === "demo" ? "The demo notice goes away." : "The beta notice goes away.");
     waitlist_to_tell = await waitlistUntold();
+    if (waitlist_to_tell > 0) waitlist_email = hubOpenEmailPreview();
   }
 
   if (from === "demo") lines.push("There is no way back to demo, for you or for the platform.");
   else if (to === "live") lines.push("You can switch back to beta later, but members not on the allowlist would be locked out.");
 
-  return { lines, waitlist_to_tell };
+  return { lines, waitlist_to_tell, waitlist_email };
 }
 
 /** The readiness list and consequences for a move from the hub's mode to `to`. */
@@ -442,7 +447,7 @@ export async function modeReadiness(to: HubMode): Promise<ModeReadiness> {
     from,
     to,
     items: needsReadiness(from, to) ? await readinessItems(from) : [],
-    consequences: from === to ? { lines: [], waitlist_to_tell: 0 } : await consequences(from, to),
+    consequences: from === to ? { lines: [], waitlist_to_tell: 0, waitlist_email: null } : await consequences(from, to),
   };
 }
 
