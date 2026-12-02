@@ -22,6 +22,11 @@ describe("the end of a day in the hub's zone", () => {
     expect(endOfDayIn(Date.parse("2027-01-09T19:41:00Z"), "Not/AZone").toISOString()).toBe("2027-01-09T23:59:59.000Z");
   });
 
+  it("is a whole second whatever the moment's milliseconds", () => {
+    expect(endOfDayIn(Date.parse("2027-01-09T19:41:00.476Z"), "America/New_York").toISOString()).toBe("2027-01-10T04:59:59.000Z");
+    expect(endOfDayIn(Date.parse("2027-01-09T19:41:00.999Z"), "UTC").toISOString()).toBe("2027-01-09T23:59:59.000Z");
+  });
+
   it("leaves 11:59:59 PM itself where it is", () => {
     expect(endOfDayIn(Date.parse("2027-01-10T04:59:59Z"), "America/New_York").toISOString()).toBe("2027-01-10T04:59:59.000Z");
   });
