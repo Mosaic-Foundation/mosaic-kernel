@@ -94,6 +94,10 @@ export const SETTINGS = s({
   CIVIC_OBJECT_STORE: { purpose: "Which object store: \"supabase\" (Supabase Storage on the database's project) or \"memory\" (nothing kept across restarts; the run-anywhere CI job).", type: "string", layer: "hosting", default: "supabase" },
   LINK_PREVIEW_USER_AGENT: { purpose: "User-Agent sent when fetching link previews.", type: "string", layer: "engine" },
 
+  // --- Bot defense (src/services/botDefense.ts) ------------------------------
+  TURNSTILE_SITE_KEY: { purpose: "Cloudflare Turnstile's site key (public; sent to the browser in /hub-config). Set with TURNSTILE_SECRET_KEY: the sign-in, waitlist and feedback forms then ask for Turnstile's check. Either unset: no check.", type: "string", layer: "engine" },
+  TURNSTILE_SECRET_KEY: { purpose: "Cloudflare Turnstile's secret key, which the server checks each form's token with. Server only. Set with TURNSTILE_SITE_KEY.", type: "secret", layer: "engine" },
+
   // --- Limits and switches ---------------------------------------------------
   IMAGE_UPLOAD_MAX_MB: { purpose: "Upload size limit in MB, capped by the code's ceiling.", type: "number", layer: "engine" },
   HUB_CRON_ENABLED: { purpose: "\"false\" stops every scheduled job on this deployment.", type: "boolean", layer: "engine", default: "true" },

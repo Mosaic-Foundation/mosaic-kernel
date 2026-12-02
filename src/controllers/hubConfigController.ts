@@ -19,6 +19,7 @@
 // kilobytes and almost no request renders one, so they are served separately
 // by GET /hub-config/documents rather than loaded on every boot.
 
+import { turnstileSiteKey } from "../services/botDefense.js";
 import { NotFoundError } from "../errors/index.js";
 import { route } from "../http/route.js";
 import type { Request } from "express";
@@ -92,6 +93,12 @@ export interface HubConfigResponse {
    * set up on this deployment; 2026-11-17). False: the box is type-and-Find.
    */
   address_suggestions: boolean;
+  /**
+   * Cloudflare Turnstile's site key, when this deployment checks the public
+   * forms (sign-in, waitlist, feedback) for bots; null when it does not
+   * (src/services/botDefense.ts). Public by design: the widget needs it.
+   */
+  turnstile_site_key: string | null;
 }
 
 function publicHub(hub: Hub): PublicHub {
@@ -136,6 +143,7 @@ export const handleGetHubConfig = route(async (req, res) => {
     features,
     time_zone: effectiveHubTimeZone(settings[KEYS.IDENTITY_TIMEZONE], hub.jurisdiction_code),
     address_suggestions: adapters().addressSuggest.configured(),
+    turnstile_site_key: turnstileSiteKey(),
   };
   res.json(body);
 });

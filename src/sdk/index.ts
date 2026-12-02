@@ -322,6 +322,8 @@ export { admitAiCall, currentAiLimits } from "../services/aiBudget.js";
 export { hubDocument } from "../services/hubDocuments.js";
 export { toDraftState } from "../services/codeOfConduct.js";
 export { currentHub } from "../config/hubContext.js";
+// Bot defense for a public form: Turnstile's check, then the form's rate limit.
+export { guardPublicForm } from "../services/botDefense.js";
 
 // --- Feature packages (src/plugins/feature.ts; ADR-016) ----------------------------------
 // A hub feature built as a package is, and the one read capability it adds:

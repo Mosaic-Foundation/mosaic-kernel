@@ -71,8 +71,8 @@ export type AuthRole = "admin" | "author" | null;
 
 // --- API calls ---
 
-export function requestCode(email: string): Promise<{ message: string; no_email?: boolean }> {
-  return request("POST", "/auth/request-code", { email });
+export function requestCode(email: string, turnstileToken?: string): Promise<{ message: string; no_email?: boolean }> {
+  return request("POST", "/auth/request-code", { email, turnstile_token: turnstileToken });
 }
 
 export interface SignedIn {

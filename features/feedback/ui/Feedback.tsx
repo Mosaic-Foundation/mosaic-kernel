@@ -26,6 +26,7 @@ import { useAuth } from "../../../ui/src/context/authState";
 import { lastPage } from "../../../ui/src/services/lastPage";
 import PostImagePicker from "../../../ui/src/components/PostImagePicker";
 import { useHub } from "../../../ui/src/config/hub";
+import { useHumanCheck } from "../../../ui/src/components/HumanCheck";
 import { feedbackContactEmail } from "../../../src/shared/platform";
 import { submitFeedback, uploadFeedbackScreenshot, type FeedbackCategory } from "./api";
 // The form's look, shared with the kernel's Contact Civic.Social page.
@@ -85,6 +86,7 @@ export default function Feedback() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
+  const humanCheck = useHumanCheck();
   // A screenshot for a bug report — offered only to signed-in users, since
   // the upload route requires one (Adam, 2026-09-07). Kept if the person
   // switches category and back; sent only with a bug report.
@@ -115,6 +117,7 @@ export default function Feedback() {
         screenshot_url: category === "bug" && user ? screenshotUrl : null,
         page_path: pagePath,
         contact_ok: side === "software" && canConsent && contactOk,
+        turnstile_token: await humanCheck.takeToken(),
       });
       setSubmitted({ shared: res.shared_with_civic_social === true });
     } catch (err) {
@@ -367,6 +370,7 @@ export default function Feedback() {
             </p>
           )}
 
+          {humanCheck.widget}
           <button
             type="submit"
             className="feedback-submit-button"

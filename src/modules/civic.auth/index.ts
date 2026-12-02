@@ -46,6 +46,7 @@ import { currentHubId, currentHubIdOrNull } from "../../config/hubContext.js";
 import { APPEARANCES, type Appearance, type User, type PendingVerification, type Session, type SessionAssurance } from "./models.js";
 import { authStore } from "./store.js";
 import { hubTimeZone } from "../../services/hubTimeZone.js";
+import { isThrowawayEmail, THROWAWAY_EMAIL } from "../../services/botDefense.js";
 
 export type { User, PendingVerification, Session, SessionAssurance } from "./models.js";
 
@@ -253,6 +254,13 @@ export async function requestVerification(
   // mail guard still holds notifications to officials on a demo or beta hub
   // (mailGuard.ts), and their sign-in code passes it as every code does.
   await assertMayEnterBeta(normalizedEmail);
+
+  // No throwaway inboxes (src/services/botDefense.ts): a new account needs a
+  // real address. Not for a step-up code, and not for an admin, official or
+  // board member, whom an admin entered by hand.
+  if (purpose === "sign_in" && isThrowawayEmail(normalizedEmail) && !(await isPrivilegedEmailNow(normalizedEmail))) {
+    throw new ValidationError(THROWAWAY_EMAIL, "throwaway_email");
+  }
 
   // Three live codes, the IP's requests, one email a minute and ten new codes
   // an hour for the address; then a new code beside any earlier ones, which
