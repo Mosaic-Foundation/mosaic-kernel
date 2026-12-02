@@ -41,6 +41,9 @@ const BEFORE: string[] = JSON.parse(readFileSync(join(here, "../fixtures/plugins
 
 /** Added on purpose since e92804c, each with why. */
 const ADDED: Record<string, string> = {
+  // All content (2026-12-02): every item in one admin list, and archiving many at once.
+  "GET /admin/content": "All content: every item that is not archived, any type, for the admin's cleanup list",
+  "POST /admin/content/archive": "All content: archive the chosen items (and each one's brief), at most 50 at a time",
   // A job's "Run now" (2026-12-01): News Sync's "Run sync now" on the Plugins page.
   "POST /admin/news-sync/test-feed": "News Sync's Test feed: find a feed from any page on the site and say what it holds (reads only)",
   "POST /admin/hub/jobs/:id/run": "Run a job now for this hub, where its spec allows (manualRun), once every five minutes",

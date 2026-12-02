@@ -1,0 +1,118 @@
+/* Admin All content view. The table is the kit's (kit-table); the buttons are
+   the kit's (btn-danger / btn-secondary). This is the page's own arrangement only. */
+
+.admin-content-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.admin-content-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-small-size);
+  color: var(--color-text-muted);
+}
+
+.admin-content-filters select,
+.admin-content-filters input[type="search"] {
+  max-width: 100%;
+}
+
+.admin-content-filters label.admin-content-check,
+.admin-content-check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-small-size);
+  cursor: pointer;
+}
+
+.admin-content-batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.admin-content-confirm {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--text-small-size);
+}
+
+.admin-content-confirm p {
+  margin: 0 0 var(--space-2);
+}
+
+.admin-content-confirm label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.admin-content-confirm input[type="text"] {
+  max-width: 100%;
+}
+
+.admin-content-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.admin-content-table {
+  margin: 0;
+}
+
+.admin-content-tick-col {
+  width: 1%;
+}
+
+.admin-content-table tr.is-selected td {
+  background: var(--color-surface-muted);
+}
+
+.admin-content-table td .sample-badge {
+  margin-left: var(--space-2);
+}
+
+.admin-content-waiting {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--text-small-size);
+}
+
+.admin-content-notice {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small-size);
+  margin: 0 0 var(--space-4);
+}
+
+.admin-content-orphans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  font-size: var(--text-small-size);
+  margin: 0 0 var(--space-4);
+}

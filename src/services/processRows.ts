@@ -506,3 +506,43 @@ export async function openProcessRows(types: readonly string[], limit: number): 
     .order("created_at", { ascending: false })
     .limit(limit);
 }
+
+/** One process as the admin's All content list reads it (services/contentCleanup.ts). */
+export interface ContentRow {
+  id: string;
+  type: string;
+  title: string | null;
+  status: ProcessStatus;
+  is_sample: boolean;
+  added_in_demo: boolean;
+  created_at: string;
+  created_by: string | null;
+  /** A brief's source process, read out of state as text (null for every other type). */
+  source_process_id: string | null;
+  /** A brief's publication status (pending, approved, published), as text. */
+  publication_status: string | null;
+  /** A meeting summary's approval status (pending, approved), as text. */
+  approval_status: string | null;
+}
+
+/**
+ * Every process on the hub in scope, archived ones included, with the few
+ * fields the All content list shows. Only the text the list needs is read out
+ * of `state`, so a hub with long meeting summaries does not send every
+ * transcript. Newest first, paged past PostgREST's 1,000-row cap.
+ */
+export async function contentRows(): Promise<ContentRow[]> {
+  return readAll((from, to) =>
+    db()
+      .from("processes")
+      .select<ContentRow>(
+        "id, type, title, status, is_sample, added_in_demo, created_at, created_by, " +
+          "source_process_id:state->>source_process_id, " +
+          "publication_status:state->>publication_status, " +
+          "approval_status:state->>approval_status",
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}

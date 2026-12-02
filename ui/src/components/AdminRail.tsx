@@ -7,7 +7,7 @@
 // At the top, the way back to the hub and the Admin heading; then Review,
 // Community and Hub settings, each folding under a chevron, with Activity a
 // plain item between them (useAdminNav.ts); and at the foot, in small type,
-// Archived, Setup guide and Contact Civic.Social. The group holding the page
+// All content, Archived, Setup guide and Contact Civic.Social. The group holding the page
 // opens; what you open or close is remembered (useRailGroups.ts). A closed
 // group's heading carries its items' counts.
 //

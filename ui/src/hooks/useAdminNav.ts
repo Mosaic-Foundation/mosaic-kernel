@@ -7,7 +7,7 @@
 //   Community     Moderation, then features' pages (Pinned, Feedback)
 //   Activity      a plain item (a feature's page, when switched on)
 //   Hub settings  its sections (src/shared/adminAnchors.ts)
-//   and at the foot, in small type: Archived, Setup guide, Contact Civic.Social.
+//   and at the foot, in small type: All content, Archived, Setup guide, Contact Civic.Social.
 //
 // The desktop rail (Sidebar.tsx) and the phone's drawer (AdminDrawer.tsx)
 // draw the same groups.
@@ -135,6 +135,8 @@ export function useAdminNav(): AdminNav {
   const inSettings = pathname === HUB_SETTINGS_PATH || pathname.startsWith(`${HUB_SETTINGS_PATH}/`);
 
   const foot: NavItem[] = [
+    // Every item, filtered, with Select all and Archive (Adam, 2026-12-02).
+    item("content", "All content", "generic", "/admin/content"),
     item("archived", "Archived", "archived", "/admin/archived"),
     // The checklist in Hub settings (pilot readiness 3); the guide on the docs site is linked from there.
     // Never marked current: Getting started, under Hub settings, is.

@@ -38,6 +38,7 @@ import {
   handleRestoreProcess,
   handleListArchivedProcesses,
 } from "../controllers/adminArchiveController.js";
+import { handleBulkArchive, handleListContent } from "../controllers/adminContentController.js";
 import { handleContactCivicSocial } from "../controllers/contactProviderController.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { handleCensusDistricts } from "../controllers/aboutController.js";
@@ -91,6 +92,12 @@ router.get("/archived", handleListArchivedProcesses);
 router.get("/edits", handleAdminListEdits);
 router.post("/processes/:id/archive", handleArchiveProcess);
 router.post("/processes/:id/restore", handleRestoreProcess);
+
+// All content: every item that is not archived, any type, and archiving many
+// at once (Adam, 2026-12-02, cleanup before Floyd's launch). Each goes through
+// the same archive as one at a time; an item's brief is archived with it.
+router.get("/content", handleListContent);
+router.post("/content/archive", handleBulkArchive);
 
 // An admin's own message to Civic.Social. Not behind any plugin (Feedback,
 // residents' messages, is features/feedback).

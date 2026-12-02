@@ -51,7 +51,7 @@ describe("the admin rail (pilot readiness 3; folding groups, Nov 7)", () => {
     ]);
     expect(labels(screen.getByRole("list", { name: "Review" }))).toEqual(["Processes", "Briefs", "Meeting summaries", "Edits"]);
     expect(labels(screen.getByRole("list", { name: "Activity" }))).toEqual(["Activity"]);
-    expect(labels(screen.getByRole("list", { name: "More for admins" }))).toEqual(["Archived", "Setup guide", "Contact Civic.Social"]);
+    expect(labels(screen.getByRole("list", { name: "More for admins" }))).toEqual(["All content", "Archived", "Setup guide", "Contact Civic.Social"]);
   });
 
   it("opens the group holding the page and starts the others closed", () => {

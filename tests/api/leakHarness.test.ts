@@ -435,6 +435,7 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /admin/reviews": {},
   "GET /admin/reviews/:reviewId": {},
   "GET /admin/archived": {},
+  "GET /admin/content": {},
   "GET /admin/edits": {},
   "GET /admin/feedback": {},
   "GET /admin/queue-counts": {},

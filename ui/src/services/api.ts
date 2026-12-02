@@ -646,6 +646,43 @@ export async function adminRestoreProcess(
   return done;
 }
 
+// --- Admin: All content (every item, bulk archive) ---
+
+export interface ContentItem {
+  id: string;
+  type: string;
+  type_label: string;
+  title: string;
+  status: string;
+  is_sample: boolean;
+  created_at: string;
+  creator_name: string | null;
+  path: string;
+  waiting_for_admin: boolean;
+  brief_id: string | null;
+  source_id: string | null;
+}
+
+export function adminListContent(): Promise<{
+  items: ContentItem[];
+  count: number;
+  orphan_briefs: string[];
+  batch_max: number;
+}> {
+  return request("GET", "/admin/content");
+}
+
+export interface BulkArchiveResult {
+  archived: string[];
+  briefs: string[];
+  failed: Array<{ id: string; error: string }>;
+}
+
+/** Archive many items (at most the server's batch size in one call), and their briefs. */
+export function adminArchiveMany(ids: string[], reason: string): Promise<BulkArchiveResult> {
+  return request<BulkArchiveResult>("POST", "/admin/content/archive", { ids, reason });
+}
+
 /**
  * Fired after an item is archived, restored, removed or put back (Adam,
  * 2026-12-01: an archived pinned vote stayed on the Pinned card until a
