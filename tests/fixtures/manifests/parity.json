@@ -779,7 +779,10 @@
       "description": "News feeds to News items, per hub that configured a feed",
       "deprecatedPaths": [
         "/floyd-news-sync/run"
-      ]
+      ],
+      "manualRun": {
+        "label": "Run sync now"
+      }
     },
     {
       "id": "meeting_summary",

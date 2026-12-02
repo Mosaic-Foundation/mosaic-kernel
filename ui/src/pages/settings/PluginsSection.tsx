@@ -26,7 +26,8 @@
 
 import { featureSettingsPanel } from "../../features";
 import { useApi } from "../../hooks/useApi";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Button } from "../../kit";
 import { Link } from "react-router-dom";
 import SectionForm from "./SectionForm";
 import {
@@ -50,6 +51,7 @@ import { PluginInstallControls } from "./PluginInstall";
 import { useHubSettings } from "./hubSettingsState";
 import {
   adminGetJobRuns,
+  adminRunJobNow,
   adminGetPluginLiveCounts,
   adminListPluginInstalls,
   type PluginInstall,
@@ -88,7 +90,7 @@ export default function PluginsSection() {
   const live: Record<string, number> = liveRead?.counts ?? NO_COUNTS;
   // Each job's last run. A failed load says so on the cards rather than
   // showing nothing, which would read as "never ran".
-  const { data: jobsRead, error: jobsError } = useApi("admin/hub/jobs/runs", () => adminGetJobRuns());
+  const { data: jobsRead, error: jobsError, reload: reloadJobs } = useApi("admin/hub/jobs/runs", () => adminGetJobRuns());
   const jobs: JobRunsEntry[] | "error" | null = jobsError ? "error" : (jobsRead?.jobs ?? null);
   // The plugins packages provide: their install state, versions and grants.
   const { data: installsRead, reload: reloadInstalls } = useApi("admin/hub/plugins/installs", () => adminListPluginInstalls());
@@ -142,6 +144,7 @@ export default function PluginsSection() {
               jobs={jobs === "error" || jobs === null ? jobs : jobs.filter((j) => j.plugin === id)}
               install={installs.get(id)}
               onInstallChange={afterInstallChange}
+              onJobRan={() => void reloadJobs()}
             />
           ))}
           <HubJobs jobs={jobs === "error" || jobs === null ? jobs : jobs.filter((j) => j.plugin === null)} />
@@ -158,6 +161,7 @@ function PluginCard({
   jobs,
   install,
   onInstallChange,
+  onJobRan,
 }: {
   f: FormApi;
   id: PluginId;
@@ -166,6 +170,8 @@ function PluginCard({
   /** Present for a plugin a package provides: Install and Remove replace the switch. */
   install?: PluginInstall;
   onInstallChange: () => void;
+  /** After a job's "Run now": reread the Last run lines. */
+  onJobRan?: () => void;
 }) {
   const hub = useHub();
   const on = install ? install.state === "installed" || install.state === "winding_down" : f.value(`plugin.${id}.enabled`) === "true";
@@ -240,7 +246,7 @@ function PluginCard({
             <BooleanField f={f} k={`plugin.${id}.enabled`} label={`${pluginCopy(id, hub).name} on`} />
           )}
           {on && setup && <NeedsSetup missing={setup.missing} shown={setup.shown} />}
-          {on && <JobRunLines jobs={jobs} plugin={id} />}
+          {on && <JobRunLines jobs={jobs} plugin={id} onRan={onJobRan} />}
           {!on && live > 0 && install?.state !== "unavailable" && <LiveItemsWarning id={id} live={live} />}
           {panel && on && <div className="plugin-settings">{panel}</div>}
           {panel && !on && (
@@ -280,7 +286,7 @@ const ALWAYS_SHOWN_JOBS: ReadonlySet<string> = new Set([
   "admin_digest",
 ]);
 
-function JobRunLines({ jobs, plugin }: { jobs: JobRunsEntry[] | "error" | null; plugin: PluginId }) {
+function JobRunLines({ jobs, plugin, onRan }: { jobs: JobRunsEntry[] | "error" | null; plugin: PluginId; onRan?: () => void }) {
   if (jobs === null) return null;
   if (jobs === "error") {
     // Only on plugins that have a job; the rest have nothing to say.
@@ -293,7 +299,7 @@ function JobRunLines({ jobs, plugin }: { jobs: JobRunsEntry[] | "error" | null; 
   return (
     <div className="job-runs">
       {shown.map((j) => (
-        <JobRunLine key={j.job_id} entry={j} labelled={shown.length > 1 || j.job_id !== plugin} />
+        <JobRunLine key={j.job_id} entry={j} labelled={shown.length > 1 || j.job_id !== plugin} onRan={onRan} />
       ))}
     </div>
   );
@@ -350,11 +356,68 @@ const RUN_STATUS_LABEL: Record<JobRunRecord["status"], string> = {
   failed: "Failed",
 };
 
-function JobRunLine({ entry, labelled }: { entry: JobRunsEntry; labelled: boolean }) {
+/**
+ * A job's "Run now" (src/jobs/registry.ts manualRun; News Sync's "Run sync
+ * now", 2026-12-01): runs it for this hub, says what it did, and rereads the
+ * Last run lines. The server allows one manual run every five minutes and
+ * says when to try again.
+ */
+function RunNow({ entry, onRan }: { entry: JobRunsEntry; onRan?: () => void }) {
+  const [state, setState] = useState<
+    { kind: "idle" } | { kind: "running" } | { kind: "done"; text: string; problems: string[] } | { kind: "error"; text: string }
+  >({ kind: "idle" });
+  if (!entry.manual_run) return null;
+  const run = async () => {
+    setState({ kind: "running" });
+    try {
+      const out = await adminRunJobNow(entry.job_id);
+      const reason = typeof out.result.reason === "string" ? out.result.reason : null;
+      setState(
+        out.run
+          ? { kind: "done", text: `Done: ${out.run.summary}.`, problems: out.run.problems }
+          : { kind: "done", text: reason ? `Nothing to run: ${reason}.` : "Done: nothing new.", problems: [] },
+      );
+      onRan?.();
+    } catch (err) {
+      setState({ kind: "error", text: err instanceof Error ? err.message : "Could not run it." });
+    }
+  };
+  return (
+    <div className="job-run-now">
+      <Button size="sm" disabled={state.kind === "running"} onClick={() => void run()}>
+        {state.kind === "running" ? "Running…" : entry.manual_run.label}
+      </Button>
+      {state.kind === "done" && (
+        <div className="form-hint" role="status">
+          {state.text}
+          {state.problems.length > 0 && (
+            <ul className="job-run-problems">
+              {state.problems.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {state.kind === "error" && (
+        <p className="form-hint" role="alert">
+          {state.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function JobRunLine({ entry, labelled, onRan }: { entry: JobRunsEntry; labelled: boolean; onRan?: () => void }) {
   const { last, last_problem } = entry;
   const prefix = labelled ? `${entry.job_name}, last run` : "Last run";
   if (!last) {
-    return <p className="form-hint job-run-line">{prefix}: none recorded yet.</p>;
+    return (
+      <>
+        <p className="form-hint job-run-line">{prefix}: none recorded yet.</p>
+        <RunNow entry={entry} onRan={onRan} />
+      </>
+    );
   }
   return (
     <div className={`job-run-line job-run-${last.status}`} role={last.status === "ok" ? undefined : "status"}>
@@ -377,6 +440,7 @@ function JobRunLine({ entry, labelled }: { entry: JobRunsEntry; labelled: boolea
           Last problem, {formatRunTime(last_problem.finished_at)}: {last_problem.problems.join(" ")}
         </p>
       )}
+      <RunNow entry={entry} onRan={onRan} />
     </div>
   );
 }

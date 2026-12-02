@@ -802,11 +802,26 @@ export interface JobRunsEntry {
   last: JobRunRecord | null;
   /** The newest failed or flagged run, when it is not the last run. */
   last_problem: JobRunRecord | null;
+  /** An admin may run it now for this hub (src/jobs/registry.ts manualRun): the button's words. */
+  manual_run?: { label: string };
 }
 
 /** Each scheduled job's last run on this hub, for the Plugins page. */
 export function adminGetJobRuns(): Promise<{ jobs: JobRunsEntry[] }> {
   return request("GET", "/admin/hub/jobs/runs");
+}
+
+/**
+ * Run one job now for this hub (its "Run now" button). Answers the run's
+ * outcome and its line, or throws: 429 "Ran 2 minutes ago. Try again in 3
+ * minutes." while the last manual run is too recent.
+ */
+export function adminRunJobNow(jobId: string): Promise<{
+  status: number;
+  result: Record<string, unknown>;
+  run: { status: "ok" | "flagged" | "failed"; summary: string; problems: string[] } | null;
+}> {
+  return request("POST", `/admin/hub/jobs/${encodeURIComponent(jobId)}/run`);
 }
 
 /**

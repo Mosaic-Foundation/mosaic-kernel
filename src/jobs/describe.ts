@@ -149,7 +149,8 @@ function describeNewsSync(b: Body): JobRunDescription {
       ? feeds.length > 1
         ? "The news feeds had no posts"
         : "The news source had no posts"
-      : `${plural(created, "new News item", "new News items")} from ${plural(num(b.discovered), "post", "posts")}`) +
+      : `${plural(created, "new News item", "new News items")} from ${plural(num(b.discovered), "post", "posts")}` +
+        (num(b.skipped_existing) > 0 ? `, ${num(b.skipped_existing)} already here` : "")) +
     (feeds.length > 1 ? ` across ${feeds.length} feeds` : "");
   return { status: status(failed, []), summary, problems: failed };
 }

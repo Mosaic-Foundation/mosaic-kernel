@@ -59,6 +59,9 @@ export const NEWS_MANIFEST = defineManifest({
       // multi-tenant cutover deploys this list; removed then, together with its
       // entry in scripts/place-name-allowlist.txt.
       deprecatedPaths: ["/floyd-news-sync/run"],
+      // "Run sync now" beside its Last run line (2026-12-01): an admin need
+      // not wait for the morning run after adding a feed.
+      manualRun: { label: "Run sync now" },
     },
   ],
   pluginSection: {

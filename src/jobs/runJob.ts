@@ -26,7 +26,11 @@ export interface JobRunReport {
 export async function runJobAcrossHubs(
   job: HubJobSpec,
   runner: JobRunner,
-  input: JobRunInput & { onlyHub: string | null },
+  input: JobRunInput & {
+    onlyHub: string | null;
+    /** An admin's "Run now" (registry.ts manualRun): the run log marks it, for the throttle. */
+    manual?: boolean;
+  },
 ): Promise<JobRunReport | { status: 404; error: string }> {
   const runs = await forEachActiveHub<JobOutcome>(
     async () => {
@@ -43,11 +47,11 @@ export async function runJobAcrossHubs(
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         const run = describeJobRun(job.id, null, message);
-        if (run) await recordJobRun(job.id, started, run, { error: message });
+        if (run) await recordJobRun(job.id, started, run, { error: message, ...(input.manual ? { manual: true } : {}) });
         throw err;
       }
       const run = describeJobRun(job.id, outcome);
-      if (run) await recordJobRun(job.id, started, run, outcome.body);
+      if (run) await recordJobRun(job.id, started, run, input.manual ? { ...outcome.body, manual: true } : outcome.body);
       return outcome;
     },
     { onlyHub: input.onlyHub },
