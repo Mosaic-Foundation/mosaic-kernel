@@ -935,6 +935,8 @@ const RUNNING_STATUSES: ReadonlySet<string> = new Set(["proposed", "threshold_me
 
 async function tellCreatorArchived(process: Process, previous: string | null, adminId: string, reason: string): Promise<void> {
   if (!previous || !RUNNING_STATUSES.has(previous) || !process.createdBy || process.createdBy === adminId) return;
+  // A sample's author is made up: nobody to tell.
+  if (process.isSample) return;
   try {
     const creator = await getUser(process.createdBy);
     if (!creator?.email) return;

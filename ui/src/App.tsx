@@ -29,6 +29,7 @@ import ProcessLink, { type ProcessLinkPage } from "./pages/ProcessLink";
 import {
   About,
   AdminArchived,
+  AdminContent,
   AdminEdits,
   AdminModeration,
   AdminReviews,
@@ -336,6 +337,7 @@ function AppContent() {
                     the page. */}
                 <Route path="/admin/moderation" element={<AdminGuard><AdminModeration /></AdminGuard>} />
                 <Route path="/admin/archived" element={<AdminGuard><AdminArchived /></AdminGuard>} />
+                <Route path="/admin/content" element={<AdminGuard><AdminContent /></AdminGuard>} />
                 <Route path="/admin/edits" element={<AdminGuard><AdminEdits /></AdminGuard>} />
                 {/* An admin writes to Civic.Social directly (feedback routing).
                     Not behind any plugin. */}

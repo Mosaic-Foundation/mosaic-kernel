@@ -79,6 +79,7 @@ import "../pages/Settings.css";
 import "../pages/Feedback.css";
 import "../pages/Welcome.css";
 import "../pages/AdminArchived.css";
+import "../pages/AdminContent.css";
 import "../pages/AdminEdits.css";
 import "../pages/AdminReviews.css";
 import "../components/SubmissionPreview.css";
