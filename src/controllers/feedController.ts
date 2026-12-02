@@ -45,7 +45,7 @@ import {
 import { FEED_SURFACES as SURFACES, type ActivitySurface } from "../shared/feedActivity.js";
 
 /** A surface's group id (Activity.group), and how many one request may name. */
-const GROUP_SHAPE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const GROUP_SHAPE = /^(-|[a-z0-9][a-z0-9_-]{0,39})$/;
 const FEED_GROUPS_MAX = 20;
 
 export const handleGetFeed = route(async (req, res) => {

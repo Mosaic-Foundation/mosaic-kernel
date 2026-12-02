@@ -52,6 +52,13 @@ import { SPACE_PALETTE } from "./spacePalette.js";
  */
 export type ActivitySurface = string;
 
+/**
+ * The group of a card that has none, as `?group=` names it: a pill may show
+ * the cards no group claims (News Sync's Feed 1 pill shows the posts copied in
+ * before feeds had ids, whose cards Announcements builds).
+ */
+export const NO_GROUP = "-";
+
 /** The kernel's own surface: every card no type gives a surface of its own. */
 export const ACTIVITY_SURFACE = "activity";
 
@@ -107,7 +114,8 @@ export interface Activity {
    * Which of its surface's groups the card is in, when its type splits its
    * surface into several filter pills (its UI module's `feedFilter.groups`):
    * News Sync's posts carry the feed they came from, and the feed shows one
-   * pill per feed label (2026-12-01). The feed's `?group=` keeps these only.
+   * pill per feed label (2026-12-01). The feed's `?group=` keeps these only;
+   * a card with none is in the group NO_GROUP names.
    */
   group?: string;
   /**
