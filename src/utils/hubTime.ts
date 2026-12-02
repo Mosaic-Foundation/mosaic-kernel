@@ -60,7 +60,10 @@ function wallClockMs(at: number, zone: string): number {
  */
 export function endOfDayIn(at: Date | number, zone: string): Date {
   const z = resolveTimeZone(zone);
-  const ms = typeof at === "number" ? at : at.getTime();
+  // Whole seconds: the zone's wall clock is read to the second, so a moment's
+  // milliseconds would otherwise leak into the offset (and the result).
+  const raw = typeof at === "number" ? at : at.getTime();
+  const ms = Math.floor(raw / 1000) * 1000;
   const wall = new Date(wallClockMs(ms, z));
   // Local midnight that starts the next day, as wall-clock-as-UTC.
   const nextMidnightWall = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + 1);
