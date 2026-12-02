@@ -46,6 +46,11 @@ function isProduction(): boolean {
   return env.NODE_ENV === "production";
 }
 
+/** Is this a production runtime (every Vercel deployment, dev and production)? */
+export function isProductionRuntime(): boolean {
+  return isProduction();
+}
+
 /** May this process seed (wipe and refill) a hub? Never in production. */
 export function seedAllowed(): boolean {
   return env.CIVIC_ALLOW_SEED === "true" && !isProduction();

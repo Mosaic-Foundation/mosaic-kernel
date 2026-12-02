@@ -61,7 +61,7 @@ export const SETTINGS = s({
   CIVIC_UI_BASE_URL: { purpose: "The UI's origin when it differs from the API's (local preview, the start page's handoff).", type: "url", layer: "engine", default: "BASE_URL" },
   CIVIC_ALLOWED_ORIGINS: { purpose: "Extra CORS origins, comma-separated. Unset outside production allows any origin.", type: "urls", layer: "engine", required: "production" },
   CIVIC_PLATFORM_DOMAIN: { purpose: "The domain hubs live under (civic.social), whose reserved names no hub may take. Unset: none are reserved (local development).", type: "string", layer: "engine" },
-  CIVIC_OPERATOR_TOKEN: { purpose: "Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*). Unset: the operator API answers 404.", type: "secret", layer: "engine" },
+  CIVIC_OPERATOR_TOKEN: { purpose: "Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*), 32 characters or more in production (a shorter one turns the API off with 503). Every call is recorded in operator_calls. Unset: the operator API answers 404.", type: "secret", layer: "engine" },
   CIVIC_DEV_HUB: { purpose: "Local development: the hub a bare localhost resolves to.", type: "string", layer: "dev", default: "athens" },
 
   // --- Deployment-wide identity fallbacks (a hub's own row wins) -------------

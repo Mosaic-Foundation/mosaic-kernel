@@ -116,7 +116,9 @@ describe("export manifest", () => {
     // fediverse_reactions (hub data, exported). 65 since 20261116030000
     // (districts and demographics): member_about (hub data, exported). 66
     // since 20261118230000 (pinning phase 2): process_pins (hub data, exported).
-    expect(schema.tables.size).toBe(66);
+    // 67 since 20261202160000 (security audit H1): operator_calls (platform,
+    // not in a hub's export).
+    expect(schema.tables.size).toBe(67);
     expect(schema.withHubId.size).toBe(53);
     expect(schema.tables.has("hubs")).toBe(true);
     expect(schema.withHubId.has("hubs")).toBe(false);

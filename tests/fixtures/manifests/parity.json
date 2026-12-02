@@ -1270,6 +1270,22 @@
       "owner": "civic.about"
     },
     {
+      "table": "operator_calls",
+      "columns": [
+        "id",
+        "at",
+        "method",
+        "target_hub",
+        "actor",
+        "detail",
+        "outcome",
+        "status",
+        "ip",
+        "duration_ms"
+      ],
+      "owner": "core/operatorCalls"
+    },
+    {
       "table": "platform_feedback",
       "columns": [
         "source_hub_id",
