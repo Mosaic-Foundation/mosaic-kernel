@@ -31,6 +31,7 @@ export const codeOfConduct = e.codeOfConduct;
 export const describeSubmissionFields = e.describeSubmissionFields;
 export const draftsOf = e.draftsOf;
 export const emitEvent = e.emitEvent;
+export const endOfDayIn = e.endOfDayIn;
 export const enrichCreator = e.enrichCreator;
 export const enrichCreators = e.enrichCreators;
 export const extractUrls = e.extractUrls;

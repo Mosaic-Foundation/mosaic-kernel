@@ -60,6 +60,7 @@ export {
   draftsOf,
   effectivePostalAddressSync,
   emitEvent,
+  endOfDayIn,
   enrichCreator,
   enrichCreators,
   extractUrls,

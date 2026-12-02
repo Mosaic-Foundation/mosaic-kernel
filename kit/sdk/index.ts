@@ -162,6 +162,8 @@ export { reportError } from "../../src/sdk/index.js";
 
 // --- Small utilities -------------------------------------------------------------------------
 export { generateId, str, num } from "../../src/sdk/index.js";
+// 11:59:59 PM on a day in a zone: where a process with a duration closes (2026-12-02).
+export { endOfDayIn } from "../../src/sdk/index.js";
 
 // --- Results: what a closed process came to, and settling it once public (since Briefs) ----
 // A process of any type says what it came to (the process.result contract); the package

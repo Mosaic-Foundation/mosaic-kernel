@@ -297,7 +297,7 @@ export { getHiddenProcessIds } from "../services/processService.js";
 export { unsubscribeLinkFor, unsubscribeLinksAvailable } from "../services/unsubscribe.js";
 export { sendEmail, unsentReason } from "../utils/email.js";
 export { effectivePostalAddressSync } from "../services/hubSettings.js";
-export { hourInZone } from "../utils/hubTime.js";
+export { hourInZone, endOfDayIn } from "../utils/hubTime.js";
 export { hubTimeZone } from "../services/hubTimeZone.js";
 /**
  * The hub's process types (src/processes/registry.ts), loaded on first use:

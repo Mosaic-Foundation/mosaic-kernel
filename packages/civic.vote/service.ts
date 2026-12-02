@@ -13,7 +13,7 @@
 
 import { CHECK_MODES, DEFAULT_CHECK_MODE, checkModeOf, isCheckMode } from "./checkMode.js";
 import { filledOptions, overlongOption, VOTE_OPTION_MAX } from "./voteOptions.js";
-import { ConflictError, ValidationError } from "@civic-social/plugin-sdk";
+import { ConflictError, ValidationError, endOfDayIn, hubContext } from "@civic-social/plugin-sdk";
 import type {
   VoteConfig,
   VoteProcessState,
@@ -257,8 +257,11 @@ export async function activate(
   const now = new Date();
   state.status = "active";
   state.voting_opens_at = now.toISOString();
-  state.voting_closes_at = new Date(
-    now.getTime() + state.config.voting_duration_ms
+  // Closes at 11:59:59 PM on its last day in the hub's zone, not at the
+  // minute it opened (Adam, 2026-12-02).
+  state.voting_closes_at = endOfDayIn(
+    now.getTime() + state.config.voting_duration_ms,
+    hubContext().timeZone,
   ).toISOString();
 
   await emitStarted(ctx, actor, state);

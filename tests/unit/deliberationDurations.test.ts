@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { createPolisDeliberationHandler } from "../../packages/civic.polis_deliberation/handler.js";
 import type { PolisDeliberationState } from "../../packages/civic.polis_deliberation/types.js";
+import { endOfDayIn, hubContext } from "@civic-social/plugin-sdk";
 
 function makeHandler(created: Array<Record<string, unknown>> = []) {
   return createPolisDeliberationHandler({
@@ -69,7 +70,7 @@ describe("deliberation initializeState", () => {
 });
 
 describe("deliberation start — deadline anchored at start", () => {
-  it("computes deadline = start time + duration_ms", async () => {
+  it("closes at 11:59:59 PM, hub time, on the day start + duration_ms falls on", async () => {
     const handler = makeHandler();
     const state = handler.initializeState({
       topic: "T",
@@ -85,8 +86,10 @@ describe("deliberation start — deadline anchored at start", () => {
     const s = state as unknown as PolisDeliberationState;
     expect(process.status).toBe("active");
     const deadline = new Date(s.deadline as string).getTime();
+    // The end of that day, not the minute it started (Adam, 2026-12-02).
+    const zone = hubContext().timeZone;
+    expect([endOfDayIn(before + SIX_WEEKS, zone).getTime(), endOfDayIn(after + SIX_WEEKS, zone).getTime()]).toContain(deadline);
     expect(deadline).toBeGreaterThanOrEqual(before + SIX_WEEKS);
-    expect(deadline).toBeLessThanOrEqual(after + SIX_WEEKS);
   });
 
   it("an explicit deadline wins over duration_ms", async () => {
