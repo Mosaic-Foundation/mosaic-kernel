@@ -1,22 +1,12 @@
 // Calendar periods in the hub's own time zone (ADR-016): a week starts on
 // Monday, a quarter in January, April, July or October, and "all" runs from
-// the hub's first recorded event. Rolling windows (the console's) end today.
-// Dates are local YYYY-MM-DD strings. Pure.
+// the hub's first recorded event. Dates are local YYYY-MM-DD strings. Pure.
 
 export const PERIOD_KINDS = ["week", "month", "quarter", "all"] as const;
 export type PeriodKind = (typeof PERIOD_KINDS)[number];
 
-/**
- * Rolling windows, for the console only: the last N local days ending today
- * (today included), so a window never reads empty because a month has just
- * begun. Never stored: a report over one is always counted live.
- */
-export const ROLLING_DAYS = { past_week: 7, past_month: 30, past_quarter: 90, past_year: 365 } as const;
-export type RollingKind = keyof typeof ROLLING_DAYS;
-export const ROLLING_KINDS = Object.keys(ROLLING_DAYS) as RollingKind[];
-
 export interface Period {
-  kind: PeriodKind | RollingKind;
+  kind: PeriodKind;
   /** First local day, inclusive. */
   start: string;
   /** Last local day, inclusive (the natural end; a current period is read to date). */
@@ -69,19 +59,9 @@ export function periodOf(kind: PeriodKind, day: string, launch: string): Period 
   return { kind, start: launch, end: day };
 }
 
-export function isRollingKind(v: unknown): v is RollingKind {
-  return typeof v === "string" && Object.prototype.hasOwnProperty.call(ROLLING_DAYS, v);
-}
-
-/** The window of `kind` ending on `day`, `day` included. */
-export function rollingWindow(kind: RollingKind, day: string): Period {
-  return { kind, start: addDays(day, 1 - ROLLING_DAYS[kind]), end: day };
-}
-
-/** The period before `p` (none before "all"); a window's is the same length just before it. */
+/** The period before `p` (none before "all"). */
 export function previousPeriod(p: Period, launch: string): Period | null {
   if (p.kind === "all") return null;
-  if (isRollingKind(p.kind)) return rollingWindow(p.kind, addDays(p.start, -1));
   return periodOf(p.kind, addDays(p.start, -1), launch);
 }
 
@@ -93,16 +73,10 @@ export function periodsBetween(kind: PeriodKind, launch: string, today: string):
   return out;
 }
 
-/** "Week of 20 October 2026", "October 2026", "Q4 2026", "Since 3 March 2026", "Past 30 days: 2 November to 1 December 2026". */
+/** "Week of 20 October 2026", "October 2026", "Q4 2026", "Since 3 March 2026". */
 export function periodLabel(p: Period): string {
   const d = utc(p.start);
   const long = (x: Date) => x.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  if (isRollingKind(p.kind)) {
-    const e = utc(p.end);
-    const sameYear = d.getUTCFullYear() === e.getUTCFullYear();
-    const from = sameYear ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : long(d);
-    return `Past ${ROLLING_DAYS[p.kind]} days: ${from} to ${long(e)}`;
-  }
   if (p.kind === "week") return `Week of ${long(d)}`;
   if (p.kind === "month") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   if (p.kind === "quarter") return `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`;
