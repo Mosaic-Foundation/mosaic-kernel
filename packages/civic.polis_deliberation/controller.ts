@@ -7,6 +7,8 @@ import {
   processesOf,
   route,
   getAuthUser,
+  endOfDayIn,
+  hubContext,
 } from "@civic-social/plugin-sdk";
 import { conversationHandler, getPolisAdapter } from "./boot.js";
 import {
@@ -189,7 +191,8 @@ export const handleCreateDeliberation = route(async (req, res) => {
     // Either an explicit deadline or a duration (deadline computed when
     // the conversation starts). The drafting UI sends duration_ms; the
     // deadline form stays supported for direct API callers.
-    ...(deadline ? { deadline: new Date(deadline).toISOString() } : {}),
+    // A given date closes at the end of that day in the hub's zone too (2026-12-02).
+    ...(deadline ? { deadline: endOfDayIn(new Date(deadline), hubContext().timeZone).toISOString() } : {}),
     ...(Number.isFinite(Number(duration_ms)) && Number(duration_ms) > 0
       ? { duration_ms: Number(duration_ms) }
       : {}),

@@ -29,6 +29,7 @@ import {
   type BriefContent,
   draftsOf,
   hubContext,
+  endOfDayIn,
 } from "@civic-social/plugin-sdk";
 import { proposalsStore } from "./store.js";
 import {
@@ -83,7 +84,8 @@ const proposalAdapter: ProcessHandler = {
         submitted_by: creatorId,
         category: (content.category as string) ?? undefined,
         assistant_helped: (content.assistant_helped as boolean) ?? false,
-        closes_at: new Date(Date.now() + durationMs).toISOString(),
+        // 11:59:59 PM on its last day in the hub's zone (Adam, 2026-12-02).
+        closes_at: endOfDayIn(Date.now() + durationMs, hubContext().timeZone).toISOString(),
       },
       emitEvent,
     );

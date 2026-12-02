@@ -1,4 +1,4 @@
-import { ConflictError, ValidationError } from "@civic-social/plugin-sdk";
+import { ConflictError, ValidationError, endOfDayIn, hubContext } from "@civic-social/plugin-sdk";
 import type { PolisAdapter } from "./adapter/types.js";
 import { POLIS_DELIBERATION_MANIFEST } from "./manifest.js";
 import type { PolisHostInterface } from "./hostInterface.js";
@@ -138,7 +138,8 @@ export function createPolisDeliberationHandler(
           // the review queue (or waiting for an admin to press Start) never
           // eats into it. An explicit deadline, if given, wins.
           if (!state.deadline && state.duration_ms && state.duration_ms > 0) {
-            state.deadline = new Date(Date.now() + state.duration_ms).toISOString();
+            // 11:59:59 PM on its last day in the hub's zone (Adam, 2026-12-02).
+            state.deadline = endOfDayIn(Date.now() + state.duration_ms, hubContext().timeZone).toISOString();
           }
 
           await host.emitEvent({

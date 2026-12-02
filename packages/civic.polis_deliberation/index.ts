@@ -17,7 +17,7 @@ import { conversationSamples } from "./samples.js";
 
 const conversationPackage: PluginPackage = {
   name: "@civic-social/plugin-conversation",
-  version: "0.4.0",
+  version: "0.4.1",
   displayName: "Conversations",
   manifest,
   server(host) {

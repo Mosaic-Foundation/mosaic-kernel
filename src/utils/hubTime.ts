@@ -32,3 +32,41 @@ export function hourInZone(now: Date, zone: string): number {
   // Some runtimes print midnight as 24 even with h23.
   return Number.isFinite(hour) ? hour % 24 : now.getUTCHours();
 }
+
+/** The wall clock of `at` in `zone`, as if it were UTC (for offset arithmetic). */
+function wallClockMs(at: number, zone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hourCycle: "h23",
+  })
+    .formatToParts(new Date(at))
+    .reduce<Record<string, number>>((acc, p) => (p.type === "literal" ? acc : { ...acc, [p.type]: Number(p.value) }), {});
+  return Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour! % 24, parts.minute!, parts.second!);
+}
+
+/**
+ * 11:59:59 PM on the calendar day `at` falls on in `zone` (Adam, 2026-12-02:
+ * "everything should close at 11:59:59 in the time zone of the hub, not to
+ * the minute and hour of when the process was created"). A process with a
+ * duration closes at the end of its last day: `endOfDayIn(start + duration, zone)`.
+ * Daylight saving is handled: the day's end is found from the zone's offset
+ * at that moment, not the offset now.
+ */
+export function endOfDayIn(at: Date | number, zone: string): Date {
+  const z = resolveTimeZone(zone);
+  const ms = typeof at === "number" ? at : at.getTime();
+  const wall = new Date(wallClockMs(ms, z));
+  // Local midnight that starts the next day, as wall-clock-as-UTC.
+  const nextMidnightWall = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + 1);
+  // Its real instant: subtract the zone's offset, checked twice so a
+  // daylight-saving change between the two moments settles.
+  let guess = nextMidnightWall - (wallClockMs(ms, z) - ms);
+  guess = nextMidnightWall - (wallClockMs(guess, z) - guess);
+  return new Date(guess - 1000);
+}
