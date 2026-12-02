@@ -12,6 +12,7 @@
 import { Router } from "express";
 import {
   getAuthUser,
+  guardPublicForm,
   imageUpload,
   recordAdminAct,
   requireResident,
@@ -39,6 +40,9 @@ export function feedbackRoutes(store: FeedbackStore): Router {
         res.json({ message: "Thanks for the feedback." });
         return;
       }
+      // Turnstile, then this form's hourly limit per IP (the kernel's bot
+      // defense, src/services/botDefense.ts). After the honeypot.
+      await guardPublicForm(req, "feedback");
       const message = body.message;
       if (typeof message !== "string" || message.trim().length === 0) throw new ValidationError("message is required");
       if (message.length > MESSAGE_MAX_LEN) throw new ValidationError(`message must be ${MESSAGE_MAX_LEN} characters or fewer`);

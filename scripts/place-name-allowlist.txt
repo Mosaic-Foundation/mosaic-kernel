@@ -43,3 +43,4 @@ src/shared/jurisdictionType.ts | assembly | defaultGoverningBodyShort(): a list 
 # The governing state of a hub that is not a place, until it sets its own
 # (Adam, 2026-09-27): a value in config, which is where a place name belongs.
 config/legal/defaults.json | "Virginia" | legal.governing_state's shared default, documented in BUILD-PLAN "hub_settings"
+src/services/disposableEmailDomains.ts | markandvirginiarometty.org | a throwaway-inbox domain on the community blocklist, not a place

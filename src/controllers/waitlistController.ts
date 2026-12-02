@@ -4,6 +4,7 @@ import { HubDbError } from "../db/forHub.js";
 import { upsertWaitlistSignup } from "../services/waitlist.js";
 import { notifyAdminsOfWaitlistSignup } from "../services/waitlistNotify.js";
 import { isPluginEnabledSync } from "../services/hubSettings.js";
+import { guardPublicForm, refuseThrowawayEmail } from "../services/botDefense.js";
 
 const NAME_MAX_LEN = 200;
 
@@ -34,6 +35,11 @@ export const handleJoinWaitlist = route(async (req, res) => {
   if (!email || !email.includes("@")) {
     throw new ValidationError("A valid email is required.", "invalid_email");
   }
+  // Turnstile, then this form's rate limit, then throwaway inboxes
+  // (src/services/botDefense.ts). After the honeypot, so a bot that fills
+  // it still gets the friendly answer and costs nothing.
+  await guardPublicForm(req, "waitlist", email);
+  refuseThrowawayEmail(email);
 
   const notes =
     typeof body.notes === "string" && body.notes.trim().length > 0

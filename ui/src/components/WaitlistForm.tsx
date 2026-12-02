@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { joinWaitlist } from "../services/waitlist";
+import { useHumanCheck } from "./HumanCheck";
 import "./WaitlistForm.css";
 
 interface Props {
@@ -39,6 +40,7 @@ export default function WaitlistForm({
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const humanCheck = useHumanCheck();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +49,7 @@ export default function WaitlistForm({
     setSubmitting(true);
     setError(null);
     try {
-      await joinWaitlist(email, { name, notes, wantsTestUser });
+      await joinWaitlist(email, { name, notes, wantsTestUser, turnstileToken: await humanCheck.takeToken() });
       setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -126,6 +128,7 @@ export default function WaitlistForm({
               />
             </label>
           </div>
+          {humanCheck.widget}
           <button
             type="submit"
             className="beta-waitlist-submit"

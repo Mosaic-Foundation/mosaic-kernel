@@ -27,6 +27,8 @@ export interface SubmitFeedbackInput {
   page_path?: string | null;
   /** "Civic.Social may contact me about this". */
   contact_ok?: boolean;
+  /** Turnstile's token, when the hub has the check (ui/src/components/HumanCheck.tsx). */
+  turnstile_token?: string;
 }
 
 export function submitFeedback(

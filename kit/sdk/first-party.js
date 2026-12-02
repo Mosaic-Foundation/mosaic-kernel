@@ -75,6 +75,7 @@ export const getSettingSync = e.getSettingSync;
 export const getSupportThreshold = e.getSupportThreshold;
 export const getUser = e.getUser;
 export const getVoteLog = e.getVoteLog;
+export const guardPublicForm = e.guardPublicForm;
 export const guardedFetch = e.guardedFetch;
 export const hasUserVoted = e.hasUserVoted;
 export const hourInZone = e.hourInZone;

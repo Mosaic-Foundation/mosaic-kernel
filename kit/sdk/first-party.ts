@@ -82,6 +82,7 @@ export {
   getSupportThreshold,
   getUser,
   getVoteLog,
+  guardPublicForm,
   guardedFetch,
   hasUserVoted,
   hourInZone,
