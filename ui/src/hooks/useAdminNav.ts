@@ -2,12 +2,13 @@
 // 3, Adam 2026-11-06; it replaces the design pass's admin bar). Since Nov 7
 // (ADR-018's amendment) three of its groups fold with a chevron:
 //
-//   Review        Processes, Briefs, Meeting summaries, Edits; a closed
+//   Review        Processes, Briefs, Meeting summaries, Edits, All content,
+//                 Archived; a closed
 //                 group's head carries the sum of their counts
 //   Community     Moderation, then features' pages (Pinned, Feedback)
 //   Activity      a plain item (a feature's page, when switched on)
 //   Hub settings  its sections (src/shared/adminAnchors.ts)
-//   and at the foot, in small type: All content, Archived, Setup guide, Contact Civic.Social.
+//   and at the foot, in small type: Setup guide, Contact Civic.Social.
 //
 // The desktop rail (Sidebar.tsx) and the phone's drawer (AdminDrawer.tsx)
 // draw the same groups.
@@ -105,6 +106,11 @@ export function useAdminNav(): AdminNav {
     review.push(item(q.path.replace(/^\/admin\//, ""), q.label, q.icon, q.path, counts[q.queue] ?? 0));
   }
   review.push(item("edits", "Edits", "edits", "/admin/edits", counts.edits));
+  // Every item, filtered, with Select all and Archive, and where archived
+  // items go. In Review, under Processes, where Adam looked for them
+  // (2026-12-02); they were in the small foot, which he did not find.
+  review.push(item("content", "All content", "generic", "/admin/content"));
+  review.push(item("archived", "Archived", "archived", "/admin/archived"));
 
   const community: NavItem[] = [item("moderation", "Moderation", "moderation", "/admin/moderation")];
   // A feature's page that belongs in Community (Pinning's Pinned, Feedback;
@@ -135,9 +141,6 @@ export function useAdminNav(): AdminNav {
   const inSettings = pathname === HUB_SETTINGS_PATH || pathname.startsWith(`${HUB_SETTINGS_PATH}/`);
 
   const foot: NavItem[] = [
-    // Every item, filtered, with Select all and Archive (Adam, 2026-12-02).
-    item("content", "All content", "generic", "/admin/content"),
-    item("archived", "Archived", "archived", "/admin/archived"),
     // The checklist in Hub settings (pilot readiness 3); the guide on the docs site is linked from there.
     // Never marked current: Getting started, under Hub settings, is.
     { ...item("setup-guide", "Setup guide", "guide", SETUP_CHECKLIST_PATH), current: false },
