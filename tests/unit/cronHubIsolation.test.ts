@@ -57,6 +57,8 @@ vi.mock("../../src/utils/http.js", () => {
   return {
     fetchXml: async (url: string) => {
       record(url);
+      // A feed that cannot be read (several feeds, 2026-12-01).
+      if (url.includes("broken.example")) throw new Error("stubbed: feed unreachable");
       return wixBlogFeed(new URL(url).origin);
     },
     // Every meeting source is unreachable here, so discovery comes back empty
@@ -99,8 +101,14 @@ vi.mock("../../src/services/processService.js", async () => {
     archiveProcess: async () => undefined,
     saveProcessState: async () => undefined,
     createProcess: async (input: Record<string, unknown>) => {
+      // A News item's state as its handler builds it, so the job's publish
+      // after the create sees a real one.
+      const { createNewsState } = await import("../../packages/civic.news_sync/state.js");
       const record = {
         ...input,
+        ...((input.definition as { type?: string } | undefined)?.type === "civic.news"
+          ? { state: createNewsState(input.state as Record<string, unknown>) }
+          : {}),
         id: `proc_${created.length + 1}`,
         hubId: "civic-hub-local",
         // The kernel's create stamps the hub in scope's place.
@@ -207,6 +215,79 @@ describe("news sync — one pass, each hub its own feed", () => {
     expect(out.status).toBe(200);
     expect(fetched).toEqual([ATHENS_NEWS_FEED_URL]);
     expect(Object.keys((out.body as { hubs: object }).hubs)).toEqual(["athens"]);
+  });
+});
+
+describe("news sync — several feeds on one hub (2026-12-01)", () => {
+  const SCHOOLS_FEED = "https://www.schools.example/blog-feed.xml";
+  const BROKEN_FEED = "https://www.broken.example/blog-feed.xml";
+  const feeds = (extra: Record<string, string> = {}) => ({
+    ...ATHENS_SETTINGS,
+    "people.admin_emails": JSON.stringify([ATHENS_ADMIN]),
+    "plugin.news_sync.connector": "",
+    "plugin.news_sync.source_url": "",
+    "plugin.news_sync.feeds": JSON.stringify([
+      { id: "feed-1", connector: "wix-cms", source_url: ATHENS_NEWS_FEED_URL },
+      { id: "feed-broken", connector: "wix-cms", source_url: BROKEN_FEED },
+      { id: "feed-schools", connector: "wix-cms", source_url: SCHOOLS_FEED },
+    ]),
+    "plugin.news_sync.feed_labels": JSON.stringify([
+      { id: "feed-1", from_label: "", pill_label: "" },
+      { id: "feed-broken", from_label: "Nobody", pill_label: "Broken" },
+      { id: "feed-schools", from_label: "Athens Schools", pill_label: "Schools" },
+    ]),
+    ...extra,
+  });
+
+  async function runAthens(settings: Record<string, string>) {
+    const saved = SETTINGS.athens;
+    SETTINGS.athens = settings;
+    try {
+      return await runJob("news_sync", "athens");
+    } finally {
+      SETTINGS.athens = saved;
+    }
+  }
+
+  it("reads every feed in turn; one that cannot be read does not stop the others", async () => {
+    const out = await runAthens(feeds());
+    expect(out.status).toBe(200);
+    expect(fetched).toEqual([ATHENS_NEWS_FEED_URL, BROKEN_FEED, SCHOOLS_FEED]);
+    expect(created).toHaveLength(4);
+
+    const sources = created.map((c) => (c.state as { source: { feed?: string; label?: string; pill?: string; share_url: string } }).source);
+    const town = sources.filter((s) => s.share_url.includes("athens.example"));
+    const schools = sources.filter((s) => s.share_url.includes("schools.example"));
+    expect(town).toHaveLength(2);
+    expect(schools).toHaveLength(2);
+    // Each post carries its own feed and that feed's labels.
+    for (const s of town) expect(s).toMatchObject({ feed: "feed-1", label: "Town of Athens Government", pill: "News" });
+    for (const s of schools) expect(s).toMatchObject({ feed: "feed-schools", label: "Athens Schools", pill: "Schools" });
+
+    const body = (out.body as { hubs: Record<string, { created: number; feeds: Array<Record<string, unknown>> }> }).hubs.athens!;
+    expect(body.created).toBe(4);
+    expect(body.feeds.map((f) => [f.number, f.created, f.error ?? null])).toEqual([
+      [1, 2, null],
+      [2, 0, "stubbed: feed unreachable"],
+      [3, 2, null],
+    ]);
+  });
+
+  it("applies the per-run cap to each feed on its own", async () => {
+    await runAthens(feeds({ "plugin.news_sync.max_per_run": "1" }));
+    expect(created).toHaveLength(2);
+    expect(created.map((c) => (c.state as { source: { feed?: string } }).source.feed)).toEqual(["feed-1", "feed-schools"]);
+  });
+
+  it("fails the run only when no feed could run", async () => {
+    const out = await runAthens({
+      ...ATHENS_SETTINGS,
+      "plugin.news_sync.connector": "",
+      "plugin.news_sync.source_url": "",
+      "plugin.news_sync.feeds": JSON.stringify([{ id: "feed-broken", connector: "wix-cms", source_url: BROKEN_FEED }]),
+    });
+    expect(out.status).toBe(500);
+    expect(created).toHaveLength(0);
   });
 });
 

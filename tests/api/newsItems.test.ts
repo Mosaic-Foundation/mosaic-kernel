@@ -18,6 +18,7 @@ const ATHENS = "athens.localhost";
 const run = Date.now().toString(36);
 const fresh = `proc_news_${run}`;
 const relabelled = `proc_news_old_${run}`;
+const schools = `proc_news_sch_${run}`;
 const at = new Date().toISOString();
 
 let admin = "";
@@ -79,12 +80,31 @@ beforeAll(async () => {
       announcement: { title: `Old post ${run}`, body_preview: "Copied in", author_role: "Town of Athens Government", source: { origin: "news-sync", share_url: "https://news.example.test/post/0" } },
     },
   );
+  // From a second feed (several feeds, 2026-12-01): it names its feed.
+  await insertItem(
+    schools,
+    {
+      type: "civic.news",
+      content: { title: `Snow day ${run}`, body: "" },
+      source: { origin: "news-sync", connector: "wix-cms", share_url: "https://schools.example.test/post/1", ingested_at: at, feed: "feed-sch001", label: "Athens Schools", pill: "Schools" },
+      created_at: at,
+    },
+    {
+      process: { type: "civic.news" },
+      news: { title: `Snow day ${run}`, body_preview: "", source: { share_url: "https://schools.example.test/post/1", feed: "feed-sch001", label: "Athens Schools", pill: "Schools" } },
+    },
+  );
 });
 
 afterAll(async () => {
-  await setPlugins({ "plugin.announcement.enabled": "true", "plugin.news_sync.enabled": newsSyncBefore });
+  await setPlugins({
+    "plugin.announcement.enabled": "true",
+    "plugin.news_sync.enabled": newsSyncBefore,
+    "plugin.news_sync.feeds": "",
+    "plugin.news_sync.feed_labels": "",
+  });
   // Events can't be deleted; their processes are archived, which hides them.
-  for (const id of [fresh, relabelled]) {
+  for (const id of [fresh, relabelled, schools]) {
     await localRest(`processes?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ status: "archived" }) });
   }
 });
@@ -131,5 +151,61 @@ describe("a News item", () => {
     } finally {
       await call("DELETE", `/pins/${fresh}`, ATHENS, undefined, admin);
     }
+  });
+});
+
+describe("several feeds (2026-12-01)", () => {
+  it("a News item reads with the feed it came from; one copied in before has none", async () => {
+    expect((await call("GET", `/news/${schools}`, ATHENS)).body).toMatchObject({ feed: "feed-sch001", pill: "Schools", from: "Athens Schools" });
+    expect((await call("GET", `/news/${fresh}`, ATHENS)).body).toMatchObject({ feed: null });
+  });
+
+  it("the feed's ?group= keeps the cards of those feeds; a post with no feed is Feed 1's", async () => {
+    const ids = async (q: string) => {
+      const res = await call("GET", `/api/feed?surface=news&limit=50&${q}`, ATHENS);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return (res.body.events as Array<{ process_id: string }>).map((e) => e.process_id);
+    };
+    const sch = await ids("group=feed-sch001");
+    expect(sch).toContain(schools);
+    expect(sch).not.toContain(fresh);
+    const first = await ids("group=feed-1");
+    expect(first).toContain(fresh);
+    expect(first).toContain(relabelled);
+    expect(first).not.toContain(schools);
+    expect(await ids("group=feed-1,feed-sch001")).toEqual(expect.arrayContaining([fresh, schools]));
+  });
+
+  it("refuses a group without a surface, or a malformed one", async () => {
+    expect((await call("GET", "/api/feed?group=feed-1", ATHENS)).status).toBe(400);
+    expect((await call("GET", "/api/feed?surface=news&group=Feed%201", ATHENS)).status).toBe(400);
+  });
+
+  it("saves the lists; the labels are public and where a feed is read from is not", async () => {
+    await setPlugins({
+      "plugin.news_sync.feeds": JSON.stringify([
+        { id: "feed-1", connector: "wix-cms", source_url: "https://news.example.test/blog-feed.xml" },
+        { id: "feed-sch001", connector: "wix-cms", source_url: "https://schools.example.test/blog-feed.xml" },
+      ]),
+      "plugin.news_sync.feed_labels": JSON.stringify([
+        { id: "feed-1", from_label: "", pill_label: "" },
+        { id: "feed-sch001", from_label: "Athens Schools", pill_label: "Schools" },
+      ]),
+    });
+    const settings = (await call("GET", "/hub-config", ATHENS)).body.settings as Record<string, string>;
+    expect(JSON.parse(settings["plugin.news_sync.feed_labels"]!)).toHaveLength(2);
+    expect(settings["plugin.news_sync.feeds"]).toBeUndefined();
+  });
+
+  it("refuses a list the package's check refuses, and saves nothing", async () => {
+    const res = await call(
+      "PUT",
+      "/admin/hub/settings",
+      ATHENS,
+      { section: "plugins", values: { "plugin.news_sync.feeds": JSON.stringify([{ id: "feed-1", connector: "granicus", source_url: "" }]) } },
+      admin,
+    );
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toMatch(/kind of feed/);
   });
 });

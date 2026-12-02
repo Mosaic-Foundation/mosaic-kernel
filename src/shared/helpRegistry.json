@@ -128,7 +128,7 @@
     "pending": true
   },
   "plugins.news_sync": {
-    "text": "Copies posts from another site's news feed, such as your government's, into the feed as News items with where they came from. It needs a feed address and nothing else switched on.",
+    "text": "Copies posts from other sites' news feeds, such as your government's, into the feed as News items with where they came from. It needs a feed address and nothing else switched on.",
     "page": "/reference/plugins",
     "anchor": "plugins-news-sync"
   },
@@ -477,23 +477,23 @@
     "anchor": "plugin-meeting-summary-extraction-instructions"
   },
   "plugin.news_sync.connector": {
-    "text": "The kind of news feed to copy from. Today the only choice is a Wix blog feed. Both this and the feed address must be set for news sync to run.",
+    "text": "The kind of news feed to copy from. Today the only choice is a Wix blog feed. Both this and the feed address must be set for this feed to run.",
     "page": "/reference/plugins",
     "anchor": "plugin-news-sync-connector"
   },
   "plugin.news_sync.source_url": {
-    "text": "The address of the news feed to copy from. Left empty, news sync does nothing.",
+    "text": "The address of the news feed to copy from. Left empty, this feed does nothing.",
     "page": "/reference/plugins",
     "anchor": "plugin-news-sync-source-url"
   },
   "plugin.news_sync.from_label": {
-    "text": "Shown on each copied post as \"From ...\", so residents know where it came from. Left empty, it reads as your place's name followed by \"Government\".",
+    "text": "Shown on each post from this feed as \"From ...\", so residents know where it came from. Left empty, it reads as your place's name followed by \"Government\".",
     "page": "/reference/plugins",
     "anchor": "plugin-news-sync-from-label",
     "pending": true
   },
   "plugin.news_sync.pill_label": {
-    "text": "The tag on each copied post in the feed, and the name of the feed's filter for them, such as \"County news\". Left empty, it reads \"News\". An admin can pin any post from its page.",
+    "text": "The tag on each post from this feed, and the name of the feed's filter for them, such as \"County news\". Feeds with the same pill share a filter. Left empty, it reads \"News\".",
     "page": "/reference/plugins",
     "anchor": "plugin-news-sync-pill-label",
     "pending": true
@@ -624,6 +624,18 @@
     "text": "When on (the default), officials listed under Officials can post announcements. Off: only admins can. Either way, officials can still respond to briefs.",
     "page": "/reference/plugins",
     "anchor": "plugin-announcement-officials-post",
+    "pending": true
+  },
+  "plugin.news_sync.feeds": {
+    "text": "The news feeds to copy from, each with its kind and address. Add a feed in the panel; each one runs on its own.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-news-sync-feeds",
+    "pending": true
+  },
+  "plugin.news_sync.feed_labels": {
+    "text": "How each feed's posts are labelled on the feed: its From label and its Pill label, set in that feed's box in the panel.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-news-sync-feed-labels",
     "pending": true
   }
 }

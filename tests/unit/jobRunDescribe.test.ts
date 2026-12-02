@@ -110,6 +110,26 @@ describe("describeJobRun", () => {
     expect(r?.problems[0]).toMatch(/2026-09-01 Regular Meeting has waited 20 days: no captions/);
   });
 
+  it("news sync names a feed that could not be read, by its number, and counts the feeds (2026-12-01)", () => {
+    const r = describeJobRun("news_sync", {
+      status: 200,
+      body: {
+        discovered: 6,
+        created: 3,
+        failed: 0,
+        feeds: [
+          { feed: "feed-1", number: 1, from: "Floyd County Government", discovered: 6, created: 3, failed: 0 },
+          { feed: "feed-abc", number: 2, from: "Floyd Schools", discovered: 0, created: 0, failed: 0, error: "HTTP 404" },
+        ],
+      },
+    });
+    expect(r).toEqual({
+      status: "failed",
+      summary: "3 new News items from 6 posts across 2 feeds",
+      problems: ["Feed 2 (Floyd Schools) could not be read: HTTP 404"],
+    });
+  });
+
   it("news sync and the digests report partial send failures", () => {
     expect(describeJobRun("news_sync", { status: 200, body: { discovered: 5, created: 2, failed: 1 } })).toEqual({
       status: "failed",

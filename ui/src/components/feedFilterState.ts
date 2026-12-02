@@ -3,13 +3,23 @@
 import { useSearchParams } from "react-router-dom";
 import { FEED_SURFACES } from "../../../src/shared/feedActivity";
 
-/** "all", or one of the surfaces the configured types name, or "activity". */
+/**
+ * "all", or one of the surfaces the configured types name, or "activity", or
+ * one of a surface's pills when its type splits it: "<surface>.<pill>"
+ * (FeedFilter.tsx, ProcessUi.feedFilter.groups).
+ */
 export type FeedFilterKey = "all" | (string & {});
 
 const PARAM = "type";
 
+/** The surface a filter key reads: the key, or the part before a split pill's dot. */
+export function surfaceOfKey(key: FeedFilterKey): string {
+  const dot = key.indexOf(".");
+  return dot < 0 ? key : key.slice(0, dot);
+}
+
 function isFilterKey(v: string | null): v is FeedFilterKey {
-  return v !== null && FEED_SURFACES.includes(v);
+  return v !== null && FEED_SURFACES.includes(surfaceOfKey(v));
 }
 
 /**

@@ -21,7 +21,7 @@ export { NEWS_CONNECTORS, newsConnectorFor } from "./connectors/index.js";
 
 export { discoverNewsEntries } from "./pipeline.js";
 
-export { resolveNewsSyncConfig, type NewsSyncResolution } from "./config.js";
+export { resolveNewsFeed, resolveNewsSyncConfig, type NewsFeedResolution, type NewsSyncResolution } from "./config.js";
 
 export {
   buildParaphrasePrompt,

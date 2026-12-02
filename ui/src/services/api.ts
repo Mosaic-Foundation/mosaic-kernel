@@ -518,6 +518,8 @@ export const FEED_PAGE_SIZE = 25;
 export async function getFeed(options: {
   cursor?: string | null;
   surface?: FeedSurface;
+  /** With `surface`: only cards in these of its groups (one of a split surface's pills). */
+  groups?: readonly string[];
   limit?: number;
 } = {}): Promise<{
   events: CivicEvent[];
@@ -527,6 +529,7 @@ export async function getFeed(options: {
   const params = new URLSearchParams({ limit: String(options.limit ?? FEED_PAGE_SIZE) });
   if (options.cursor) params.set("cursor", options.cursor);
   if (options.surface) params.set("surface", options.surface);
+  if (options.surface && options.groups?.length) params.set("group", options.groups.join(","));
   const res = await request<EventsResponse>("GET", `/feed?${params}`);
   return {
     events: res.events,

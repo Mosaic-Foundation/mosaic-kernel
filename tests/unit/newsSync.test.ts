@@ -52,14 +52,22 @@ describe("resolveNewsSyncConfig — per hub, no defaults", () => {
     const r = runWithHub(ATHENS_HUB, ATHENS_SETTINGS, resolveNewsSyncConfig);
     expect(r).toEqual({
       status: "ready",
-      cfg: { connector: "wix-cms", source_url: ATHENS_NEWS_FEED_URL },
+      feeds: [
+        {
+          status: "ready",
+          number: 1,
+          feed: expect.objectContaining({ id: "feed-1" }),
+          cfg: { connector: "wix-cms", source_url: ATHENS_NEWS_FEED_URL },
+        },
+      ],
       maxPerRun: 5,
     });
   });
 
   it("gives Floyd Floyd's, as seeded", () => {
     const r = runWithHub(FLOYD_HUB, FLOYD_SETTINGS, resolveNewsSyncConfig);
-    expect(r.status === "ready" && r.cfg.source_url).toBe(FLOYD_NEWS_FEED_URL);
+    const feed = r.status === "ready" ? r.feeds[0] : undefined;
+    expect(feed?.status === "ready" && feed.cfg.source_url).toBe(FLOYD_NEWS_FEED_URL);
   });
 
   it("skips a hub that configured nothing — there is no default feed", () => {
@@ -82,8 +90,9 @@ describe("resolveNewsSyncConfig — per hub, no defaults", () => {
       { "plugin.news_sync.source_url": ATHENS_NEWS_FEED_URL },
       resolveNewsSyncConfig,
     );
-    expect(r.status).toBe("invalid");
-    expect(r.status === "invalid" && r.reason).toContain("plugin.news_sync.connector");
+    const feed = r.status === "ready" ? r.feeds[0] : undefined;
+    expect(feed?.status).toBe("invalid");
+    expect(feed?.status === "invalid" && feed.reason).toContain("plugin.news_sync.connector");
   });
 
   it("refuses an unknown connector, naming the known ones", () => {
@@ -92,8 +101,9 @@ describe("resolveNewsSyncConfig — per hub, no defaults", () => {
       { ...ATHENS_SETTINGS, "plugin.news_sync.connector": "granicus" },
       resolveNewsSyncConfig,
     );
-    expect(r.status).toBe("invalid");
-    expect(r.status === "invalid" && r.reason).toContain("wix-cms");
+    const feed = r.status === "ready" ? r.feeds[0] : undefined;
+    expect(feed?.status).toBe("invalid");
+    expect(feed?.status === "invalid" && feed.reason).toContain("wix-cms");
   });
 
   it("refuses a connector with no feed", () => {
@@ -102,7 +112,7 @@ describe("resolveNewsSyncConfig — per hub, no defaults", () => {
       { "plugin.news_sync.connector": "wix-cms" },
       resolveNewsSyncConfig,
     );
-    expect(r.status).toBe("invalid");
+    expect(r.status === "ready" && r.feeds[0]!.status).toBe("invalid");
   });
 });
 
@@ -116,8 +126,9 @@ describe("discovery — Athens reads Athens's feed and accepts only Athens's pos
 
     const entries = await withHubScope(ATHENS_HUB, ATHENS_SETTINGS, async () => {
       const r = resolveNewsSyncConfig();
-      if (r.status !== "ready") throw new Error(`not ready: ${JSON.stringify(r)}`);
-      return discoverNewsEntries(r.cfg, { fetchText }, TODAY);
+      const feed = r.status === "ready" ? r.feeds[0] : undefined;
+      if (feed?.status !== "ready") throw new Error(`not ready: ${JSON.stringify(r)}`);
+      return discoverNewsEntries(feed.cfg, { fetchText }, TODAY);
     });
 
     expect(fetched).toEqual([ATHENS_NEWS_FEED_URL]);

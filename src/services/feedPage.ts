@@ -63,6 +63,8 @@ export interface FeedPageRequest {
   eventType?: string;
   /** Cards of this surface only; cards mode only. */
   surface?: ActivitySurface;
+  /** With `surface`: cards in one of these of its groups only (Activity.group). */
+  groups?: readonly string[];
   isAdmin: boolean;
 }
 
@@ -146,6 +148,7 @@ async function keep(
       const activity = classifyActivity(event);
       if (!activity) continue;
       if (req.surface && activity.surface !== req.surface) continue;
+      if (req.groups && !req.groups.includes(activity.group ?? "")) continue;
       // The process's type as it is now: an item relabelled since its event
       // was stored (News Sync's posts, once announcements; 2026-11-18)
       // follows its own plugin's switch, not the old type's.

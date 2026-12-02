@@ -1,0 +1,11 @@
+/* News Sync's panel on the Plugins page (../ui.tsx): one box per feed, "Add feed" under them. */
+
+.news-sync-feeds {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.news-sync-feed-actions {
+  display: flex;
+  justify-content: flex-end;
+}

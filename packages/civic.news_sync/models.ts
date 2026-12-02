@@ -19,9 +19,14 @@ export interface NewsSource {
   share_url: string;
   /** ISO 8601: when the job copied it in. */
   ingested_at: string;
-  /** "From …" as the hub named its source when this was copied in. */
+  /**
+   * The id of the feed it came from (./feeds.ts; since 2026-12-01). Absent on
+   * posts copied in before a hub could have several feeds: they are Feed 1's.
+   */
+  feed?: string;
+  /** "From …" as its feed was labelled when this was copied in. */
   label?: string;
-  /** The pill as the hub named its source when this was copied in ("News"). */
+  /** The pill as its feed was labelled when this was copied in ("News"). */
   pill?: string;
 }
 
@@ -68,10 +73,16 @@ export function newsPillLabel(setting: string | null | undefined): string {
 }
 
 /**
- * Who a News item is from, as its card and page say it: the hub's From label
- * as set now, else what the item itself says. Each hub has one source, so the
- * setting names every item, including ones copied in before a change.
+ * Who a News item is from, as its card and page say it: its feed's From label
+ * as set now, else what the item itself says. A feed's label names every post
+ * it copied in, including ones copied in before a change; a post whose feed
+ * was removed keeps its own.
  */
 export function newsFromNow(currentSetting: string | null | undefined, itemFrom: string): string {
   return currentSetting?.trim() || itemFrom;
+}
+
+/** Its pill as its card and page say it: its feed's pill as set now, else the item's own. */
+export function newsPillNow(currentSetting: string | null | undefined, itemPill: string): string {
+  return currentSetting?.trim() || itemPill;
 }

@@ -60,6 +60,8 @@ interface Props {
    * since the feed is paged there (2026-10-07). Undefined shows everything.
    */
   surface?: FeedSurface;
+  /** With `surface`: one of a split surface's pills, the card groups it shows. */
+  groups?: readonly string[];
   /**
    * Slice 10 — when a filter is active and yields zero matches, render
    * a scoped empty state with this action (typically "Show all
@@ -70,7 +72,9 @@ interface Props {
   emptyFilteredAction?: { label: string; onClick: () => void } | null;
 }
 
-export default function Feed({ surface, emptyFilteredAction }: Props) {
+export default function Feed({ surface, groups, emptyFilteredAction }: Props) {
+  // A string, so a new array of the same groups each render changes nothing.
+  const groupKey = groups?.length ? groups.join(",") : "";
   const hub = useHub();
   const [events, setEvents] = useState<CivicEvent[]>([]);
   const [processMeta, setProcessMeta] = useState<Record<string, ProcessMeta>>({});
@@ -117,13 +121,14 @@ export default function Feed({ surface, emptyFilteredAction }: Props) {
   // announcements arrive as a flag on their meta entry.
   const fetchInternalPage = useCallback(
     async (cursor: string | null) => {
-      let page = await getFeed({ cursor, surface });
+      const groupList = groupKey ? groupKey.split(",") : undefined;
+      let page = await getFeed({ cursor, surface, groups: groupList });
       for (let i = 0; page.events.length === 0 && page.nextCursor && i < EMPTY_PAGE_RETRIES; i++) {
-        page = await getFeed({ cursor: page.nextCursor, surface });
+        page = await getFeed({ cursor: page.nextCursor, surface, groups: groupList });
       }
       return page;
     },
-    [surface],
+    [surface, groupKey],
   );
 
   const stream = useRef<WireFeedReader | null>(null);
@@ -147,11 +152,11 @@ export default function Feed({ surface, emptyFilteredAction }: Props) {
       }
       stream.current = null;
       if (cursor === null) {
-        return cachedRead(`feed|${surface ?? "all"}`, () => fetchInternalPage(null));
+        return cachedRead(`feed|${surface ?? "all"}${groupKey ? `|${groupKey}` : ""}`, () => fetchInternalPage(null));
       }
       return fetchInternalPage(cursor);
     },
-    [surface, fetchInternalPage, hub],
+    [surface, groupKey, fetchInternalPage, hub],
   );
 
   const absorb = useCallback(

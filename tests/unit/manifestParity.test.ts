@@ -81,6 +81,10 @@
  * And (2026-12-01, Adam): Announcements' panel gains
  * plugin.announcement.officials_post, and plugin.pinning.who gains
  * "officials". Only those (diffed before writing).
+ * And (2026-12-01, News Sync's several feeds): its panel gains
+ * plugin.news_sync.feeds and plugin.news_sync.feed_labels (textarea, before
+ * the four single settings), and the news_sync job's description says feeds.
+ * Only those (diffed before writing).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

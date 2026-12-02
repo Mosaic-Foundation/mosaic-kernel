@@ -158,6 +158,7 @@ export {
   safeReturnPath,
   BooleanField,
   ChoiceField,
+  HelpButton,
   ParticipationValues,
   DateField,
   EmailField,

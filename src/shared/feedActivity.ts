@@ -104,6 +104,13 @@ export interface Activity {
    */
   from?: string;
   /**
+   * Which of its surface's groups the card is in, when its type splits its
+   * surface into several filter pills (its UI module's `feedFilter.groups`):
+   * News Sync's posts carry the feed they came from, and the feed shows one
+   * pill per feed label (2026-12-01). The feed's `?group=` keeps these only.
+   */
+  group?: string;
+  /**
    * A brief's source process type (kind "brief" only), so a reader that
    * knows the hub can word its pill: a vote's brief is "Brief to the
    * Supervisors" on the feed (Adam, 2026-10-07; briefPillFor in hubCopy).

@@ -113,7 +113,17 @@ export interface ProcessUi {
    * name (src/shared/feedActivity.ts FEED_SURFACES), shown while its plugin
    * is. `pillClass` is the FeedFilter.css modifier (feed-filter-pill--<it>).
    */
-  feedFilter?: { surface: string; label: (space: SpaceView) => string; pillClass: string };
+  feedFilter?: {
+    surface: string;
+    label: (space: SpaceView) => string;
+    pillClass: string;
+    /**
+     * Its surface as several pills instead of one, when this returns two or
+     * more: each a label and the card groups it shows (Activity.group). News
+     * Sync shows one per feed label (2026-12-01). Fewer than two: the one pill.
+     */
+    groups?: (space: SpaceView) => ReadonlyArray<{ label: string; groups: readonly string[] }>;
+  };
   /** Its plugin's panel on the Plugins page; only on the type whose manifest carries pluginSection. */
   settingsPanel?: (f: FormApi) => ReactNode;
   /** The relation the link picker offers first when linking FROM a process of this type. */

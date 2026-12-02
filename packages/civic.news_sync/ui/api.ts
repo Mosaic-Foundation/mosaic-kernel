@@ -15,6 +15,8 @@ export interface NewsItem {
   /** The original, on the source's own site. */
   share_url: string | null;
   connector: string | null;
+  /** The feed it came from; null on posts copied in before several feeds (Feed 1's). */
+  feed: string | null;
   created_at: string;
   is_sample?: boolean;
 }

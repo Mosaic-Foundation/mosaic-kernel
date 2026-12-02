@@ -689,6 +689,16 @@
       "max": 365
     },
     {
+      "key": "plugin.news_sync.feeds",
+      "kind": "textarea",
+      "maxLength": 8000
+    },
+    {
+      "key": "plugin.news_sync.feed_labels",
+      "kind": "textarea",
+      "maxLength": 4000
+    },
+    {
       "key": "plugin.news_sync.connector",
       "kind": "choice",
       "options": [
@@ -766,7 +776,7 @@
       "plugin": "news_sync",
       "path": "/news-sync/run",
       "schedule": "0 12 * * *",
-      "description": "News feed to News items, per hub that configured a feed",
+      "description": "News feeds to News items, per hub that configured a feed",
       "deprecatedPaths": [
         "/floyd-news-sync/run"
       ]
