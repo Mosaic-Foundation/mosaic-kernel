@@ -13,7 +13,7 @@ import { feedSettingProblem } from "./feeds.js";
 
 const newsSyncPackage: PluginPackage = {
   name: "@civic-social/plugin-news-sync",
-  version: "0.3.0",
+  version: "0.3.1",
   displayName: "News sync",
   manifest,
   server(host) {

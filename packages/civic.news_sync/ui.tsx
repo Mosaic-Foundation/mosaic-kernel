@@ -8,11 +8,10 @@
 // feed's labels as they are now, the feed has one filter pill per distinct
 // pill label, and the panel lists the feeds as Feed 1, Feed 2, ...
 
-import { lazy, useRef, useState } from "react";
+import { lazy, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   ChoiceField,
-  Fieldset,
   HelpButton,
   TextField,
   UrlField,
@@ -38,6 +37,7 @@ import {
   pillGroups,
   type NewsFeed,
 } from "./feeds";
+import { feedHint, feedProblem, feedTitle, initialOpen, toggled, withAdded, withProblemsOpen } from "./feedAccordion";
 import "./ui/NewsSyncPanel.css";
 
 const NewsItemPage = lazy(() => import("./ui/NewsItem"));
@@ -103,6 +103,13 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
   // The feeds as of the latest render: a test that answers later changes those, not the ones it started from.
   const latest = useRef(feeds);
   latest.current = feeds;
+  // Which feeds are unfolded (./feedAccordion.ts): the only one, or none of several, to start.
+  const [open, setOpen] = useState(() => initialOpen(feeds.map((x) => x.id)));
+  // A feed with a problem unfolds by itself, each time its problems change; closing it then sticks.
+  const problems = feeds.map((x) => (feedProblem(x) ? x.id : "")).join(",");
+  useEffect(() => {
+    setOpen((o) => withProblemsOpen(o, latest.current));
+  }, [problems]);
 
   const save = (next: NewsFeed[]) => {
     const { sources, labels } = feedSettingValues(next);
@@ -113,7 +120,11 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
   const change = (id: string, patch: Partial<NewsFeed>) =>
     save(latest.current.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const remove = (id: string) => save(latest.current.filter((x) => x.id !== id));
-  const add = () => save([...latest.current, blankFeed(newFeedId(latest.current.map((x) => x.id)))]);
+  const add = () => {
+    const id = newFeedId(latest.current.map((x) => x.id));
+    save([...latest.current, blankFeed(id)]);
+    setOpen((o) => withAdded(o, id));
+  };
   // The feed a test found, kept only while the address is still the one tested.
   const found = (id: string, address: string, feedUrl: string) => {
     const now = latest.current.find((x) => x.id === id);
@@ -138,6 +149,8 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
           f={f}
           feed={feed}
           number={i + 1}
+          open={open.has(feed.id)}
+          onToggle={() => setOpen((o) => toggled(o, feed.id))}
           removable={feeds.length > 1 || stored.length > 0}
           onChange={(patch) => change(feed.id, patch)}
           onRemove={() => remove(feed.id)}
@@ -169,6 +182,8 @@ function FeedBox({
   f,
   feed,
   number,
+  open,
+  onToggle,
   removable,
   onChange,
   onRemove,
@@ -177,6 +192,9 @@ function FeedBox({
   f: FormApi;
   feed: NewsFeed;
   number: number;
+  /** Unfolded (the panel decides, ./feedAccordion.ts). */
+  open: boolean;
+  onToggle: () => void;
   removable: boolean;
   onChange: (patch: Partial<NewsFeed>) => void;
   onRemove: () => void;
@@ -207,9 +225,33 @@ function FeedBox({
     if (canTest && !feed.feed_url && !(test.kind !== "idle" && test.address === address)) void run();
   };
   const shown = test.kind !== "idle" && test.address === address ? test : null;
+  const hint = feedHint(feed);
+  const headId = useId();
+  const bodyId = `${headId}-body`;
 
   return (
-    <Fieldset legend={`Feed ${number}`} className="news-sync-feed">
+    <section className={`news-sync-feed${open ? " is-open" : ""}`} aria-labelledby={headId}>
+      <button
+        type="button"
+        id={headId}
+        className="news-sync-feed-head"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={onToggle}
+      >
+        <span className="news-sync-feed-title">
+          <span className="news-sync-feed-number">Feed {number}</span>
+          <span className="news-sync-feed-name">{feedTitle(feed)}</span>
+        </span>
+        {hint && (
+          <span className={`news-sync-feed-hint${hint.problem ? " is-problem" : ""}`}>{hint.text}</span>
+        )}
+        <svg className="news-sync-feed-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3.5 5.5L7 9L10.5 5.5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        </svg>
+      </button>
+      {/* Folded, not unmounted: a test's answer stays with its feed. */}
+      <div id={bodyId} className="news-sync-feed-body" hidden={!open}>
       <ChoiceField f={ff} k={LEGACY_KEYS.connector} label="Kind of feed" labels={NEWS_CONNECTOR_LABELS} emptyLabel="Not set up" />
       <div className="news-sync-feed-address" onBlur={onLeave}>
         <UrlField
@@ -260,7 +302,8 @@ function FeedBox({
           </Button>
         </div>
       )}
-    </Fieldset>
+      </div>
+    </section>
   );
 }
 
