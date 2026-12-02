@@ -2,7 +2,7 @@
 // the server (report.ts) and the UI (ui.tsx; the console keeps its own view). Imports nothing
 // but the period kinds.
 
-import type { PeriodKind, RollingKind } from "./periods.js";
+import type { PeriodKind } from "./periods.js";
 
 /** A count; below admin, 1 to 4 is "fewer than 5". */
 export type Count = number | "fewer than 5";
@@ -29,12 +29,12 @@ export interface MeasureRow {
 
 export interface Report {
   hub: string;
-  period: { kind: PeriodKind | RollingKind; start: string; end: string; label: string; to_date: boolean };
+  period: { kind: PeriodKind; start: string; end: string; label: string; to_date: boolean };
   previous_period: { start: string; end: string } | null;
   generated_at: string;
   /** When the counts of residents were last computed (the job runs hourly); null before its first run. */
   computed_at: string | null;
-  /** Counted live for this read: a rolling window, or the hourly rollup had not counted the current period lately (D11). */
+  /** Counted live for this read, because the hourly rollup had not counted the current period lately (D11). */
   live: boolean;
   totals: {
     new_residents: Count;
@@ -67,10 +67,7 @@ export interface ConsoleHubActivity {
   error?: string;
 }
 
-/** The console's ranges: rolling windows ending today, and since launch. */
-export type ConsoleKind = RollingKind | "all";
-
 export interface ConsoleActivity {
-  /** Each range's reports, so the page switches range without a reload. */
-  periods: Record<ConsoleKind, { hubs: ConsoleHubActivity[]; sum: Report["totals"] }>;
+  /** Each period kind's reports, so the page switches range without a reload. */
+  periods: Record<PeriodKind, { hubs: ConsoleHubActivity[]; sum: Report["totals"] }>;
 }
