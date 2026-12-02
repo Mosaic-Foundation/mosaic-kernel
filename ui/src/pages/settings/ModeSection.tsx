@@ -20,6 +20,15 @@
 // Going live needs the platform's approval (Adam, 2026-11-19): until the
 // console has approved the hub, Live is shown but can't be chosen, with the
 // words of src/shared/goLive.ts. The server refuses the move as well.
+//
+// Picking a mode is a draft, not an unsaved change (Adam, 2026-12-02: the
+// checklist's "Set it in Identity → Time zone" warned of unsaved changes on a
+// page with no Save). Nothing is lost by following a checklist link: the
+// choice and its ticks are kept for this tab (sessionStorage) and come back
+// with the checklist read afresh. Only once a code has been emailed is there
+// something to lose, and from then the page asks before it is left. The
+// buttons that make the switch ("Email me a code", then "Switch to …") float
+// at the bottom of the screen while a switch is under way, as every Save does.
 
 import HelpButton from "../../components/HelpButton";
 import { useEffect, useState } from "react";
@@ -44,6 +53,44 @@ const ALLOWLIST_ANCHORS = ["allowlist", anchorForKey("mode.allowlist")];
 const WAITLIST_ANCHORS = ["waitlist", anchorForKey("mode.waitlist")];
 import { SampleRemovalWarning } from "./sampleWarning";
 import { GO_LIVE_CONTACT_EMAIL, GO_LIVE_UNAVAILABLE_MESSAGE } from "../../../../src/shared/goLive";
+
+/** The choice in progress, kept for this tab across a trip to another section. */
+interface ModeDraft {
+  from: string;
+  pending: string;
+  accepted: string[];
+  removeSample: boolean | null;
+  tellWaitlist: boolean;
+}
+
+const DRAFT_KEY = "civic.settings.modeDraft";
+
+function readDraft(): ModeDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Partial<ModeDraft>;
+    if (typeof d.from !== "string" || typeof d.pending !== "string") return null;
+    return {
+      from: d.from,
+      pending: d.pending,
+      accepted: Array.isArray(d.accepted) ? d.accepted.filter((a): a is string => typeof a === "string") : [],
+      removeSample: typeof d.removeSample === "boolean" ? d.removeSample : null,
+      tellWaitlist: d.tellWaitlist !== false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(draft: ModeDraft | null): void {
+  try {
+    if (draft) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else window.sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage blocked: the choice simply isn't remembered.
+  }
+}
 
 const MODES: ReadonlyArray<{ id: "beta" | "live"; title: string; body: string }> = [
   {
@@ -77,8 +124,28 @@ export default function ModeSection() {
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const [tellWaitlist, setTellWaitlist] = useState(true);
 
+  // On load (and after a switch), the hub's mode, or the choice this tab was
+  // in the middle of when the admin followed a checklist link.
   useEffect(() => {
-    if (mode) setPending(mode);
+    if (!mode) return;
+    const draft = readDraft();
+    const usable =
+      draft &&
+      draft.from === mode &&
+      draft.pending !== mode &&
+      MODES.some((m) => m.id === draft.pending) &&
+      !(draft.pending === "live" && liveLocked);
+    if (usable) {
+      setPending(draft.pending);
+      setAccepted(new Set(draft.accepted));
+      setRemoveSample(draft.removeSample);
+      setTellWaitlist(draft.tellWaitlist);
+    } else {
+      writeDraft(null);
+      setPending(mode);
+    }
+    // liveLocked is read once with the mode; it only changes with the hub row.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   const { data: sampleRead } = useApi<SampleContentSummary>(mode === "demo" ? "admin/sample-content" : null, () =>
@@ -89,9 +156,17 @@ export default function ModeSection() {
   const asksAboutSample = mode === "demo" && !!sample && sample.processes + (sample.added_in_demo ?? 0) > 0;
 
   const changing = !!mode && pending !== mode;
-  useEffect(() => setDirty("mode", changing), [changing, setDirty]);
+  // Kept while the choice is in progress, dropped once it is made or cancelled.
+  useEffect(() => {
+    if (!mode || !pending) return;
+    writeDraft(
+      changing ? { from: mode, pending, accepted: [...accepted], removeSample, tellWaitlist } : null,
+    );
+  }, [mode, pending, changing, accepted, removeSample, tellWaitlist]);
+  // Unsaved only once a code is out: before that, nothing is lost by leaving.
+  useEffect(() => setDirty("mode", codeSent), [codeSent, setDirty]);
   useEffect(() => () => setDirty("mode", false), [setDirty]);
-  useUnsavedChangesGuard(changing);
+  useUnsavedChangesGuard(codeSent);
 
   // Read afresh for every choice: each item may have been set in another
   // section since, and the counts in the consequences change.
@@ -147,6 +222,7 @@ export default function ModeSection() {
         tellWaitlist,
       });
       const from = mode;
+      writeDraft(null);
       await reload();
       setCode("");
       setCodeSent(false);
@@ -170,6 +246,7 @@ export default function ModeSection() {
   }
 
   function cancel() {
+    writeDraft(null);
     setRemoveSample(null);
     setAccepted(new Set());
     setTellWaitlist(true);
@@ -393,7 +470,7 @@ export default function ModeSection() {
             )}
 
             {(changing || codeSent || message) && (
-            <div className="settings-form-footer">
+            <>
               {changing && (
                 <p className="form-hint">
                   Changing who may sign in takes a code emailed to you now. An
@@ -401,11 +478,16 @@ export default function ModeSection() {
                   {mode === "demo" && <> This hub cannot return to demo afterwards.</>}
                 </p>
               )}
-              <div className="admin-settings-actions">
+              {/* A direct child of the section, so it can float over it while a switch is under way. */}
+              <div
+                className={`admin-settings-actions settings-savebar${changing || codeSent ? " is-floating" : ""}`}
+                role="group"
+                aria-label="Make the switch"
+              >
                 {changing && !codeSent && (
                   <button
                     type="button"
-                    className="admin-convert-button"
+                    className="admin-convert-button settings-save-button"
                     onClick={requestCode}
                     disabled={saving || !ready}
                   >
@@ -428,7 +510,7 @@ export default function ModeSection() {
                     />
                     <button
                       type="button"
-                      className="admin-convert-button"
+                      className="admin-convert-button settings-save-button"
                       onClick={confirm}
                       disabled={saving || code.trim().length === 0}
                     >
@@ -450,7 +532,7 @@ export default function ModeSection() {
                   </span>
                 )}
               </div>
-            </div>
+            </>
             )}
           </>
         )}
@@ -570,9 +652,13 @@ function AllowlistAndWaitlist({ live }: { live: boolean }) {
           aria-label="Beta allowlist"
           spellCheck={false}
         />
-        <div className="settings-form-footer">
-          <div className="admin-settings-actions">
-            <button type="button" className="admin-convert-button" onClick={save} disabled={!dirty || saving}>
+        {/* A direct child of the open list, so it floats over a long one while there is something to save. */}
+        <div
+          className={`admin-settings-actions settings-savebar${dirty ? " is-floating" : ""}`}
+          role="group"
+          aria-label="Save the allowlist"
+        >
+            <button type="button" className="admin-convert-button settings-save-button" onClick={save} disabled={!dirty || saving}>
               {saving ? "Saving…" : "Save allowlist"}
             </button>
             {dirty && !message && <span className="settings-unsaved">Unsaved changes</span>}
@@ -584,7 +670,6 @@ function AllowlistAndWaitlist({ live }: { live: boolean }) {
                 {message.text}
               </span>
             )}
-          </div>
         </div>
       </details>
 
