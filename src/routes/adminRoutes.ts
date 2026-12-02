@@ -17,6 +17,7 @@ import {
   handleGetSettingTemplate,
   handleGetPluginLiveCounts,
   handleGetJobRuns,
+  handleRunJobNow,
 } from "../controllers/hubSettingsController.js";
 import {
   handleAdminListReviews,
@@ -152,6 +153,8 @@ router.post("/hub/plugins/:plugin/remove", handleRemovePlugin);
 router.post("/hub/plugins/:plugin/update", handleUpdatePlugin);
 // Each scheduled job's last run, for the Plugins page (job_runs, 20260929000000).
 router.get("/hub/jobs/runs", handleGetJobRuns);
+// "Run now" on a job whose spec allows it (src/jobs/registry.ts manualRun).
+router.post("/hub/jobs/:id/run", handleRunJobNow);
 
 router.get("/settings", handleGetSettings);
 router.patch("/settings", handlePatchSettings);

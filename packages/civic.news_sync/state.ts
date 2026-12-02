@@ -25,6 +25,7 @@ export function createNewsState(input: Record<string, unknown>, now: string = ne
     share_url,
     ingested_at: text(raw.ingested_at) || now,
     ...(text(raw.connector) ? { connector: text(raw.connector) } : {}),
+    ...(text(raw.feed) ? { feed: text(raw.feed) } : {}),
     ...(text(raw.label) ? { label: text(raw.label) } : {}),
     ...(text(raw.pill) ? { pill: text(raw.pill) } : {}),
   };
@@ -52,6 +53,7 @@ export function newsReadModel(state: NewsProcessState, meta: { id: string; creat
     pill: newsPill(state),
     share_url: state.source?.share_url ?? null,
     connector: state.source?.connector ?? null,
+    feed: state.source?.feed ?? null,
     created_at: state.created_at ?? meta.createdAt,
   };
 }
@@ -64,6 +66,7 @@ export function newsPayload(state: NewsProcessState): Record<string, unknown> {
     source: {
       share_url: state.source.share_url,
       ...(state.source.connector ? { connector: state.source.connector } : {}),
+      ...(state.source.feed ? { feed: state.source.feed } : {}),
       ...(newsFrom(state) ? { label: newsFrom(state) } : {}),
       pill: newsPill(state),
     },

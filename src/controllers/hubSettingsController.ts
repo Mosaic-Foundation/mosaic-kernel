@@ -28,13 +28,17 @@ import {
   getAllSettings,
   getSetting,
   hubModeFor,
+  isPluginEnabledSync,
   setSettings,
   type EffectivePostalAddress,
 } from "../services/hubSettings.js";
 import { KEYS, KEY_ALIASES } from "../models/hubSettings.js";
 import { countLiveProcessesByPlugin, getProcess } from "../services/processService.js";
-import { latestJobRuns } from "../services/jobRuns.js";
-import { JOBS, isPlatformJob, type HubJobSpec } from "../jobs/registry.js";
+import { lastManualRunAt, latestJobRuns } from "../services/jobRuns.js";
+import { JOBS, MANUAL_RUN_GAP_MS, isPlatformJob, jobById, type HubJobSpec } from "../jobs/registry.js";
+import { runJobAcrossHubs } from "../jobs/runJob.js";
+import { jobRunners } from "../jobs/runners.js";
+import { describeJobRun } from "../jobs/describe.js";
 import { JOB_NAMES } from "../modules/civic.admin_waiting/index.js";
 import { validateSettingsWrite } from "../models/hubSettingsWrite.js";
 import { currentSpaceType, pluginRequired } from "../shared/spaceTypes.js";
@@ -199,8 +203,55 @@ export const handleGetJobRuns = route(async (_req, res) => {
     plugin: j.plugin,
     last: runs[j.id]?.last ?? null,
     last_problem: runs[j.id]?.last_problem ?? null,
+    ...(j.manualRun ? { manual_run: { label: j.manualRun.label } } : {}),
   }));
   res.json({ jobs });
+});
+
+/** "2 minutes", "1 minute". */
+const minutes = (ms: number) => {
+  const n = Math.max(1, Math.round(ms / 60_000));
+  return `${n} minute${n === 1 ? "" : "s"}`;
+};
+
+/**
+ * POST /admin/hub/jobs/:id/run — an admin's "Run now" (2026-12-01): the one
+ * job, for this hub alone, through the cron's own path (runJobAcrossHubs), so
+ * the run is recorded and "Last run" shows it. Only a job whose spec says
+ * manualRun; at most one manual run per job per hub every MANUAL_RUN_GAP_MS
+ * (429 with when to try again). Answers the run's outcome body and its line.
+ */
+export const handleRunJobNow = route(async (req, res) => {
+  const job = jobById(String(req.params.id));
+  if (!job || isPlatformJob(job) || !job.manualRun) {
+    res.status(404).json({ error: "No such job to run now.", code: "not_found" });
+    return;
+  }
+  if (job.plugin && !isPluginEnabledSync(job.plugin)) {
+    res.status(404).json({ error: "Its plugin is switched off.", code: "not_found" });
+    return;
+  }
+  const last = await lastManualRunAt(job.id);
+  const since = last ? Date.now() - Date.parse(last) : Infinity;
+  if (since < MANUAL_RUN_GAP_MS) {
+    const wait = MANUAL_RUN_GAP_MS - since;
+    res.setHeader("Retry-After", String(Math.ceil(wait / 1000)));
+    res.status(429).json({
+      error: `Ran ${minutes(since)} ago. Try again in ${minutes(wait)}.`,
+      code: "too_soon",
+      retry_after_seconds: Math.ceil(wait / 1000),
+    });
+    return;
+  }
+  const hubId = currentHubId();
+  const report = await runJobAcrossHubs(job, jobRunners()[job.id]!, { now: new Date(), force: false, onlyHub: hubId, manual: true });
+  if ("error" in report) {
+    res.status(404).json({ error: report.error, code: "not_found" });
+    return;
+  }
+  const body = report.hubs[hubId] ?? {};
+  const outcome = { status: report.status, body };
+  res.status(200).json({ status: report.status, result: body, run: describeJobRun(job.id, outcome) });
 });
 
 export const handlePutHubSettings = route(async (req, res) => {

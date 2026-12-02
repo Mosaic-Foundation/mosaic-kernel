@@ -39,9 +39,9 @@ describe("news source", () => {
 describe("cards built from the payload", () => {
   it("a News item wears its source's pill and From line, and opens the original", () => {
     expect(newsCard({ news: { source: { label: " Floyd County ", pill: "County news" } } }, "https://x.test/a")).toEqual({
-      surface: "news", kind: "news", color: "news", pill: "County news", from: "Floyd County", href: "https://x.test/a",
+      surface: "news", kind: "news", color: "news", pill: "County news", from: "Floyd County", group: "feed-1", href: "https://x.test/a",
     });
-    expect(newsCard({ news: {} }, "u")).toEqual({ surface: "news", kind: "news", color: "news", pill: "News", href: "u" });
+    expect(newsCard({ news: {} }, "u")).toEqual({ surface: "news", kind: "news", color: "news", pill: "News", group: "feed-1", href: "u" });
   });
 
   it("an announcement's pill is its author's role, shortened", () => {

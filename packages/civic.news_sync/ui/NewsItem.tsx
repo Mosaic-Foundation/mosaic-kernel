@@ -14,6 +14,8 @@ import {
   useSpace,
 } from "@civic-social/plugin-sdk/ui";
 import { getNewsItem, type NewsItem } from "./api";
+import { labelsOfPost, newsFeedLabels } from "../feeds";
+import { newsFromNow, newsPillNow } from "../models";
 import "./NewsItem.css";
 
 export default function NewsItemPage() {
@@ -36,9 +38,10 @@ export default function NewsItemPage() {
     );
   }
 
-  // The hub's labels as set now name every item it copied in (one source per hub).
-  const pill = space.setting("plugin.news_sync.pill_label").trim() || item.pill;
-  const from = item.from ? space.setting("plugin.news_sync.from_label").trim() || item.from : null;
+  // Its feed's labels as set now name it; a post whose feed was removed keeps its own.
+  const feed = labelsOfPost(item.feed, newsFeedLabels(space.setting));
+  const pill = newsPillNow(feed?.pill_label, item.pill);
+  const from = item.from ? newsFromNow(feed?.from_label, item.from) : null;
 
   return (
     <article className="page news-item-page">

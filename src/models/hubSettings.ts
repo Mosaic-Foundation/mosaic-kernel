@@ -236,6 +236,12 @@ export const KEYS = {
   // 2026-11-18): "County news", "Government announcement". Empty is "News".
   // Replaces plugin.news_sync.show_as: a News item is never an announcement.
   PLUGIN_NEWS_SYNC_PILL_LABEL: "plugin.news_sync.pill_label",
+  // Several feeds (Adam, 2026-12-01; packages/civic.news_sync/feeds.ts): each
+  // feed's kind and address (admin-only), and each feed's From and Pill labels
+  // (public: every card and the filter print them). The four above are a hub's
+  // one feed from before, read as Feed 1 until the panel saves these.
+  PLUGIN_NEWS_SYNC_FEEDS: "plugin.news_sync.feeds",
+  PLUGIN_NEWS_SYNC_FEED_LABELS: "plugin.news_sync.feed_labels",
   // The Members plugin's threshold (features/members/rules.ts, which reads them).
   PLUGIN_MEMBERS_MIN_COUNT: "plugin.members.min_count",
   PLUGIN_MEMBERS_PAGE_BEFORE_THRESHOLD: "plugin.members.page_before_threshold",
@@ -431,6 +437,9 @@ export const PUBLIC_KEY_LIST: readonly string[] = [
   KEYS.PLUGIN_NEWS_SYNC_FROM_LABEL,
   // 2026-11-18 (Adam): every News item's pill and the feed's News filter print it.
   KEYS.PLUGIN_NEWS_SYNC_PILL_LABEL,
+  // 2026-12-01 (Adam, several feeds): each feed's From and Pill labels, which
+  // its posts' cards and the feed's filters print. Not where a feed is read from.
+  KEYS.PLUGIN_NEWS_SYNC_FEED_LABELS,
 ];
 
 const PUBLIC_KEYS: ReadonlySet<string> = new Set(PUBLIC_KEY_LIST);

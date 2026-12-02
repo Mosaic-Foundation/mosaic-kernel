@@ -156,7 +156,7 @@ What those pages use from the hub splits the same way:
   previews (`PostFeaturedImage`, `PostImagePicker`, `LinkPreviewCard`), `Creator`, `ShareButton`,
   `RelatedProcesses`, `SampleBadge`, `Modal`, and the process page parts every process type shares (`ProcessHeader`,
   `ShareButton`, `RelatedProcesses`, `Creator`, `CloseEarly`, `EditHistory`, `DetailActions`, `RichText`,
-  `AuthModal`, `StatusFilter`, `ProcessListCard`, `SourceLinks`, `SampleBadge`, the settings fields). Since
+  `AuthModal`, `StatusFilter`, `ProcessListCard`, `SourceLinks`, `SampleBadge`, the settings fields and their `HelpButton`). Since
   Proposals: every one of those, plus `ShareMoment`, `CommunityInputPanel` and `CommentForm`, `ProcessPicker`,
   `useStatusFilter`, `cardDate`, `askAboutYouFirst`, `ResultsBreakdown`, and drafting: `DraftPage` configured by a
   type's `DraftKindConfig`, and the parts its form is built from (`FieldGuide`, `TitleField`, `MarkdownTextarea`,

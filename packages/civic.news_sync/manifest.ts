@@ -10,6 +10,7 @@
 import { defineDescriptor, defineManifest } from "@civic-social/plugin-sdk/manifest";
 import { NEWS_CONNECTOR_OPTIONS } from "./sync/connectors/options.js";
 import { newsCard } from "./feed.js";
+import { NEWS_FEEDS_KEY, NEWS_FEED_LABELS_KEY, newsFeeds } from "./feeds.js";
 
 /**
  * What a News item is (src/processes/descriptor.ts). The news sync job
@@ -53,45 +54,63 @@ export const NEWS_MANIFEST = defineManifest({
       plugin: "news_sync",
       path: "/news-sync/run",
       schedule: "0 12 * * *",
-      description: "News feed to News items, per hub that configured a feed",
+      description: "News feeds to News items, per hub that configured a feed",
       // Production's vercel.json on `main` schedules the old name until the
       // multi-tenant cutover deploys this list; removed then, together with its
       // entry in scripts/place-name-allowlist.txt.
       deprecatedPaths: ["/floyd-news-sync/run"],
+      // "Run sync now" beside its Last run line (2026-12-01): an admin need
+      // not wait for the morning run after adding a feed.
+      manualRun: { label: "Run sync now" },
     },
   ],
   pluginSection: {
     order: 90,
     name: "News sync",
     what: "Posts copied in from another site's news feed, each shown on the feed with where it came from.",
+    // Since 2026-12-01 a hub may have several feeds (./feeds.ts): their
+    // sources (admin-only) and their labels (public, every card prints them)
+    // are two lists. The four single settings below are a hub's one feed from
+    // before then, read as Feed 1 until the panel first saves the lists, and
+    // their notes are the "?" on each feed's fields.
     fields: [
       {
+        key: NEWS_FEEDS_KEY, kind: "textarea", maxLength: 8000,
+        help: { text: "The news feeds to copy from, each with its kind and address. Add a feed in the panel; each one runs on its own.", page: "/reference/plugins", anchor: "plugin-news-sync-feeds", pending: true },
+      },
+      {
+        key: NEWS_FEED_LABELS_KEY, kind: "textarea", maxLength: 4000,
+        help: { text: "How each feed's posts are labelled on the feed: its From label and its Pill label, set in that feed's box in the panel.", page: "/reference/plugins", anchor: "plugin-news-sync-feed-labels", pending: true },
+      },
+      {
         key: "plugin.news_sync.connector", kind: "choice", options: NEWS_CONNECTOR_OPTIONS,
-        help: { text: "The kind of news feed to copy from. Today the only choice is a Wix blog feed. Both this and the feed address must be set for news sync to run.", page: "/reference/plugins", anchor: "plugin-news-sync-connector" },
+        help: { text: "The kind of news feed to copy from. Today the only choice is a Wix blog feed. Both this and the feed address must be set for this feed to run.", page: "/reference/plugins", anchor: "plugin-news-sync-connector" },
       },
       {
         key: "plugin.news_sync.source_url", kind: "url",
-        help: { text: "The address of the news feed to copy from. Left empty, news sync does nothing.", page: "/reference/plugins", anchor: "plugin-news-sync-source-url" },
+        help: { text: "Your site's news or blog page, or its feed. News sync finds the feed from the page and shows the address it uses. Left empty, this feed does nothing.", page: "/reference/plugins", anchor: "plugin-news-sync-source-url" },
       },
       {
         key: "plugin.news_sync.from_label", kind: "text", maxLength: 80,
-        help: { text: "Shown on each copied post as \"From ...\", so residents know where it came from. Left empty, it reads as your place's name followed by \"Government\".", page: "/reference/plugins", anchor: "plugin-news-sync-from-label", pending: true },
+        help: { text: "Shown on each post from this feed as \"From ...\", so residents know where it came from. Left empty, it reads as your place's name followed by \"Government\".", page: "/reference/plugins", anchor: "plugin-news-sync-from-label", pending: true },
       },
       {
         key: "plugin.news_sync.pill_label", kind: "text", maxLength: 40,
-        help: { text: "The tag on each copied post in the feed, and the name of the feed's filter for them, such as \"County news\". Left empty, it reads \"News\". An admin can pin any post from its page.", page: "/reference/plugins", anchor: "plugin-news-sync-pill-label", pending: true },
+        help: { text: "The tag on each post from this feed, and the name of the feed's filter for them, such as \"County news\". Feeds with the same pill share a filter. Left empty, it reads \"News\".", page: "/reference/plugins", anchor: "plugin-news-sync-pill-label", pending: true },
       },
     ],
     words: ["rss", "news feed", "feed import", "import news", "atom"],
-    help: { text: "Copies posts from another site's news feed, such as your government's, into the feed as News items with where they came from. It needs a feed address and nothing else switched on.", page: "/reference/plugins", anchor: "plugins-news-sync" },
+    help: { text: "Copies posts from other sites' news feeds, such as your government's, into the feed as News items with where they came from. It needs a feed address and nothing else switched on.", page: "/reference/plugins", anchor: "plugins-news-sync" },
     // "Needs setup" until it has a feed (src/shared/pluginSetup.ts): what the
-    // news-sync job reads, both needed.
+    // news-sync job reads, both needed, on at least one feed.
     setup: {
-      keys: ["plugin.news_sync.connector", "plugin.news_sync.source_url"],
-      configured: (s) => !!s("plugin.news_sync.connector")?.trim() && !!s("plugin.news_sync.source_url")?.trim(),
+      keys: [NEWS_FEEDS_KEY, NEWS_FEED_LABELS_KEY, "plugin.news_sync.connector", "plugin.news_sync.source_url", "plugin.news_sync.from_label", "plugin.news_sync.pill_label"],
+      configured: (s) => newsFeeds(s).some((f) => !!f.connector && !!f.source_url),
       missing: "Choose a connector and add the news feed's address below.",
     },
     search: {
+      [NEWS_FEEDS_KEY]: { label: "Feeds", words: ["add feed", "another feed", "several feeds", "more feeds", "remove feed", "rss"] },
+      [NEWS_FEED_LABELS_KEY]: { label: "Feed labels", words: ["labels", "from", "pill", "news source", "filter"] },
       "plugin.news_sync.connector": { label: "Kind of feed", words: ["rss", "atom", "news feed type"] },
       "plugin.news_sync.source_url": { label: "Feed address", words: ["rss url", "feed url", "news url"] },
       "plugin.news_sync.from_label": { label: "From label", words: ["source name", "from", "news source", "label"] },

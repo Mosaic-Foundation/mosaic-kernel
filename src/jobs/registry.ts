@@ -40,7 +40,19 @@ interface JobSpecBase {
    * is on its way out and says why beside it.
    */
   readonly deprecatedPaths?: readonly string[];
+  /**
+   * An admin may run it now for their own hub: a "Run now" button beside its
+   * "Last run" line on the Plugins page (POST /admin/hub/jobs/:id/run, at
+   * most once every MANUAL_RUN_GAP_MS per hub). Opt-in per job: News Sync's
+   * (2026-12-01), so an admin need not wait for the morning run. A job whose
+   * run is costly or must keep its schedule (the digests) leaves it unset.
+   * `label` is the button's words ("Run sync now").
+   */
+  readonly manualRun?: { readonly label: string };
 }
+
+/** How long after a hub's manual run of a job before another (each run can make AI calls). */
+export const MANUAL_RUN_GAP_MS = 5 * 60 * 1000;
 
 /** A job that runs once per active hub, inside that hub's scope. */
 export interface HubJobSpec extends JobSpecBase {

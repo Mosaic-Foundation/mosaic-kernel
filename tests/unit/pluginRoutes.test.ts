@@ -41,6 +41,9 @@ const BEFORE: string[] = JSON.parse(readFileSync(join(here, "../fixtures/plugins
 
 /** Added on purpose since e92804c, each with why. */
 const ADDED: Record<string, string> = {
+  // A job's "Run now" (2026-12-01): News Sync's "Run sync now" on the Plugins page.
+  "POST /admin/news-sync/test-feed": "News Sync's Test feed: find a feed from any page on the site and say what it holds (reads only)",
+  "POST /admin/hub/jobs/:id/run": "Run a job now for this hub, where its spec allows (manualRun), once every five minutes",
   // Districts and demographics (2026-11-16): a member's own About-you answers.
   "GET /user/about": "Your own About-you answers, and whether you were asked",
   "PUT /user/about": "Save your About-you answers",

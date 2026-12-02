@@ -9,7 +9,8 @@ import AuthModal from "../components/AuthModal";
 import { useRequireAuth } from "../hooks/useRequireAuth";
 import Feed from "../components/Feed";
 import FeedFilter from "../components/FeedFilter";
-import { useFeedFilter } from "../components/feedFilterState";
+import { useHub } from "../config/hub";
+import { feedFilterRequest, useFeedFilter } from "../components/feedFilterState";
 
 export default function Home() {
   // CTA-gate (design decision 2026-08-28): the create buttons are
@@ -19,6 +20,8 @@ export default function Home() {
   const { requireAuth, showAuthModal, closeAuthModal, handleAuthComplete } =
     useRequireAuth();
   const { active, setActive } = useFeedFilter();
+  const hub = useHub();
+  const filter = feedFilterRequest(hub, active);
   const [showPicker, setShowPicker] = useState(false);
   const { isAdmin } = useAuth();
 
@@ -54,7 +57,8 @@ export default function Home() {
 
       <FeedFilter active={active} onChange={setActive} />
       <Feed
-        surface={active === "all" ? undefined : active}
+        surface={filter.surface}
+        groups={filter.groups}
         emptyFilteredAction={
           active === "all"
             ? null

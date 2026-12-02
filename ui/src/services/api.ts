@@ -518,6 +518,8 @@ export const FEED_PAGE_SIZE = 25;
 export async function getFeed(options: {
   cursor?: string | null;
   surface?: FeedSurface;
+  /** With `surface`: only cards in these of its groups (one of a split surface's pills). */
+  groups?: readonly string[];
   limit?: number;
 } = {}): Promise<{
   events: CivicEvent[];
@@ -527,6 +529,7 @@ export async function getFeed(options: {
   const params = new URLSearchParams({ limit: String(options.limit ?? FEED_PAGE_SIZE) });
   if (options.cursor) params.set("cursor", options.cursor);
   if (options.surface) params.set("surface", options.surface);
+  if (options.surface && options.groups?.length) params.set("group", options.groups.join(","));
   const res = await request<EventsResponse>("GET", `/feed?${params}`);
   return {
     events: res.events,
@@ -799,11 +802,26 @@ export interface JobRunsEntry {
   last: JobRunRecord | null;
   /** The newest failed or flagged run, when it is not the last run. */
   last_problem: JobRunRecord | null;
+  /** An admin may run it now for this hub (src/jobs/registry.ts manualRun): the button's words. */
+  manual_run?: { label: string };
 }
 
 /** Each scheduled job's last run on this hub, for the Plugins page. */
 export function adminGetJobRuns(): Promise<{ jobs: JobRunsEntry[] }> {
   return request("GET", "/admin/hub/jobs/runs");
+}
+
+/**
+ * Run one job now for this hub (its "Run now" button). Answers the run's
+ * outcome and its line, or throws: 429 "Ran 2 minutes ago. Try again in 3
+ * minutes." while the last manual run is too recent.
+ */
+export function adminRunJobNow(jobId: string): Promise<{
+  status: number;
+  result: Record<string, unknown>;
+  run: { status: "ok" | "flagged" | "failed"; summary: string; problems: string[] } | null;
+}> {
+  return request("POST", `/admin/hub/jobs/${encodeURIComponent(jobId)}/run`);
 }
 
 /**

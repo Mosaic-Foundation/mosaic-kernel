@@ -1287,6 +1287,14 @@
   overflow-wrap: anywhere;
 }
 
+/* A job's "Run now" (src/jobs/registry.ts manualRun) under its Last run line. */
+.job-run-now {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: var(--space-1-5) 0 var(--space-2);
+}
+
 .job-run-earlier {
   margin: var(--space-0-5) 0 0;
 }

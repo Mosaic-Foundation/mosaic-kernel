@@ -28,6 +28,10 @@ describe("job registry", () => {
     );
   });
 
+  it("only News Sync's job may be run now by an admin (manualRun, 2026-12-01), and its manifest says so", () => {
+    expect(JOBS.filter((j) => j.manualRun).map((j) => [j.id, j.manualRun!.label])).toEqual([["news_sync", "Run sync now"]]);
+  });
+
   it("the deadline close (vote_close) runs hourly on every hub; each type's own plugin decides", () => {
     const job = JOBS.find((j) => j.id === "vote_close")!;
     expect(!isPlatformJob(job) && job.plugin).toBeNull();

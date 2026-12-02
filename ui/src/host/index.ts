@@ -161,6 +161,8 @@ export { statusDisplay, type StatusDisplay } from "../components/statusDisplay";
 export { default as AdminArchiveButton } from "../components/AdminArchiveButton";
 export { default as Creator } from "../components/Creator";
 export { default as ShareButton, type ShareButtonProps, type ShareNudge } from "../components/ShareButton";
+// A setting's "?" (a package's own panel part, News Sync's feed list, 2026-12-01).
+export { default as HelpButton } from "../components/HelpButton";
 export { default as RelatedProcesses } from "../components/RelatedProcesses";
 export { default as SampleBadge } from "../components/SampleBadge";
 // The kernel's totals by group (districts and demographics): mount it on a finished process's page.

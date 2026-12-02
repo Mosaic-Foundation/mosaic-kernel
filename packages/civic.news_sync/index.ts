@@ -6,12 +6,14 @@ import type { PluginPackage } from "@civic-social/plugin-sdk";
 import manifest from "./manifest.js";
 import handler from "./handler.js";
 import routes from "./routes.js";
+import adminRoutes from "./adminRoutes.js";
 import { newsSyncJob } from "./job.js";
 import { newsSyncHost } from "./host.js";
+import { feedSettingProblem } from "./feeds.js";
 
 const newsSyncPackage: PluginPackage = {
   name: "@civic-social/plugin-news-sync",
-  version: "0.2.0",
+  version: "0.3.0",
   displayName: "News sync",
   manifest,
   server(host) {
@@ -19,7 +21,11 @@ const newsSyncPackage: PluginPackage = {
     return {
       handler,
       routes: [{ path: "/news", router: routes }],
+      // The panel's Test feed (./testFeed.ts).
+      adminRoutes: [{ path: "/news-sync", router: adminRoutes }],
       jobs: { news_sync: newsSyncJob },
+      // Its feed lists' check on save (./feeds.ts): ids, kinds, addresses, label lengths.
+      checkSetting: feedSettingProblem,
     };
   },
 };

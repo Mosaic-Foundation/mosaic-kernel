@@ -98,6 +98,21 @@ export async function latestJobRuns(): Promise<
   return out;
 }
 
+/**
+ * When this hub's newest manual run of a job (an admin's "Run now") started,
+ * or null: the throttle on the button (src/jobs/registry.ts manualRun).
+ */
+export async function lastManualRunAt(jobId: string): Promise<string | null> {
+  const rows = await forHub(currentHubId())
+    .from("job_runs")
+    .select<{ started_at: string; details: unknown }>("started_at, details")
+    .eq("job_id", jobId)
+    .order("started_at", { ascending: false })
+    .limit(20);
+  const manual = rows.find((r) => (r.details as { manual?: unknown } | null)?.manual === true);
+  return manual?.started_at ?? null;
+}
+
 /** Every failed or flagged run that finished at or after `sinceIso`, newest first. */
 export async function jobProblemsSince(sinceIso: string): Promise<JobRunRecord[]> {
   const rows = await forHub(currentHubId())

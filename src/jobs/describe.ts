@@ -136,12 +136,22 @@ export function brokenLinkProblem(item: { title?: string; process_type?: string;
 }
 
 function describeNewsSync(b: Body): JobRunDescription {
-  const failed = num(b.failed) > 0 ? [`${plural(num(b.failed), "news post", "news posts")} could not be imported.`] : [];
+  // Several feeds (2026-12-01): each one that could not run is named by its
+  // place in the Plugins panel's list. Rows written before carry no `feeds`.
+  const feeds = arr<{ number?: number; from?: string; error?: string }>(b.feeds);
+  const failed = feeds
+    .filter((f) => typeof f.error === "string")
+    .map((f) => `Feed ${f.number ?? "?"}${f.from ? ` (${f.from})` : ""} could not be read: ${f.error}`);
+  if (num(b.failed) > 0) failed.push(`${plural(num(b.failed), "news post", "news posts")} could not be imported.`);
   const created = num(b.created);
   const summary =
-    num(b.discovered) === 0
-      ? "The news source had no posts"
-      : `${plural(created, "new News item", "new News items")} from ${plural(num(b.discovered), "post", "posts")}`;
+    (num(b.discovered) === 0
+      ? feeds.length > 1
+        ? "The news feeds had no posts"
+        : "The news source had no posts"
+      : `${plural(created, "new News item", "new News items")} from ${plural(num(b.discovered), "post", "posts")}` +
+        (num(b.skipped_existing) > 0 ? `, ${num(b.skipped_existing)} already here` : "")) +
+    (feeds.length > 1 ? ` across ${feeds.length} feeds` : "");
   return { status: status(failed, []), summary, problems: failed };
 }
 

@@ -40,6 +40,8 @@ export interface ManifestJob {
   readonly schedule: string;
   readonly description: string;
   readonly deprecatedPaths?: readonly string[];
+  /** An admin may run it now for their own hub, from its plugin's panel (src/jobs/registry.ts). */
+  readonly manualRun?: { readonly label: string };
 }
 
 /** One table a type owns beyond `processes`: what a hub export does with it, and its key. */

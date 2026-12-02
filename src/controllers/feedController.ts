@@ -44,6 +44,10 @@ import {
 // The surfaces the configured types name, and the kernel's "activity".
 import { FEED_SURFACES as SURFACES, type ActivitySurface } from "../shared/feedActivity.js";
 
+/** A surface's group id (Activity.group), and how many one request may name. */
+const GROUP_SHAPE = /^(-|[a-z0-9][a-z0-9_-]{0,39})$/;
+const FEED_GROUPS_MAX = 20;
+
 export const handleGetFeed = route(async (req, res) => {
   const processId = firstQueryValue(req.query.process_id);
   // Accept `type` as an alias for `event_type`: the hub's own API index
@@ -57,6 +61,17 @@ export const handleGetFeed = route(async (req, res) => {
     throw new ValidationError(`Unknown surface "${rawSurface}"`);
   }
   const surface = rawSurface as ActivitySurface | undefined;
+  // One of a surface's filter pills, when its type splits it (Activity.group):
+  // the groups it covers, comma-separated.
+  const rawGroups = firstQueryValue(req.query.group);
+  let groups: string[] | undefined;
+  if (rawGroups !== undefined && rawGroups !== "") {
+    if (!surface) throw new ValidationError("group needs a surface");
+    groups = rawGroups.split(",");
+    if (groups.length > FEED_GROUPS_MAX || groups.some((g) => !GROUP_SHAPE.test(g))) {
+      throw new ValidationError(`Invalid group "${rawGroups}"`);
+    }
+  }
   const rawLimit = Number.parseInt(firstQueryValue(req.query.limit) ?? "", 10);
   const limit = Number.isFinite(rawLimit)
     ? Math.min(Math.max(rawLimit, 1), FEED_MAX_LIMIT)
@@ -76,7 +91,7 @@ export const handleGetFeed = route(async (req, res) => {
   const withheld = !!processId && !(await isProcessHistoryServable(processId, { hubSurface: true }));
   const page = withheld
     ? { events: [], nextCursor: null }
-    : await readFeedPage({ limit, cursor, processId, eventType, surface, isAdmin });
+    : await readFeedPage({ limit, cursor, processId, eventType, surface, groups, isAdmin });
   let events = page.events;
 
   // Account ids are hidden from everyone but a hub admin; names only from
