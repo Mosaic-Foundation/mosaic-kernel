@@ -71,6 +71,10 @@ export async function buildReport(
   const roleOf = rolesOf(types);
   const db = host.db();
 
+  // The console's rolling windows are stored by the hourly job like calendar
+  // periods, the current window of each kind only; read, never counted live
+  // (counting every hub's windows on each load timed the console out on dev).
+  const rolling = isRollingKind(period.kind);
   let days = await readAll<{ process_type: string; event_type: string; events: number }>((a, b) =>
     db
       .from("analytics_daily")
@@ -82,16 +86,22 @@ export async function buildReport(
       .order("event_type")
       .range(a, b),
   );
-  // A rolling window is never stored (the job stores calendar periods), so it is always counted live.
-  const rolling = isRollingKind(period.kind);
-  const stored = rolling
-    ? []
-    : await db
+  let stored = await db
     .from("analytics_period")
-    .select<{ measure: string; value: number; computed_at: string }>("measure, value, computed_at")
+    .select<{ measure: string; value: number; computed_at: string; period_start: string }>("measure, value, computed_at, period_start")
     .eq("period_kind", period.kind)
     .eq("period_start", period.start)
     .limit(500);
+  if (rolling && stored.length === 0) {
+    // The day has moved on since the job last ran: its latest window, until the next run.
+    const latest = await db
+      .from("analytics_period")
+      .select<{ measure: string; value: number; computed_at: string; period_start: string }>("measure, value, computed_at, period_start")
+      .eq("period_kind", period.kind)
+      .order("period_start", { ascending: false })
+      .limit(500);
+    stored = latest.filter((r) => r.period_start === latest[0]?.period_start);
+  }
   let counts = new Map(stored.map((r) => [r.measure, r.value]));
   let computedAt = stored.reduce<string | null>((a, r) => (a && a > r.computed_at ? a : r.computed_at), null);
 
@@ -102,7 +112,7 @@ export async function buildReport(
   const toDate = period.end >= today;
   const fresh = computedAt !== null && opts.now.getTime() - Date.parse(computedAt) < STALE_AFTER_MS;
   let live = false;
-  if (rolling || (toDate && !fresh)) {
+  if (!rolling && toDate && !fresh) {
     const tz = hubTimeZone();
     const prev = previousPeriod(period, launch);
     days = await host.eventLog().countByDay(tz, period.start, end);
@@ -170,7 +180,7 @@ export async function buildReport(
     };
   });
 
-  const prev = previousPeriod(period, launch);
+  const prev = rolling ? null : previousPeriod(period, launch);
   return {
     hub: hubDisplayNameSync(),
     period: { kind: period.kind, start: period.start, end, label: periodLabel(period), to_date: period.end >= today },

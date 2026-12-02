@@ -253,6 +253,20 @@ describe("the job", () => {
     expect(await snapshot()).toBe(before);
   });
 
+  it("stores the console's rolling windows: the current one of each kind, N days ending today", async () => {
+    const rows = (
+      await db.query<{ period_kind: string; start: string; end: string; active: number | null }>(
+        "select period_kind, period_start::text as start, period_end::text as end, max(value) filter (where measure = 'active') as active from analytics_period where hub_id = $1 and period_kind like 'past_%' group by 1, 2, 3 order by 1",
+        [SLUG],
+      )
+    ).rows;
+    const days = (r: { start: string; end: string }) => (Date.parse(r.end) - Date.parse(r.start)) / 86_400_000 + 1;
+    expect(rows.map((r) => [r.period_kind, days(r)])).toEqual([["past_month", 30], ["past_quarter", 90], ["past_week", 7], ["past_year", 365]]);
+    const active = Object.fromEntries(rows.map((r) => [r.period_kind, r.active ?? 0]));
+    expect(active.past_year).toBeGreaterThanOrEqual(active.past_month);
+    expect(active.past_month).toBeGreaterThanOrEqual(active.past_week);
+  });
+
   it("stores counts only: no account id in either rollup table", async () => {
     const rows = await db.query("select * from analytics_daily where hub_id = $1 union all select null, null, null, measure, value from analytics_period where hub_id = $1", [SLUG]);
     namesNoOne(rows.rows);

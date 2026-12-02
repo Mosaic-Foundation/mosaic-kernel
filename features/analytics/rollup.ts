@@ -7,6 +7,9 @@
 //      (every period since the first event on a first run): the counts of
 //      distinct residents from event_actor_counts, upserted into
 //      analytics_period; a measure the read no longer returns is deleted.
+//   3. The console's rolling windows (the last 7, 30, 90 and 365 days ending
+//      today): the current window of each, the same way, without "returning";
+//      a kind's older window is deleted once the new one is stored.
 //
 // Idempotent: a second run over the same log writes the same rows. Only
 // counts are stored: event_actor_counts builds its sets of accounts inside
@@ -14,7 +17,7 @@
 
 import { readAll, resolveTimeZone, getSettingSync, KEYS, type FeatureHost } from "../../src/sdk/index.js";
 import { buildPlan } from "./plan.js";
-import { PERIOD_KINDS, addDays, periodOf, periodsBetween, previousPeriod, todayIn, type Period } from "./periods.js";
+import { PERIOD_KINDS, ROLLING_KINDS, addDays, isRollingKind, periodOf, periodsBetween, previousPeriod, rollingWindow, todayIn, type Period } from "./periods.js";
 
 /** Before any hub's first event: a first run reads the whole log. */
 const BEGINNING = "2000-01-01";
@@ -74,7 +77,7 @@ async function rollDays(host: FeatureHost, tz: string, today: string, full: bool
 async function rollPeriod(host: FeatureHost, tz: string, p: Period, today: string, launch: string): Promise<void> {
   const db = host.db();
   const end = p.end < today ? p.end : today;
-  const prev = previousPeriod(p, launch);
+  const prev = isRollingKind(p.kind) ? null : previousPeriod(p, launch);
   const counts = await host.eventLog().countActors(
     tz,
     { from: p.start, to: end, prevFrom: prev?.start ?? null, prevTo: prev?.end ?? null },
@@ -122,6 +125,8 @@ export async function rollup(host: FeatureHost, now: Date, opts: { full?: boolea
   }
   // "all" moves its start when the first day changes; drop a stale one.
   await host.db().from("analytics_period").delete().eq("period_kind", "all").neq("period_start", launch);
-  for (const p of periods) await rollPeriod(host, tz, p, today, launch);
-  return { days, periods: periods.length, launch };
+  const windows = ROLLING_KINDS.map((kind) => rollingWindow(kind, today));
+  for (const p of [...periods, ...windows]) await rollPeriod(host, tz, p, today, launch);
+  for (const w of windows) await host.db().from("analytics_period").delete().eq("period_kind", w.kind).neq("period_start", w.start);
+  return { days, periods: periods.length + windows.length, launch };
 }

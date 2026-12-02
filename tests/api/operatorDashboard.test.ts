@@ -106,13 +106,13 @@ describe("the hub's sections", () => {
     expect(Object.keys(data.periods)).toEqual(["past_week", "past_month", "past_quarter", "past_year", "all"]);
     const floyd = data.periods.past_month.hubs.find((h) => h.id === "floyd");
     expect(floyd?.report?.by_type.length).toBeGreaterThan(0);
-    // A window is the last N days ending today, never stored, so always counted live.
+    // A window is the last N days ending today, read from what the hourly job stored, never counted live.
     const days = (r: NonNullable<HubRow["report"]>) => (Date.parse(r.period.end) - Date.parse(r.period.start)) / 86_400_000 + 1;
     for (const [kind, n] of [["past_week", 7], ["past_month", 30], ["past_quarter", 90], ["past_year", 365]] as const) {
       const r = data.periods[kind].hubs.find((h) => h.id === "floyd")?.report;
       expect(r?.period.kind).toBe(kind);
       expect(days(r!)).toBe(n);
-      expect(r?.live).toBe(true);
+      expect(r?.live).toBe(false);
       expect(r?.period.label).toMatch(new RegExp(`^Past ${n} days: `));
     }
     expect(data.periods.past_year.sum.participations).toBeGreaterThanOrEqual(data.periods.past_month.sum.participations);

@@ -34,7 +34,7 @@ export interface Report {
   generated_at: string;
   /** When the counts of residents were last computed (the job runs hourly); null before its first run. */
   computed_at: string | null;
-  /** Counted live for this read: a rolling window, or the hourly rollup had not counted the current period lately (D11). */
+  /** Counted live for this read, because the hourly rollup had not counted the current period lately (D11). Never for a rolling window. */
   live: boolean;
   totals: {
     new_residents: Count;
