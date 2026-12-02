@@ -97,16 +97,25 @@ describe("the hub's sections", () => {
     expect(Math.abs(Date.now() - Date.parse(res.body.gathered_at))).toBeLessThan(60_000);
   });
 
-  it("Activity (ADR-016): each live hub's report for every period, the sum, counts only", async () => {
+  it("Activity (ADR-016): each live hub's report for every rolling window and since launch, the sum, counts only", async () => {
     const res = await dashboard(true);
     const activity = section(res.body, "activity");
     expect(activity.status, activity.message).toBe("ok");
-    const data = activity.data as {
-      periods: Record<string, { hubs: Array<{ id: string; report: { totals: Record<string, number>; by_type: unknown[] } | null }>; sum: Record<string, number> }>;
-    };
-    expect(Object.keys(data.periods)).toEqual(["week", "month", "quarter", "all"]);
-    const floyd = data.periods.month.hubs.find((h) => h.id === "floyd");
+    type HubRow = { id: string; report: { period: { kind: string; start: string; end: string; label: string }; live: boolean; totals: Record<string, number>; by_type: unknown[] } | null };
+    const data = activity.data as { periods: Record<string, { hubs: HubRow[]; sum: Record<string, number> }> };
+    expect(Object.keys(data.periods)).toEqual(["past_week", "past_month", "past_quarter", "past_year", "all"]);
+    const floyd = data.periods.past_month.hubs.find((h) => h.id === "floyd");
     expect(floyd?.report?.by_type.length).toBeGreaterThan(0);
+    // A window is the last N days ending today, read from what the hourly job stored, never counted live.
+    const days = (r: NonNullable<HubRow["report"]>) => (Date.parse(r.period.end) - Date.parse(r.period.start)) / 86_400_000 + 1;
+    for (const [kind, n] of [["past_week", 7], ["past_month", 30], ["past_quarter", 90], ["past_year", 365]] as const) {
+      const r = data.periods[kind].hubs.find((h) => h.id === "floyd")?.report;
+      expect(r?.period.kind).toBe(kind);
+      expect(days(r!)).toBe(n);
+      expect(r?.live).toBe(false);
+      expect(r?.period.label).toMatch(new RegExp(`^Past ${n} days: `));
+    }
+    expect(data.periods.past_year.sum.participations).toBeGreaterThanOrEqual(data.periods.past_month.sum.participations);
     for (const kind of Object.keys(data.periods)) {
       const { hubs, sum } = data.periods[kind];
       expect(sum.active_residents).toBe(hubs.reduce((n, h) => n + (h.report?.totals.active_residents ?? 0), 0));

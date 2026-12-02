@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { addDays, periodOf, periodsBetween, previousPeriod, todayIn, periodLabel } from "../../features/analytics/periods.js";
+import { addDays, periodOf, periodsBetween, previousPeriod, rollingWindow, todayIn, periodLabel } from "../../features/analytics/periods.js";
 import { buildPlan, rolesOf } from "../../features/analytics/plan.js";
 import { suppress } from "../../features/analytics/report.js";
 import { reportCsv } from "../../features/analytics/csv.js";
@@ -43,6 +43,24 @@ describe("periods, in the hub's calendar", () => {
     expect(periodLabel(periodOf("quarter", "2026-10-27", "2026-01-01"))).toBe("Q4 2026");
     expect(periodLabel(periodOf("month", "2026-10-27", "2026-01-01"))).toBe("October 2026");
     expect(periodLabel(periodOf("week", "2026-10-27", "2026-01-01"))).toBe("Week of 26 October 2026");
+  });
+});
+
+describe("rolling windows, the console's", () => {
+  it("the last N days ending today, today included, across a month's turn", () => {
+    expect(rollingWindow("past_week", "2026-12-01")).toEqual({ kind: "past_week", start: "2026-11-25", end: "2026-12-01" });
+    expect(rollingWindow("past_month", "2026-12-01")).toEqual({ kind: "past_month", start: "2026-11-02", end: "2026-12-01" });
+    expect(rollingWindow("past_quarter", "2026-12-01").start).toBe("2026-09-03");
+    expect(rollingWindow("past_year", "2026-12-01").start).toBe("2025-12-02");
+  });
+
+  it("the window before is the same length, just before it", () => {
+    expect(previousPeriod(rollingWindow("past_month", "2026-12-01"), "2025-01-01")).toEqual({ kind: "past_month", start: "2026-10-03", end: "2026-11-01" });
+  });
+
+  it("labels name the days", () => {
+    expect(periodLabel(rollingWindow("past_month", "2026-12-01"))).toBe("Past 30 days: 2 November to 1 December 2026");
+    expect(periodLabel(rollingWindow("past_year", "2026-12-01"))).toBe("Past 365 days: 2 December 2025 to 1 December 2026");
   });
 });
 
