@@ -116,3 +116,12 @@
   font-size: var(--text-small-size);
   margin: 0 0 var(--space-4);
 }
+
+/* All content | Archived, at the top of both pages (components/ContentTabs.tsx). */
+.admin-content-tabs {
+  margin: 0 0 var(--space-4);
+}
+
+.admin-content-tabs a {
+  text-decoration: none;
+}

@@ -12,6 +12,7 @@ import { useApi } from "../hooks/useApi";
 import { useAuth } from "../context/authState";
 import { adminListArchived, adminRestoreProcess } from "../services/api";
 import type { ArchivedProcess } from "../services/api";
+import ContentTabs from "../components/ContentTabs";
 import "./AdminArchived.css";
 import { typeColorSlug, typeName } from "../processes/display";
 import { localTimestamp } from "../utils/dates";
@@ -71,6 +72,7 @@ export default function AdminArchived() {
   return (
     <div className="page admin-page">
       <h1 className="kit-page-title">Archived</h1>
+      <ContentTabs current="archived" />
       <p className="admin-page-description kit-page-lede">
         Items you've archived — meeting summaries, announcements, and other
         processes. Archived items are hidden from the public list, the feed,

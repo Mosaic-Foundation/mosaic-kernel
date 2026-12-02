@@ -49,9 +49,9 @@ describe("the admin rail (pilot readiness 3; folding groups, Nov 7)", () => {
       "Community",
       "Hub settings",
     ]);
-    expect(labels(screen.getByRole("list", { name: "Review" }))).toEqual(["Processes", "Briefs", "Meeting summaries", "Edits"]);
+    expect(labels(screen.getByRole("list", { name: "Review" }))).toEqual(["Processes", "Briefs", "Meeting summaries", "Edits", "All content", "Archived"]);
     expect(labels(screen.getByRole("list", { name: "Activity" }))).toEqual(["Activity"]);
-    expect(labels(screen.getByRole("list", { name: "More for admins" }))).toEqual(["All content", "Archived", "Setup guide", "Contact Civic.Social"]);
+    expect(labels(screen.getByRole("list", { name: "More for admins" }))).toEqual(["Setup guide", "Contact Civic.Social"]);
   });
 
   it("opens the group holding the page and starts the others closed", () => {
@@ -77,7 +77,7 @@ describe("the admin rail (pilot readiness 3; folding groups, Nov 7)", () => {
     fireEvent.click(toggle(/^Review/));
     expect(JSON.parse(window.localStorage.getItem(RAIL_GROUPS_KEY)!)).toMatchObject({ community: true, review: false });
     first.unmount();
-    rail("/admin/archived");
+    rail("/admin/contact-civic-social");
     expect(toggle(/^Community/).getAttribute("aria-expanded")).toBe("true");
     expect(toggle(/^Review/).getAttribute("aria-expanded")).toBe("false");
   });
