@@ -4,7 +4,7 @@
 //
 // Two settings hold them, joined by each feed's id:
 //
-//   plugin.news_sync.feeds         [{ id, connector, source_url }]   admin-only
+//   plugin.news_sync.feeds         [{ id, connector, source_url, feed_url? }]   admin-only
 //   plugin.news_sync.feed_labels   [{ id, from_label, pill_label }]  public
 //
 // The labels are public because every card prints them; where a feed is read
@@ -50,8 +50,14 @@ export interface NewsFeedSource {
   id: string;
   /** A connector id ("wix-cms"), or "" while not chosen. */
   connector: string;
-  /** The feed's address, or "" while not set. */
+  /** The address the admin gave: the feed, or any page on the site (./sync/discover.ts), or "" while not set. */
   source_url: string;
+  /**
+   * The feed found from it by the panel's test, or "" when not tested since
+   * the address changed. The job reads this first and finds the feed again
+   * from source_url when it is empty or stops working.
+   */
+  feed_url: string;
 }
 
 /** How one feed's posts read (plugin.news_sync.feed_labels). Empty means the default. */
@@ -84,7 +90,7 @@ export function parseFeedSources(raw: string | null | undefined): NewsFeedSource
   if (!list) return null;
   return list
     .filter((e) => typeof e.id === "string" && FEED_ID_SHAPE.test(e.id))
-    .map((e) => ({ id: e.id as string, connector: str(e.connector), source_url: str(e.source_url) }));
+    .map((e) => ({ id: e.id as string, connector: str(e.connector), source_url: str(e.source_url), feed_url: str(e.feed_url) }));
 }
 
 /** The feeds' labels as stored, or null when the list is not set (or unreadable). */
@@ -107,6 +113,7 @@ function legacyFeeds(read: Read): NewsFeed[] {
     id: LEGACY_FEED_ID,
     connector: str(read(LEGACY_KEYS.connector)),
     source_url: str(read(LEGACY_KEYS.source_url)),
+    feed_url: "",
     from_label: str(read(LEGACY_KEYS.from_label)),
     pill_label: str(read(LEGACY_KEYS.pill_label)),
   };
@@ -184,7 +191,14 @@ export function newFeedId(taken: readonly string[], random: () => number = Math.
 export function feedSettingValues(feeds: readonly NewsFeed[]): { sources: string; labels: string } {
   if (feeds.length === 0) return { sources: "", labels: "" };
   return {
-    sources: JSON.stringify(feeds.map((f) => ({ id: f.id, connector: f.connector.trim(), source_url: f.source_url.trim() }))),
+    sources: JSON.stringify(
+      feeds.map((f) => ({
+        id: f.id,
+        connector: f.connector.trim(),
+        source_url: f.source_url.trim(),
+        ...(f.feed_url.trim() ? { feed_url: f.feed_url.trim() } : {}),
+      })),
+    ),
     labels: JSON.stringify(feeds.map((f) => ({ id: f.id, from_label: f.from_label.trim(), pill_label: f.pill_label.trim() }))),
   };
 }
@@ -217,8 +231,9 @@ export function feedSettingProblem(key: string, value: string): string | null {
       if (connector && !(NEWS_CONNECTOR_OPTIONS as readonly string[]).includes(connector)) {
         return `${n}: the kind of feed must be one of: ${NEWS_CONNECTOR_OPTIONS.join(", ")}.`;
       }
-      const url = typeof e.source_url === "string" ? e.source_url.trim() : "";
-      if (url) {
+      for (const field of ["source_url", "feed_url"] as const) {
+        const url = typeof e[field] === "string" ? (e[field] as string).trim() : "";
+        if (!url) continue;
         let u: URL | null = null;
         try {
           u = new URL(url);

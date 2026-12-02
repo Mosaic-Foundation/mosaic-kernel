@@ -169,7 +169,7 @@ describe("several feeds (2026-12-01)", () => {
     const sch = await ids("group=feed-sch001");
     expect(sch).toContain(schools);
     expect(sch).not.toContain(fresh);
-    const first = await ids("group=feed-1");
+    const first = await ids("group=feed-1,-");
     expect(first).toContain(fresh);
     expect(first).toContain(relabelled);
     expect(first).not.toContain(schools);
@@ -207,5 +207,30 @@ describe("several feeds (2026-12-01)", () => {
     );
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body)).toMatch(/kind of feed/);
+  });
+});
+
+describe("Test feed (2026-12-01)", () => {
+  const test = (body: unknown, token?: string) => call("POST", "/admin/news-sync/test-feed", ATHENS, body, token);
+
+  it("is for admins only", async () => {
+    expect((await test({ connector: "wix-cms", address: "https://www.example.com/news" })).status).toBe(401);
+  });
+
+  it("asks for a kind of feed and an address", async () => {
+    expect((await test({ connector: "", address: "https://www.example.com/news" }, admin)).status).toBe(400);
+    expect((await test({ connector: "granicus", address: "https://www.example.com/news" }, admin)).status).toBe(400);
+    expect((await test({ connector: "wix-cms", address: "" }, admin)).status).toBe(400);
+  });
+
+  it("refuses an address that is not http(s), and one on an internal network, without reaching it", async () => {
+    const file = await test({ connector: "wix-cms", address: "file:///etc/passwd" }, admin);
+    expect(file.status).toBe(400);
+    expect(file.body.error).toMatch(/https:\/\//);
+    for (const address of ["http://127.0.0.1:3000/news", "http://169.254.169.254/latest/meta-data/", "http://localhost/news"]) {
+      const res = await test({ connector: "wix-cms", address }, admin);
+      expect(res.status, address).toBe(400);
+      expect(res.body.code, address).toBe("not_a_feed");
+    }
   });
 });

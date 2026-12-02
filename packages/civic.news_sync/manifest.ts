@@ -88,7 +88,7 @@ export const NEWS_MANIFEST = defineManifest({
       },
       {
         key: "plugin.news_sync.source_url", kind: "url",
-        help: { text: "The address of the news feed to copy from. Left empty, this feed does nothing.", page: "/reference/plugins", anchor: "plugin-news-sync-source-url" },
+        help: { text: "Your site's news or blog page, or its feed. News sync finds the feed from the page and shows the address it uses. Left empty, this feed does nothing.", page: "/reference/plugins", anchor: "plugin-news-sync-source-url" },
       },
       {
         key: "plugin.news_sync.from_label", kind: "text", maxLength: 80,

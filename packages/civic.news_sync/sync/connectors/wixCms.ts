@@ -189,6 +189,10 @@ export const wixCmsNewsConnector: NewsConnector = {
     "The blog RSS feed of a Wix-hosted site (…/blog-feed.xml). Structured " +
     "XML, no model call; accepts only /post/ permalinks on the feed's own origin.",
 
+  // Every Wix blog's feed is at the same place on its site (2026-12-01): an
+  // admin who pastes https://www.floydcova.gov/news gets …/blog-feed.xml.
+  feedFor: (page) => `${page.origin}/blog-feed.xml`,
+
   async discover(cfg, deps) {
     let siteOrigin: string;
     try {

@@ -9,3 +9,20 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.news-sync-feed-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.news-sync-feed-url,
+.news-sync-feed-test .form-hint {
+  overflow-wrap: anywhere;
+}
+
+.news-sync-feed-using,
+.news-sync-feed-test .form-hint {
+  margin: 0;
+}

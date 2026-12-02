@@ -107,4 +107,9 @@ export interface NewsConnector {
    * be read at all — an unreadable feed is a failure, not an empty one.
    */
   discover(cfg: NewsSyncConfig, deps: DiscoverDeps): Promise<NewsEntry[]>;
+  /**
+   * Where this kind of site keeps its feed, from any page on it, when the
+   * page names none (./discover.ts, step 3). Absent: no guess.
+   */
+  feedFor?(page: URL): string | null;
 }

@@ -32,9 +32,12 @@
 
 import { hubContext, processesOf, settingsOf, type AiSingleTurnInput, type JobOutcome, type JobRunner } from "@civic-social/plugin-sdk";
 import {
-  discoverNewsEntries,
+  findFeed,
+  isFutureOrUndated,
+  newsConnectorFor,
   paraphraseTitle,
   resolveNewsSyncConfig,
+  type FoundFeed,
   type NewsEntry,
   type NewsFeedResolution,
 } from "./sync/index.js";
@@ -47,8 +50,29 @@ import type { ParaphrasePlace } from "./sync/paraphrase.js";
 const ai = () => newsSyncHost.get().adapter("ai");
 /** The news sync's model calls, through the ai adapter's gate, as a job. */
 const callClaude = (input: AiSingleTurnInput) => ai().complete("job.news_sync", input);
-/** The feed, through the hub's fetchers (the grant's `web`). */
-const fetchXml = (url: string) => newsSyncHost.get().adapter("web").fetchXml(url);
+/** The feed and the page it is found from, through the hub's guarded fetchers (the grant's `web`). */
+const web = () => newsSyncHost.get().adapter("web");
+export const feedFetchers = {
+  fetchFeed: (url: string) => web().fetchXml(url),
+  fetchPage: (url: string) => web().fetchHtml(url),
+};
+
+/**
+ * A feed's posts: from the feed its test found, else (never tested, or that
+ * address stopped working) found again from the address the admin gave
+ * (./sync/discover.ts). Reads only. Shared with the panel's Test feed
+ * (./testFeed.ts).
+ */
+export async function readFeed(feed: { connector: string; source_url: string; feed_url?: string }): Promise<FoundFeed> {
+  const connector = newsConnectorFor(feed.connector);
+  if (!connector) return { ok: false, error: `Unknown kind of feed "${feed.connector}".` };
+  const saved = feed.feed_url?.trim();
+  if (saved && saved !== feed.source_url) {
+    const found = await findFeed(saved, connector, feedFetchers);
+    if (found.ok) return found;
+  }
+  return findFeed(feed.source_url, connector, feedFetchers);
+}
 const ownProcesses = () => processesOf("civic.news");
 
 /**
@@ -88,6 +112,8 @@ export interface NewsFeedReport {
   number: number;
   /** The "From" label its posts were copied in with. */
   from: string;
+  /** The feed it read (found from the address the admin gave). */
+  feed_url?: string;
   discovered: number;
   created: number;
   skipped_existing: number;
@@ -114,7 +140,11 @@ async function runFeed(
     `[news-sync] feed ${r.number} (${feed.id}) started connector=${cfg.connector} source=${cfg.source_url} today=${ctx.today}`,
   );
 
-  const entries: NewsEntry[] = await discoverNewsEntries(cfg, { fetchText: fetchXml }, ctx.today);
+  const found = await readFeed(feed);
+  if (!found.ok) throw new Error(found.error);
+  report.feed_url = found.feedUrl;
+  // Past-dated events are left out; the connector does not decide that.
+  const entries: NewsEntry[] = found.entries.filter((e) => isFutureOrUndated(e, ctx.today));
   report.discovered = entries.length;
   console.log(
     `[news-sync] feed ${r.number} processing — discovered=${entries.length} existing=${ctx.existing.size} per_run_cap=${ctx.cap}`,

@@ -8,7 +8,7 @@
 // feed's labels as they are now, the feed has one filter pill per distinct
 // pill label, and the panel lists the feeds as Feed 1, Feed 2, ...
 
-import { lazy } from "react";
+import { lazy, useRef, useState } from "react";
 import {
   Button,
   ChoiceField,
@@ -22,7 +22,7 @@ import {
   type FormApi,
   type ProcessUi,
 } from "@civic-social/plugin-sdk/ui";
-import { getNewsItem } from "./ui/api";
+import { getNewsItem, testNewsFeed } from "./ui/api";
 import { DEFAULT_NEWS_PILL, newsFromLabel, newsFromNow, newsPillNow } from "./models";
 import {
   LEGACY_FEED_ID,
@@ -64,7 +64,7 @@ const NEWS_CONNECTOR_LABELS: Record<string, string> = {
 };
 
 /** Which of a feed's fields each single setting's field stands for in its box. */
-const FEED_FIELD: Readonly<Record<string, keyof Omit<NewsFeed, "id">>> = {
+const FEED_FIELD: Readonly<Record<string, keyof Omit<NewsFeed, "id" | "feed_url">>> = {
   [LEGACY_KEYS.connector]: "connector",
   [LEGACY_KEYS.source_url]: "source_url",
   [LEGACY_KEYS.from_label]: "from_label",
@@ -85,7 +85,7 @@ function feedForm(f: FormApi, feed: NewsFeed, change: (patch: Partial<NewsFeed>)
   };
 }
 
-const blankFeed = (id: string): NewsFeed => ({ id, connector: "", source_url: "", from_label: "", pill_label: "" });
+const blankFeed = (id: string): NewsFeed => ({ id, connector: "", source_url: "", feed_url: "", from_label: "", pill_label: "" });
 
 /**
  * News Sync's panel: where the posts come from, and how they read on the feed,
@@ -98,9 +98,11 @@ const blankFeed = (id: string): NewsFeed => ({ id, connector: "", source_url: ""
  * showed its fields.
  */
 function NewsSyncPanel({ f }: { f: FormApi }) {
-  const space = useSpace();
   const stored = newsFeeds((k) => f.value(k));
   const feeds = stored.length > 0 ? stored : [blankFeed(LEGACY_FEED_ID)];
+  // The feeds as of the latest render: a test that answers later changes those, not the ones it started from.
+  const latest = useRef(feeds);
+  latest.current = feeds;
 
   const save = (next: NewsFeed[]) => {
     const { sources, labels } = feedSettingValues(next);
@@ -108,9 +110,15 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
     f.set(NEWS_FEED_LABELS_KEY, labels);
     for (const k of Object.values(LEGACY_KEYS)) if (f.value(k) !== "") f.set(k, "");
   };
-  const change = (id: string, patch: Partial<NewsFeed>) => save(feeds.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-  const remove = (id: string) => save(feeds.filter((x) => x.id !== id));
-  const add = () => save([...feeds, blankFeed(newFeedId(feeds.map((x) => x.id)))]);
+  const change = (id: string, patch: Partial<NewsFeed>) =>
+    save(latest.current.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const remove = (id: string) => save(latest.current.filter((x) => x.id !== id));
+  const add = () => save([...latest.current, blankFeed(newFeedId(latest.current.map((x) => x.id)))]);
+  // The feed a test found, kept only while the address is still the one tested.
+  const found = (id: string, address: string, feedUrl: string) => {
+    const now = latest.current.find((x) => x.id === id);
+    if (now && now.source_url.trim() === address && now.feed_url !== feedUrl) change(id, { feed_url: feedUrl });
+  };
 
   return (
     <div className="news-sync-feeds">
@@ -124,42 +132,18 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
           and Pill labels of the feed it came from. <HelpButton k={NEWS_FEED_LABELS_KEY} label="Feed labels" />
         </p>
       </div>
-      {feeds.map((feed, i) => {
-        const ff = feedForm(f, feed, (patch) => change(feed.id, patch));
-        return (
-          <Fieldset key={feed.id} legend={`Feed ${i + 1}`} className="news-sync-feed">
-            <ChoiceField
-              f={ff}
-              k={LEGACY_KEYS.connector}
-              label="Kind of feed"
-              labels={NEWS_CONNECTOR_LABELS}
-              emptyLabel="Not set up"
-            />
-            <UrlField f={ff} k={LEGACY_KEYS.source_url} label="Feed address" hint="Both must be set for this feed to run." />
-            <TextField
-              f={ff}
-              k={LEGACY_KEYS.from_label}
-              label="From label"
-              placeholder={newsFromLabel(null, space.placeName)}
-              hint={'Shown on each post from this feed as "From …", so residents know where it came from. Applies to every post from this feed, including ones copied in earlier. Left empty, it reads as shown here.'}
-            />
-            <TextField
-              f={ff}
-              k={LEGACY_KEYS.pill_label}
-              label="Pill label"
-              placeholder={DEFAULT_NEWS_PILL}
-              hint={'The tag on each post from this feed, and the name of its filter: "County news", "Government announcement". Applies to every post from this feed, including ones copied in earlier. Feeds with the same pill share one filter. Left empty, it reads "News". An admin can pin any post from its page.'}
-            />
-            {(feeds.length > 1 || stored.length > 0) && (
-              <div className="news-sync-feed-actions">
-                <Button variant="ghost" size="sm" disabled={f.disabled} onClick={() => remove(feed.id)}>
-                  Remove Feed {i + 1}
-                </Button>
-              </div>
-            )}
-          </Fieldset>
-        );
-      })}
+      {feeds.map((feed, i) => (
+        <FeedBox
+          key={feed.id}
+          f={f}
+          feed={feed}
+          number={i + 1}
+          removable={feeds.length > 1 || stored.length > 0}
+          onChange={(patch) => change(feed.id, patch)}
+          onRemove={() => remove(feed.id)}
+          onFound={(address, feedUrl) => found(feed.id, address, feedUrl)}
+        />
+      ))}
       <div>
         <Button size="sm" disabled={f.disabled || feeds.length >= NEWS_FEEDS_MAX} onClick={add}>
           Add feed
@@ -167,6 +151,116 @@ function NewsSyncPanel({ f }: { f: FormApi }) {
         {feeds.length >= NEWS_FEEDS_MAX && <p className="form-hint">A hub can have up to {NEWS_FEEDS_MAX} feeds.</p>}
       </div>
     </div>
+  );
+}
+
+type TestState =
+  | { kind: "idle" }
+  | { kind: "testing"; address: string }
+  | { kind: "found"; address: string; text: string }
+  | { kind: "error"; address: string; text: string };
+
+/**
+ * One feed's box: its four fields, the feed found from its address ("Using
+ * …"), Test feed, and Remove. The same test runs when the address field is
+ * left with a new address, so the feed is found before Save (2026-12-01).
+ */
+function FeedBox({
+  f,
+  feed,
+  number,
+  removable,
+  onChange,
+  onRemove,
+  onFound,
+}: {
+  f: FormApi;
+  feed: NewsFeed;
+  number: number;
+  removable: boolean;
+  onChange: (patch: Partial<NewsFeed>) => void;
+  onRemove: () => void;
+  onFound: (address: string, feedUrl: string) => void;
+}) {
+  const space = useSpace();
+  const [test, setTest] = useState<TestState>({ kind: "idle" });
+  // A new address forgets the feed found from the old one.
+  const ff = feedForm(f, feed, (patch) => onChange("source_url" in patch ? { ...patch, feed_url: "" } : patch));
+  const address = feed.source_url.trim();
+  const canTest = !!feed.connector && !!address && !f.disabled;
+
+  const run = async () => {
+    if (!canTest) return;
+    setTest({ kind: "testing", address });
+    try {
+      const r = await testNewsFeed(feed.connector, address);
+      onFound(address, r.feed_url);
+      const posts = `${r.count} post${r.count === 1 ? "" : "s"}`;
+      setTest({ kind: "found", address, text: r.newest ? `Found ${posts}, newest: ${r.newest.title}` : `Found ${posts}.` });
+    } catch (err) {
+      setTest({ kind: "error", address, text: err instanceof Error ? err.message : "Could not test the feed." });
+    }
+  };
+  // Left with an address not tested yet: test it.
+  const onLeave = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    if (canTest && !feed.feed_url && !(test.kind !== "idle" && test.address === address)) void run();
+  };
+  const shown = test.kind !== "idle" && test.address === address ? test : null;
+
+  return (
+    <Fieldset legend={`Feed ${number}`} className="news-sync-feed">
+      <ChoiceField f={ff} k={LEGACY_KEYS.connector} label="Kind of feed" labels={NEWS_CONNECTOR_LABELS} emptyLabel="Not set up" />
+      <div className="news-sync-feed-address" onBlur={onLeave}>
+        <UrlField
+          f={ff}
+          k={LEGACY_KEYS.source_url}
+          label="Feed address"
+          hint="Paste your site's news or blog page. We'll find its feed. The kind of feed and this must both be set for it to run."
+        />
+        {feed.feed_url && feed.feed_url !== address && (
+          <p className="form-hint news-sync-feed-using">
+            Using <span className="news-sync-feed-url">{feed.feed_url}</span>
+          </p>
+        )}
+        <div className="news-sync-feed-test">
+          <Button size="sm" disabled={!canTest || shown?.kind === "testing"} onClick={() => void run()}>
+            {shown?.kind === "testing" ? "Testing…" : "Test feed"}
+          </Button>
+          {shown?.kind === "found" && (
+            <span className="form-hint" role="status">
+              {shown.text}
+            </span>
+          )}
+          {shown?.kind === "error" && (
+            <span className="form-hint news-sync-feed-error" role="alert">
+              {shown.text}
+            </span>
+          )}
+        </div>
+      </div>
+      <TextField
+        f={ff}
+        k={LEGACY_KEYS.from_label}
+        label="From label"
+        placeholder={newsFromLabel(null, space.placeName)}
+        hint={'Shown on each post from this feed as "From …", so residents know where it came from. Applies to every post from this feed, including ones copied in earlier. Left empty, it reads as shown here.'}
+      />
+      <TextField
+        f={ff}
+        k={LEGACY_KEYS.pill_label}
+        label="Pill label"
+        placeholder={DEFAULT_NEWS_PILL}
+        hint={'The tag on each post from this feed, and the name of its filter: "County news", "Government announcement". Applies to every post from this feed, including ones copied in earlier. Feeds with the same pill share one filter. Left empty, it reads "News". An admin can pin any post from its page.'}
+      />
+      {removable && (
+        <div className="news-sync-feed-actions">
+          <Button variant="ghost" size="sm" disabled={f.disabled} onClick={onRemove}>
+            Remove Feed {number}
+          </Button>
+        </div>
+      )}
+    </Fieldset>
   );
 }
 
@@ -181,7 +275,13 @@ const newsUi: ProcessUi = {
     surface: "news",
     label: (space) => pillGroups(newsFeedLabels(space.setting))[0]!.label,
     pillClass: "news",
-    groups: (space) => pillGroups(newsFeedLabels(space.setting)).map((g) => ({ label: g.label, groups: g.feeds })),
+    // Feed 1's pill also shows the posts copied in before feeds had ids whose
+    // cards Announcements builds (they carry no group: "-", NO_GROUP).
+    groups: (space) =>
+      pillGroups(newsFeedLabels(space.setting)).map((g) => ({
+        label: g.label,
+        groups: g.feeds.includes(LEGACY_FEED_ID) ? [...g.feeds, "-"] : g.feeds,
+      })),
   },
   settingsPanel: (f) => <NewsSyncPanel f={f} />,
 };

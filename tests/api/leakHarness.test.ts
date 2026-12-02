@@ -705,6 +705,8 @@ const WRITE_PLAN: Record<string, WritePlan> = {
   "POST /admin/hub/plugins/:plugin/remove": { skip: "the parameter names a plugin, not a row; acts on the caller's hub only (pluginPackages)" },
   "POST /admin/hub/plugins/:plugin/update": { skip: "the parameter names a plugin, not a row; acts on the caller's hub only (pluginPackages, ADR-015)" },
   // A job's "Run now" (2026-12-01): the parameter names a job, not a row; it runs for the caller's hub only (jobRunNow).
+  // News Sync's Test feed (2026-12-01): reads an outside address, touches no row.
+  "POST /admin/news-sync/test-feed": { skip: "reads an address the admin gives, touches no row (newsItems)" },
   "POST /admin/hub/jobs/:id/run": { skip: "the parameter names a job, not a row; runs for the caller's hub only (jobRunNow)" },
   // A type's own image (Events 2, E1): the parameter names a process type, and
   // the image lands under the caller's hub's own prefix (conformance step 18).

@@ -252,7 +252,8 @@ describe("news sync — several feeds on one hub (2026-12-01)", () => {
   it("reads every feed in turn; one that cannot be read does not stop the others", async () => {
     const out = await runAthens(feeds());
     expect(out.status).toBe(200);
-    expect(fetched).toEqual([ATHENS_NEWS_FEED_URL, BROKEN_FEED, SCHOOLS_FEED]);
+    // The broken feed is tried as a feed, then as a page (./sync/discover.ts); nothing else is fetched for it.
+    expect(fetched).toEqual([ATHENS_NEWS_FEED_URL, BROKEN_FEED, BROKEN_FEED, SCHOOLS_FEED]);
     expect(created).toHaveLength(4);
 
     const sources = created.map((c) => (c.state as { source: { feed?: string; label?: string; pill?: string; share_url: string } }).source);
@@ -266,11 +267,12 @@ describe("news sync — several feeds on one hub (2026-12-01)", () => {
 
     const body = (out.body as { hubs: Record<string, { created: number; feeds: Array<Record<string, unknown>> }> }).hubs.athens!;
     expect(body.created).toBe(4);
-    expect(body.feeds.map((f) => [f.number, f.created, f.error ?? null])).toEqual([
-      [1, 2, null],
-      [2, 0, "stubbed: feed unreachable"],
-      [3, 2, null],
+    expect(body.feeds.map((f) => [f.number, f.created, f.feed_url ?? null])).toEqual([
+      [1, 2, ATHENS_NEWS_FEED_URL],
+      [2, 0, null],
+      [3, 2, SCHOOLS_FEED],
     ]);
+    expect(body.feeds[1]!.error).toMatch(/^Could not open that address/);
   });
 
   it("applies the per-run cap to each feed on its own", async () => {

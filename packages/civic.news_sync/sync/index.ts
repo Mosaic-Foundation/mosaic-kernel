@@ -21,6 +21,8 @@ export { NEWS_CONNECTORS, newsConnectorFor } from "./connectors/index.js";
 
 export { discoverNewsEntries } from "./pipeline.js";
 
+export { NOT_A_FEED, feedLinksIn, findFeed, looksLikeFeed, webAddress, type FindFeedDeps, type FoundFeed } from "./discover.js";
+
 export { resolveNewsFeed, resolveNewsSyncConfig, type NewsFeedResolution, type NewsSyncResolution } from "./config.js";
 
 export {
