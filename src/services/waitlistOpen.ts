@@ -18,6 +18,7 @@ import { readAll } from "../db/readAll.js";
 import { sendEmail } from "../utils/email.js";
 import { uiBaseUrl } from "../utils/baseUrl.js";
 import { hubDisplayNameSync } from "./hubSettings.js";
+import { currentSender } from "./emailSender.js";
 
 function escapeHtml(s: string): string {
   return s
@@ -45,6 +46,34 @@ export function renderHubOpenEmail(hubName: string, url: string): { subject: str
   return { subject, html, text };
 }
 
+/** The email as the waitlist would get it now: this hub's name and address. */
+function currentHubOpenEmail(): { subject: string; html: string; text: string } {
+  return renderHubOpenEmail(hubDisplayNameSync(), uiBaseUrl());
+}
+
+/**
+ * What the go-live warning shows before the switch (Adam, 2026-12-02: warn the
+ * admin about everything going live does, the waitlist email included, and show
+ * its words). The From line is the sender the email goes out as; null when the
+ * deployment has no sender to name.
+ */
+export interface HubOpenEmailPreview {
+  from: string | null;
+  subject: string;
+  text: string;
+}
+
+export function hubOpenEmailPreview(): HubOpenEmailPreview {
+  const { subject, text } = currentHubOpenEmail();
+  let from: string | null = null;
+  try {
+    from = currentSender().from || null;
+  } catch {
+    from = null;
+  }
+  return { from, subject, text };
+}
+
 export interface WaitlistToldResult {
   told: number;
   failed: number;
@@ -61,7 +90,7 @@ export async function tellWaitlistHubIsOpen(): Promise<WaitlistToldResult> {
       .order("email", { ascending: true })
       .range(from, to),
   );
-  const message = renderHubOpenEmail(hubDisplayNameSync(), uiBaseUrl());
+  const message = currentHubOpenEmail();
   let told = 0;
   let failed = 0;
   for (const { email } of rows) {

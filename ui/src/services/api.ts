@@ -966,7 +966,12 @@ export interface ModeReadiness {
   from: string;
   to: string;
   items: ModeReadinessItem[];
-  consequences: { lines: string[]; waitlist_to_tell: number };
+  consequences: {
+    lines: string[];
+    waitlist_to_tell: number;
+    /** The email the waitlist gets on the switch to live, if its box stays ticked. */
+    waitlist_email: { from: string | null; subject: string; text: string } | null;
+  };
 }
 
 /** What must be in place before switching to `to`, and what the switch will do. Never cached. */

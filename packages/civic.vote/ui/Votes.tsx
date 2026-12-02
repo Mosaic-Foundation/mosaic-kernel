@@ -57,9 +57,12 @@ export default function Votes() {
   // keep the softer buffer-then-gate flow for shared links.
   const { requireAuth, showAuthModal, closeAuthModal, handleAuthComplete } =
     useRequireAuth();
+  // Votes and their briefs in one read: a completed vote's results are its
+  // published civic.brief (civic.vote_results became civic.brief in the
+  // 2026-10-28 migration). The list answers published briefs only.
   const { data, loading, error } = useApi<ProcessSummary[]>(
-    "/process?type=civic.vote",
-    () => listProcesses(["civic.vote"]),
+    "/process?type=civic.vote&type=civic.brief",
+    () => listProcesses(["civic.vote", "civic.brief"]),
     { cache: true },
   );
   const processes = data ?? NO_PROCESSES;
@@ -89,14 +92,16 @@ export default function Votes() {
     )
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-  // Index published vote-results by source vote id so completed-vote
-  // cards can link to their results page in one lookup. Accepts the
-  // legacy "civic.brief" type literal for unmigrated rows.
+  // Index published briefs by source vote id so completed-vote cards can
+  // link to their results in one lookup. "civic.vote_results" is the
+  // retired type, kept in case an unmigrated row still answers as one.
   const voteResultsByVote = useMemo(() => {
     const map = new Map<string, PublishedVoteResultsSummary>();
     for (const p of processes) {
       const t = (p as { type?: string }).type;
-      if (t === "civic.vote_results" || t === "civic.brief") {
+      if (t === "civic.brief" || t === "civic.vote_results") {
+        const r = p as PublishedVoteResultsSummary;
+        if (r.publication_status !== "published" || !r.source_process_id) continue;
         map.set(
           (p as PublishedVoteResultsSummary).source_process_id,
           p as PublishedVoteResultsSummary,
@@ -205,7 +210,7 @@ export default function Votes() {
                           </Link>
                           <div className="completed-vote-brief-row">
                             {results ? (
-                              <Link to={`/vote-results/${results.id}`} className="brief-link">
+                              <Link to={`/brief/${results.id}`} className="brief-link">
                                 View vote results &rarr;
                               </Link>
                             ) : (
