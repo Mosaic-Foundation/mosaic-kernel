@@ -29,19 +29,27 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** The email. Pure; tested directly. */
+/**
+ * The email. Pure; tested directly. Warm, not a notice (Adam, 2026-12-02): it
+ * says the hub is open, hopes it is of value, and asks for ideas and bugs
+ * through the Feedback button in the hub's header.
+ */
 export function renderHubOpenEmail(hubName: string, url: string): { subject: string; html: string; text: string } {
   const subject = `${hubName} is open`;
-  const text =
-    `You asked to be told when ${hubName} opened. It's open now: anyone can sign in with their email address.\n\n` +
-    `${url}\n\n` +
-    "You're receiving this one email because you joined the hub's waitlist. You won't get another unless you sign in.";
+  const opening = `Good news: ${hubName} is open, and you can sign in now with your email address.`;
+  const hope = `We hope ${hubName} is of value to you and to the community.`;
+  const ask =
+    "If there's a topic or feature you'd like to see added, or a bug that needs fixing, please let us know with the Feedback button at the top of any page.";
+  const why = "You're receiving this email because you joined the hub's waitlist.";
+  const text = `${opening}\n\n${url}\n\n${hope}\n\n${ask}\n\n${why}`;
   const html = `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937;">
       <h1 style="font-size:18px;font-weight:600;margin:0 0 12px;color:#1e3a5f;">${escapeHtml(hubName)} is open</h1>
-      <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">You asked to be told when ${escapeHtml(hubName)} opened. It's open now: anyone can sign in with their email address.</p>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">${escapeHtml(opening)}</p>
       <p style="margin:0 0 24px;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;">Go to ${escapeHtml(hubName)}</a></p>
-      <p style="margin:0;color:#9ca3af;font-size:12px;">You're receiving this one email because you joined the hub's waitlist. You won't get another unless you sign in.</p>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">${escapeHtml(hope)}</p>
+      <p style="margin:0 0 24px;font-size:15px;line-height:1.5;">${escapeHtml(ask)}</p>
+      <p style="margin:0;color:#9ca3af;font-size:12px;">${escapeHtml(why)}</p>
     </div>`;
   return { subject, html, text };
 }

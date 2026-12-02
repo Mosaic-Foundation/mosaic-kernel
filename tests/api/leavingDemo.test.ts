@@ -254,7 +254,7 @@ describe("beta → live, and back", () => {
     // The warning shows the email word for word (2026-12-02).
     const preview = ready.body.consequences.waitlist_email;
     expect(preview.subject).toMatch(/ is open$/);
-    expect(preview.text).toContain("You asked to be told when");
+    expect(preview.text).toContain("you can sign in now with your email address");
     expect(preview.text).toContain("you joined the hub's waitlist");
     expect((ready.body.consequences.lines as string[]).join("\n")).toMatch(/Anyone can sign in.*The allowlist no longer matters/);
     const accepted = ALL_ACCEPTABLE.filter((a) => a !== "samples");
