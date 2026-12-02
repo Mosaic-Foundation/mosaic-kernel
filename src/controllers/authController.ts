@@ -31,6 +31,7 @@ import { actorFor, SIGNED_OUT } from "../authz/actor.js";
 import { authorshipOf, postingRole } from "../authz/canActor.js";
 import { clientIp } from "../utils/clientIp.js";
 import { setHiddenFromMembers } from "../services/members.js";
+import { requireHumanCheck } from "../services/botDefense.js";
 
 /**
  * POST /auth/request-code
@@ -41,6 +42,10 @@ export const handleRequestCode = route(async (req, res) => {
 
   if (!email) throw new ValidationError("Missing required field: email");
 
+  // Turnstile's check (src/services/botDefense.ts), before anything is
+  // counted or sent. Only here, on the public form: an admin's step-up code
+  // is asked for while signed in, and does not come this way.
+  await requireHumanCheck((req.body ?? {}).turnstile_token, clientIp(req));
   const result = await requestVerification(String(email), clientIp(req));
   res.json(result);
 });

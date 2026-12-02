@@ -181,8 +181,25 @@ Production → ⋯ → Redeploy), because a variable reaches only new deployment
 | Sentry DSN | Vercel civic-hub (Production) and civic-hub-dev: `CIVIC_ERROR_DSN` | Sentry → Project Settings → Client Keys → **Generate New Key**. Put it in both projects, redeploy both, then **Disable** the old key |
 | Healthchecks.io ping key | Vercel civic-hub (Production): `CIVIC_HEARTBEAT_PING_KEY`; GitHub civic-hub-backups secret `HEALTHCHECKS_PING_KEY` | Healthchecks.io → Settings → Ping key → **Revoke**, then **Create**. Update both places straight away and redeploy civic-hub, because every check goes late until they match |
 | Healthchecks.io API key | `~/civic-keys/healthchecks.env` (`HEALTHCHECKS_API_KEY`), used only by `npm run heartbeats:sync` | Settings → API Access → **Revoke**, create a new one, and replace the line in the file |
+| Operator token | Vercel: the hub project and the console project of the same environment (`CIVIC_OPERATOR_TOKEN`, the same value in both) | Make a new one: `node -e 'console.log(require("crypto").randomBytes(32).toString("base64url"))'` (43 characters; production refuses one under 32). Set it in the console project and the hub project, then redeploy both. Until both have it, the console's calls answer 401 |
 
 Better Stack holds no key of ours: it only fetches public URLs.
+
+### Who used the operator token
+
+The hub records every call that presented `CIVIC_OPERATOR_TOKEN` in `operator_calls` (security audit 2026-11-14, H1):
+the method, the hub it named, the actor the caller claimed, the caller's address and the outcome. The console's
+own audit log is the caller's word; this one is the hub's. Read-only query, in the Supabase SQL editor:
+
+```sql
+-- Read-only. The last day's operator calls, newest first.
+SELECT at, method, target_hub, actor, outcome, status, ip, detail
+FROM operator_calls WHERE at > now() - interval '1 day' ORDER BY at DESC LIMIT 200;
+```
+
+Calls from an address that is not Vercel's, or a `handoffUrl` (a signed-in link) nobody made a hub for, mean the
+token has leaked: rotate it (above). The hub makes a signed-in link only for an address on the new hub's admin list,
+in its first 15 minutes; anything else is refused and recorded.
 
 ## Setup (done 2026-10-16, as adam@mosaic.social)
 
@@ -264,7 +281,7 @@ refused in production (`src/config/devFlags.ts`).
 | `CIVIC_UI_BASE_URL` | engine | url | no | `BASE_URL` | The UI's origin when it differs from the API's (local preview, the start page's handoff). |
 | `CIVIC_ALLOWED_ORIGINS` | engine | urls | **in production** |  | Extra CORS origins, comma-separated. Unset outside production allows any origin. |
 | `CIVIC_PLATFORM_DOMAIN` | engine | string | no |  | The domain hubs live under (civic.social), whose reserved names no hub may take. Unset: none are reserved (local development). |
-| `CIVIC_OPERATOR_TOKEN` | engine | secret | no |  | Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*). Unset: the operator API answers 404. |
+| `CIVIC_OPERATOR_TOKEN` | engine | secret | no |  | Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*), 32 characters or more in production (a shorter one turns the API off with 503). Every call is recorded in operator_calls. Unset: the operator API answers 404. |
 | `CIVIC_DEV_HUB` | dev | string | no | `athens` | Local development: the hub a bare localhost resolves to. |
 | `CIVIC_HUB_ID` | engine | string | no |  | Fallback hub id for code with no hub in scope. |
 | `HUB_NAME` | engine | string | no |  | Fallback hub name (also a hub-setting fallback). |
@@ -290,6 +307,8 @@ refused in production (`src/config/devFlags.ts`).
 | `SUPABASE_STORAGE_BUCKET` | engine | string | no | `post-images` | The object store's public bucket for post images (the name predates the adapter; any store uses it). |
 | `CIVIC_OBJECT_STORE` | hosting | string | no | `supabase` | Which object store: "supabase" (Supabase Storage on the database's project) or "memory" (nothing kept across restarts; the run-anywhere CI job). |
 | `LINK_PREVIEW_USER_AGENT` | engine | string | no |  | User-Agent sent when fetching link previews. |
+| `TURNSTILE_SITE_KEY` | engine | string | no |  | Cloudflare Turnstile's site key (public; sent to the browser in /hub-config). Set with TURNSTILE_SECRET_KEY: the sign-in, waitlist and feedback forms then ask for Turnstile's check. Either unset: no check. |
+| `TURNSTILE_SECRET_KEY` | engine | secret | no |  | Cloudflare Turnstile's secret key, which the server checks each form's token with. Server only. Set with TURNSTILE_SITE_KEY. |
 | `IMAGE_UPLOAD_MAX_MB` | engine | number | no |  | Upload size limit in MB, capped by the code's ceiling. |
 | `HUB_CRON_ENABLED` | engine | boolean | no | `true` | "false" stops every scheduled job on this deployment. |
 | `CIVIC_SEED_FIXTURE` | dev | string | no |  | Local seeding: which fixture auto-seed loads. |

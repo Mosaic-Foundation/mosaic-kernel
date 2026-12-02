@@ -251,6 +251,11 @@ describe("beta → live, and back", () => {
     const ready = await call("GET", "/admin/hub/mode/readiness?to=live", KEEP_HOST, undefined, admin[KEEP_HOST]);
     expect(ready.body.items.map((i: { id: string }) => i.id)).not.toContain("samples");
     expect(ready.body.consequences.waitlist_to_tell).toBe(2);
+    // The warning shows the email word for word (2026-12-02).
+    const preview = ready.body.consequences.waitlist_email;
+    expect(preview.subject).toMatch(/ is open$/);
+    expect(preview.text).toContain("you can sign in now with your email address");
+    expect(preview.text).toContain("you joined the hub's waitlist");
     expect((ready.body.consequences.lines as string[]).join("\n")).toMatch(/Anyone can sign in.*The allowlist no longer matters/);
     const accepted = ALL_ACCEPTABLE.filter((a) => a !== "samples");
     const { res } = await switchMode(KEEP_HOST, KEEP, { mode: "live", accepted });
@@ -265,6 +270,7 @@ describe("beta → live, and back", () => {
     await mintSession(KEEP, `ld-member-${run}@example.test`);
     const res = await call("GET", "/admin/hub/mode/readiness?to=beta", KEEP_HOST, undefined, admin[KEEP_HOST]);
     expect(res.body.items).toEqual([]);
+    expect(res.body.consequences.waitlist_email).toBeNull();
     expect((res.body.consequences.lines as string[]).join("\n")).toMatch(/1 member is on none of those lists/);
     const { res: down } = await switchMode(KEEP_HOST, KEEP, { mode: "beta" });
     expect(down.status, JSON.stringify(down.body)).toBe(200);

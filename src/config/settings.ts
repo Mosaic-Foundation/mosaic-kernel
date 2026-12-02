@@ -61,7 +61,7 @@ export const SETTINGS = s({
   CIVIC_UI_BASE_URL: { purpose: "The UI's origin when it differs from the API's (local preview, the start page's handoff).", type: "url", layer: "engine", default: "BASE_URL" },
   CIVIC_ALLOWED_ORIGINS: { purpose: "Extra CORS origins, comma-separated. Unset outside production allows any origin.", type: "urls", layer: "engine", required: "production" },
   CIVIC_PLATFORM_DOMAIN: { purpose: "The domain hubs live under (civic.social), whose reserved names no hub may take. Unset: none are reserved (local development).", type: "string", layer: "engine" },
-  CIVIC_OPERATOR_TOKEN: { purpose: "Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*). Unset: the operator API answers 404.", type: "secret", layer: "engine" },
+  CIVIC_OPERATOR_TOKEN: { purpose: "Bearer token the console (Mosaic-Foundation/mosaic-console) presents to this hub deployment's operator API (/operator/*), 32 characters or more in production (a shorter one turns the API off with 503). Every call is recorded in operator_calls. Unset: the operator API answers 404.", type: "secret", layer: "engine" },
   CIVIC_DEV_HUB: { purpose: "Local development: the hub a bare localhost resolves to.", type: "string", layer: "dev", default: "athens" },
 
   // --- Deployment-wide identity fallbacks (a hub's own row wins) -------------
@@ -93,6 +93,10 @@ export const SETTINGS = s({
   SUPABASE_STORAGE_BUCKET: { purpose: "The object store's public bucket for post images (the name predates the adapter; any store uses it).", type: "string", layer: "engine", default: "post-images" },
   CIVIC_OBJECT_STORE: { purpose: "Which object store: \"supabase\" (Supabase Storage on the database's project) or \"memory\" (nothing kept across restarts; the run-anywhere CI job).", type: "string", layer: "hosting", default: "supabase" },
   LINK_PREVIEW_USER_AGENT: { purpose: "User-Agent sent when fetching link previews.", type: "string", layer: "engine" },
+
+  // --- Bot defense (src/services/botDefense.ts) ------------------------------
+  TURNSTILE_SITE_KEY: { purpose: "Cloudflare Turnstile's site key (public; sent to the browser in /hub-config). Set with TURNSTILE_SECRET_KEY: the sign-in, waitlist and feedback forms then ask for Turnstile's check. Either unset: no check.", type: "string", layer: "engine" },
+  TURNSTILE_SECRET_KEY: { purpose: "Cloudflare Turnstile's secret key, which the server checks each form's token with. Server only. Set with TURNSTILE_SITE_KEY.", type: "secret", layer: "engine" },
 
   // --- Limits and switches ---------------------------------------------------
   IMAGE_UPLOAD_MAX_MB: { purpose: "Upload size limit in MB, capped by the code's ceiling.", type: "number", layer: "engine" },

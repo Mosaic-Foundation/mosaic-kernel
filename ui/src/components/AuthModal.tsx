@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authState";
 import { officialFrom } from "./authOfficial";
 import { useHub } from "../config/hub";
+import { useHumanCheck } from "./HumanCheck";
 import { afterSignUpStop } from "./packageContributions";
 import { holdAboutYouForSignup } from "../services/aboutYou";
 import { NEXT_STEPS_PATH } from "../pages/settings/nextSteps";
@@ -52,6 +53,9 @@ interface Props {
 
 export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
   const hub = useHub();
+  // Turnstile, when the hub has it (./HumanCheck.tsx): a fresh token for
+  // each code asked for, the first and every resend.
+  const humanCheck = useHumanCheck();
   const { user, token, login, updateUser, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(() => {
@@ -113,7 +117,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
       // digits" and emails nothing; an ordinary hub answers with the usual
       // "we sent a code". The client holds no demo flag and no bypass code —
       // there is nothing to hold, since a demo hub accepts any six digits.
-      const { no_email } = await requestCode(email.trim());
+      const { no_email } = await requestCode(email.trim(), await humanCheck.takeToken());
       setNoEmail(no_email === true);
       // On a demo hub the code is filled in and Verify is ready (Adam,
       // 2026-10-11): people skim past "no email is sent" and go looking for
@@ -141,7 +145,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
     setNotice(null);
     setLoading(true);
     try {
-      await requestCode(email.trim());
+      await requestCode(email.trim(), await humanCheck.takeToken());
       setCode("");
       setNotice("We sent another code. Any code we sent in the last ten minutes works.");
     } catch (err) {
@@ -593,6 +597,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
         {needsResidency && needsTerms && <TermsNotice verb="joining" />}
       </form>
     )}
+    {humanCheck.widget}
     </Modal>
   );
 }

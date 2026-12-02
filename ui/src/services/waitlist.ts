@@ -6,6 +6,8 @@ export interface JoinWaitlistOptions {
   notes?: string;
   /** "I'd like to be a test user" — asks to be approved onto the beta allowlist. */
   wantsTestUser?: boolean;
+  /** Turnstile's token, when the hub has the check (components/HumanCheck.tsx). */
+  turnstileToken?: string;
 }
 
 export function joinWaitlist(
@@ -17,5 +19,6 @@ export function joinWaitlist(
     name: options.name || undefined,
     notes: options.notes || undefined,
     wants_test_user: options.wantsTestUser ?? false,
+    turnstile_token: options.turnstileToken,
   }, { token: null });
 }

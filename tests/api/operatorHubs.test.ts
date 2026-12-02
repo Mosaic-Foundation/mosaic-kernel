@@ -20,6 +20,7 @@ import {
   createHub,
   hubDetail,
   operator,
+  operatorCall,
   refreshSamples,
   setAdmins,
   unarchiveHub,
@@ -128,6 +129,30 @@ describe("create hub", () => {
     // The hub records who made it, as the console names its operator.
     expect((await localRest(`hub_settings?select=updated_by&hub_id=eq.${SLUG}&key=eq.identity.name`)) as unknown[]).toEqual([
       { updated_by: `console:${OPERATOR}` },
+    ]);
+  });
+
+  it("records the create in the hub's own log of operator calls (security audit H1)", async () => {
+    const rows = (await localRest(`operator_calls?select=method,target_hub,actor,outcome,status&method=eq.createHub&target_hub=eq.${SLUG}`)) as unknown[];
+    expect(rows).toEqual([{ method: "createHub", target_hub: SLUG, actor: `console:${OPERATOR}`, outcome: "ok", status: 200 }]);
+    const viaApi = await operatorCall("operatorCalls", { hub: SLUG, limit: 50 });
+    expect(viaApi.status).toBe(200);
+    expect((viaApi.body as Array<{ method: string }>).map((r) => r.method)).toContain("createHub");
+  });
+
+  it("makes a signed-in link only for the new hub's own admin (security audit H1)", async () => {
+    const mine = await operatorCall("handoffUrl", SLUG, `first-admin-${run}@example.test`);
+    expect(mine.status, JSON.stringify(mine.body)).toBe(200);
+    expect(mine.body).toContain("#handoff=");
+    const stranger = await operatorCall("handoffUrl", SLUG, `stranger-${run}@example.test`);
+    expect(stranger.status).toBe(403);
+    expect(stranger.body.code).toBe("handoff_refused");
+    // (An older hub's refusal is tests/unit/operatorHandoff.test.ts: a fresh
+    // stack's seeded hubs are only minutes old.)
+    const logged = (await localRest(`operator_calls?select=detail,outcome&method=eq.handoffUrl&target_hub=eq.${SLUG}&order=at.asc`)) as Array<{ detail: { email: string }; outcome: string }>;
+    expect(logged.map((r) => [r.detail.email, r.outcome])).toEqual([
+      [`first-admin-${run}@example.test`, "ok"],
+      [`stranger-${run}@example.test`, "refused"],
     ]);
   });
 

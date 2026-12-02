@@ -66,6 +66,8 @@ export interface HubConfig {
   time_zone?: { zone: string; source: "set" | "place" | "default" };
   /** Whether the hub suggests addresses as a member types theirs (Mapbox is set up). Optional, like plugin_setup. */
   address_suggestions?: boolean;
+  /** Cloudflare Turnstile's site key when the public forms are checked for bots; null or absent when not. */
+  turnstile_site_key?: string | null;
 }
 
 

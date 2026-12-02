@@ -65,6 +65,10 @@ export const NOT_HUB_SCOPED: Readonly<Record<string, string>> = {
   // late job. No hub owns a run of every hub.
   job_last_run:
     "the last scheduled run of each job across every hub (time, result, duration); platform data; service role (src/db/jobLastRun.ts, src/control/dashboard/) only",
+  // Security audit H1 (20261202160000, Adam 2026-12-02): the hub's own record
+  // of every operator API call, across hubs. Append-only.
+  operator_calls:
+    "the hub's record of every operator API call (method, hub named, claimed actor, caller's address, outcome), across hubs; platform data; append-only; service role SELECT and INSERT (src/db/operatorCalls.ts) only",
   // Plugin packages (20261025000000, plugin session 1, ADR-014): the
   // console's catalog of vetted packages, across hubs. Every hub's loader
   // reads the approved rows; only the console writes.
