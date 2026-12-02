@@ -30,6 +30,7 @@ import type { InviteReport } from "../services/adminInvite.js";
 import type { SampleRefreshReport } from "../services/sampleRefresh.js";
 import type { HubMode } from "../models/hub.js";
 import type { SectionResult } from "../shared/dashboardRun.js";
+import type { OperatorCallView } from "../db/operatorCalls.js";
 
 export type {
   CatalogRow,
@@ -47,6 +48,7 @@ export type {
   InviteReport,
   Jurisdiction,
   JurisdictionMatch,
+  OperatorCallView,
   ReleaseOutcome,
   ReleasePlanItem,
   ReleaseRequest,
@@ -170,6 +172,10 @@ export interface OperatorApi {
   feedbackInbox(filter: { stream?: unknown; status?: unknown }): Promise<InboxView>;
   feedbackCount(): Promise<number>;
   updateFeedback(id: string, body: unknown): Promise<FeedbackUpdateResult | null>;
+
+  // --- The hub's record of operator calls (security audit H1) ---
+  /** The newest calls first (at most 500); optionally one hub's or one method's. Kernels before Dec 2026 lack it. */
+  operatorCalls(opts: { limit?: number; hub?: string | null; method?: string | null }): Promise<OperatorCallView[]>;
 }
 
 export interface DashboardOptions {
@@ -220,6 +226,7 @@ export const OPERATOR_METHODS = [
   "feedbackInbox",
   "feedbackCount",
   "updateFeedback",
+  "operatorCalls",
 ] as const satisfies ReadonlyArray<keyof OperatorApi>;
 
 export type OperatorMethod = (typeof OPERATOR_METHODS)[number];

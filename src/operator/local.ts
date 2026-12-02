@@ -66,6 +66,7 @@ import {
   withdrawEntry,
 } from "./pluginCatalog.js";
 import { feedbackInbox, updateFeedbackItem } from "./platformFeedback.js";
+import { readOperatorCalls } from "../db/operatorCalls.js";
 import { dashboardRequest, hubDashboardSections } from "./dashboard/registry.js";
 import type { HubDetail, OperatorApi } from "./api.js";
 
@@ -246,5 +247,6 @@ export function localOperator(): OperatorApi {
     feedbackInbox: (filter) => feedbackInbox(filter),
     feedbackCount: () => countReceived(),
     updateFeedback: (id, body) => updateFeedbackItem(id, body),
+    operatorCalls: (opts) => readOperatorCalls(opts ?? {}),
   };
 }

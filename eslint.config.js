@@ -278,6 +278,7 @@ const PEOPLE_LIST_READERS = {
   "src/controllers/hubPeopleController.ts": "the admin panel edits the lists",
   "src/controllers/adminSettingsController.ts": "the admin panel shows the lists",
   "src/operator/hubs.ts": "the console sets a hub's admins through the operator API (create, handover)",
+  "src/operator/inHub.ts": "the start page's handoff link: only for an address on the new hub's admin list, before any account exists (security audit H1)",
   "src/services/mailGuard.ts": "mail: who may receive the hub's mail",
   "src/services/cronAlerts.ts": "mail: meeting-summary notices to admins",
   "src/services/kernelOffices.ts": "mail: offices.adminEmails(), for a plugin that writes to admins (Feedback's notices)",
