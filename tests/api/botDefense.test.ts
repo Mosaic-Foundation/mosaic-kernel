@@ -19,6 +19,7 @@ const HOST = `${SLUG}.localhost`;
 beforeAll(async () => {
   const res = await createHub({
     slug: SLUG,
+    name: `Bot Defense ${run}`,
     hostname: HOST,
     admin_email: `bot-admin-${run}@example.test`,
     jurisdiction_name: "Example County, Ohio",
