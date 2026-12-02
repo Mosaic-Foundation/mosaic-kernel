@@ -147,9 +147,8 @@ describe("create hub", () => {
     const stranger = await operatorCall("handoffUrl", SLUG, `stranger-${run}@example.test`);
     expect(stranger.status).toBe(403);
     expect(stranger.body.code).toBe("handoff_refused");
-    // An established hub: no link for anyone, its admins included.
-    const floyd = await operatorCall("handoffUrl", "floyd", "admin@example.test");
-    expect(floyd.status).toBe(403);
+    // (An older hub's refusal is tests/unit/operatorHandoff.test.ts: a fresh
+    // stack's seeded hubs are only minutes old.)
     const logged = (await localRest(`operator_calls?select=detail,outcome&method=eq.handoffUrl&target_hub=eq.${SLUG}&order=at.asc`)) as Array<{ detail: { email: string }; outcome: string }>;
     expect(logged.map((r) => [r.detail.email, r.outcome])).toEqual([
       [`first-admin-${run}@example.test`, "ok"],
