@@ -24,8 +24,12 @@
 // Picking a mode is a draft, not an unsaved change (Adam, 2026-12-02: the
 // checklist's "Set it in Identity → Time zone" warned of unsaved changes on a
 // page with no Save). Nothing is lost by following a checklist link: the
-// choice and its ticks are kept for this tab (sessionStorage) and come back
-// with the checklist read afresh. Only once a code has been emailed is there
+// choice and its ticks are kept in this page's memory and come back with the
+// checklist read afresh. A refresh forgets them and shows the hub's real mode
+// selected (Adam, 2026-12-03: a refresh still showed Live on a demo hub), so
+// the choice never looks like the hub's mode. A demo hub lists Demo as its
+// current, selected mode; no hub can move back into it, so it shows only
+// there. Only once a code has been emailed is there
 // something to lose, and from then the page asks before it is left. The
 // buttons that make the switch ("Email me a code", then "Switch to …") float
 // at the bottom of the screen while a switch is under way, as every Save does.
@@ -46,6 +50,7 @@ import {
   type WaitlistEntry,
 } from "../../services/api";
 import { useHubSettings, useUnsavedChangesGuard } from "./hubSettingsState";
+import { readDraft, writeDraft } from "./modeDraft";
 import { useAnchoredOpen } from "../../hooks/useAnchor";
 import { anchorForKey } from "../../../../src/shared/helpRegistry";
 
@@ -54,43 +59,12 @@ const WAITLIST_ANCHORS = ["waitlist", anchorForKey("mode.waitlist")];
 import { SampleRemovalWarning } from "./sampleWarning";
 import { GO_LIVE_CONTACT_EMAIL, GO_LIVE_UNAVAILABLE_MESSAGE } from "../../../../src/shared/goLive";
 
-/** The choice in progress, kept for this tab across a trip to another section. */
-interface ModeDraft {
-  from: string;
-  pending: string;
-  accepted: string[];
-  removeSample: boolean | null;
-  tellWaitlist: boolean;
-}
-
-const DRAFT_KEY = "civic.settings.modeDraft";
-
-function readDraft(): ModeDraft | null {
-  try {
-    const raw = window.sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<ModeDraft>;
-    if (typeof d.from !== "string" || typeof d.pending !== "string") return null;
-    return {
-      from: d.from,
-      pending: d.pending,
-      accepted: Array.isArray(d.accepted) ? d.accepted.filter((a): a is string => typeof a === "string") : [],
-      removeSample: typeof d.removeSample === "boolean" ? d.removeSample : null,
-      tellWaitlist: d.tellWaitlist !== false,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(draft: ModeDraft | null): void {
-  try {
-    if (draft) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    else window.sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Storage blocked: the choice simply isn't remembered.
-  }
-}
+/** Shown only while the hub is in demo: its current mode, never a choice to move to. */
+const DEMO_MODE = {
+  id: "demo",
+  title: "Demo",
+  body: "Any six digits sign anyone in, so people can look around without an inbox. Pages show a demo banner. Once the hub leaves demo, it can't come back.",
+} as const;
 
 const MODES: ReadonlyArray<{ id: "beta" | "live"; title: string; body: string }> = [
   {
@@ -294,7 +268,7 @@ export default function ModeSection() {
 
             <fieldset className="settings-mode-choices" disabled={saving || codeSent}>
               <legend className="visually-hidden">Mode</legend>
-              {MODES.map((m) => (
+              {(mode === "demo" ? [DEMO_MODE, ...MODES] : MODES).map((m) => (
                 <label
                   key={m.id}
                   className={`settings-mode-choice${pending === m.id ? " is-selected" : ""}${
@@ -308,6 +282,10 @@ export default function ModeSection() {
                     disabled={m.id === "live" && liveLocked}
                     checked={pending === m.id}
                     onChange={() => {
+                      if (m.id === mode) {
+                        cancel();
+                        return;
+                      }
                       setPending(m.id);
                       setAccepted(new Set());
                       setMessage(null);

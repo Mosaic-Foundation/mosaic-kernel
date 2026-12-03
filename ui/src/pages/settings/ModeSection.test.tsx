@@ -2,14 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ModeSection from "./ModeSection";
+import { forgetModeDraft } from "./modeDraft";
 
 const setDirty = vi.fn();
+let hubMode = "beta";
 const guard = vi.fn();
 
 vi.mock("../../components/HelpButton", () => ({ default: () => null }));
 vi.mock("./hubSettingsState", () => ({
   useHubSettings: () => ({
-    data: { hub: { mode: "beta", live_approved: true } },
+    data: { hub: { mode: hubMode, live_approved: true } },
     error: null,
     reload: vi.fn(),
     setDirty,
@@ -18,7 +20,7 @@ vi.mock("./hubSettingsState", () => ({
 }));
 vi.mock("../../services/api", () => ({
   adminGetSettings: () => Promise.resolve({ beta_allowlist: [], waitlist: [] }),
-  adminGetSampleContent: vi.fn(),
+  adminGetSampleContent: () => Promise.resolve({ processes: 0, added_in_demo: 0 }),
   adminPatchSettings: vi.fn(),
   adminRequestModeCode: () => Promise.resolve({ message: "Code sent." }),
   adminSetHubMode: vi.fn(),
@@ -63,7 +65,8 @@ const lastGuard = () => guard.mock.calls.at(-1)?.[0];
 const dirtyMode = () => setDirty.mock.calls.filter(([s]) => s === "mode").at(-1)?.[1];
 
 beforeEach(() => {
-  window.sessionStorage.clear();
+  hubMode = "beta";
+  forgetModeDraft();
   setDirty.mockClear();
   guard.mockClear();
 });
@@ -105,5 +108,39 @@ describe("Settings → Mode, a switch in progress", () => {
     section();
     expect((screen.getByRole("radio", { name: /Beta/ }) as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByText("Set it in Identity → Time zone")).toBeNull();
+  });
+
+  it("a refresh forgets the choice and shows the hub's real mode selected", async () => {
+    section();
+    fireEvent.click(screen.getByRole("radio", { name: /Live/ }));
+    await screen.findByText("Set it in Identity → Time zone");
+    cleanup();
+
+    forgetModeDraft(); // what a refresh does: the page's memory starts empty
+    section();
+    expect((screen.getByRole("radio", { name: /Beta/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: /Live/ }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByText("Set it in Identity → Time zone")).toBeNull();
+  });
+});
+
+describe("Settings → Mode, on a demo hub", () => {
+  it("shows Demo as the current, selected mode, and picking it again cancels a choice", async () => {
+    hubMode = "demo";
+    section();
+    const demo = screen.getByRole("radio", { name: /^Demo/ }) as HTMLInputElement;
+    expect(demo.checked).toBe(true);
+    expect(screen.getByText("Current").closest("label")?.textContent).toMatch(/^Demo/);
+
+    fireEvent.click(screen.getByRole("radio", { name: /Live/ }));
+    await screen.findByText("Set it in Identity → Time zone");
+    fireEvent.click(demo);
+    expect(demo.checked).toBe(true);
+    expect(screen.queryByText("Set it in Identity → Time zone")).toBeNull();
+  });
+
+  it("a beta or live hub shows no Demo row", () => {
+    section();
+    expect(screen.queryByRole("radio", { name: /^Demo/ })).toBeNull();
   });
 });
