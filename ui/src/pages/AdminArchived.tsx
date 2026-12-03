@@ -71,7 +71,7 @@ export default function AdminArchived() {
 
   return (
     <div className="page admin-page">
-      <h1 className="kit-page-title">Archived</h1>
+      <h1 className="kit-page-title">Manage content</h1>
       <ContentTabs current="archived" />
       <p className="admin-page-description kit-page-lede">
         Items you've archived — meeting summaries, announcements, and other

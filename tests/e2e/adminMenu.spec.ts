@@ -2,7 +2,7 @@
  * The admin menu slice (2026-10-13), at phone width and on a desktop.
  *
  * 1. The Admin pill's menu (Reviews with its count, Moderation, Hub settings,
- *    Plugins, and since feedback routing Contact Civic.Social), the review icon, the personal account menu, "Processes";
+ *    Plugins, and since feedback routing Contact Civic.Social), the review icon, the personal account menu, "Submissions" (was "Processes" until Dec 3, 2026);
  *    since the navigation slice the pill is the desktop Top tabs' only, and More and the sidebar hold the Admin group.
  * 2. Anchors open the right tab, section or plugin panel; panels start closed.
  * 3. The "?" beside a setting opens its note with the docs link.
@@ -129,7 +129,7 @@ test("1. the Admin menu and the review icon (desktop, Top tabs)", async ({ page 
     await page.getByRole("button", { name: "Admin", exact: true }).click();
     await menu.getByRole("menuitem", { name: /^Reviews/ }).click();
     await expect(page).toHaveURL(/\/admin\/(reviews|briefs|meeting-summaries)$/);
-    await expect(page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: /^Processes/ })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: /^Submissions/ })).toBeVisible();
   } finally {
     await page.request.put(`${HUB}/api/admin/hub/settings`, {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -167,7 +167,7 @@ test("1. the Admin group in More (phone) and in the sidebar (desktop), Reviews w
   await expect(rail.getByRole("link", { name: "Back to the hub" })).toBeVisible();
   // Review is open (the page is in it); Community and Hub settings fold (Nov 7),
   // open or closed as this browser last left them.
-  for (const label of ["Processes", "Activity"]) {
+  for (const label of ["Submissions", "Activity"]) {
     await expect(rail.locator(".nav-item", { hasText: label }).first()).toBeVisible();
   }
   for (const group of [/^Community/, /^Hub settings/]) {

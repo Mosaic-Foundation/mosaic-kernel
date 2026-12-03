@@ -168,12 +168,12 @@ export default function AdminContent() {
 
   return (
     <div className="page admin-page admin-content-page">
-      <h1 className="kit-page-title">All content</h1>
+      <h1 className="kit-page-title">Manage content</h1>
       <ContentTabs current="content" />
       <p className="admin-page-description kit-page-lede">
         Every item on your hub that isn't archived. Filter the list, tick what you want gone, and archive it in one go.
         Archived items leave every public list, the feed, Events, Outcomes and the digest. Nothing is deleted: you can
-        restore anything from <Link to="/admin/archived">Archived</Link>, next to All content in the Review menu. When you archive a vote, proposal,
+        restore anything from the <Link to="/admin/archived">Archived</Link> tab above. When you archive a vote, proposal,
         conversation or project, its brief is archived with it.
       </p>
 

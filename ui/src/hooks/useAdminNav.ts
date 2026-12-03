@@ -2,9 +2,8 @@
 // 3, Adam 2026-11-06; it replaces the design pass's admin bar). Since Nov 7
 // (ADR-018's amendment) three of its groups fold with a chevron:
 //
-//   Review        Processes, Briefs, Meeting summaries, Edits, All content,
-//                 Archived; a closed
-//                 group's head carries the sum of their counts
+//   Review        Submissions (the review queue), Briefs, Meeting summaries, Edits, Manage content
+//                 (All content and Archived); a closed group's head carries the sum of their counts
 //   Community     Moderation, then features' pages (Pinned, Feedback)
 //   Activity      a plain item (a feature's page, when switched on)
 //   Hub settings  its sections (src/shared/adminAnchors.ts)
@@ -99,18 +98,21 @@ export function useAdminNav(): AdminNav {
     current: current ?? items.some((i) => i.current),
   });
 
-  const review: NavItem[] = [item("processes", "Processes", "reviews", "/admin/reviews", counts.reviews)];
+  const review: NavItem[] = [item("processes", "Submissions", "reviews", "/admin/reviews", counts.reviews)];
   // The packages' review queues (Briefs, Meeting summaries), while their
   // plugin is on (components/packageContributions.ts).
   for (const q of adminQueueTabs(hub)) {
     review.push(item(q.path.replace(/^\/admin\//, ""), q.label, q.icon, q.path, counts[q.queue] ?? 0));
   }
   review.push(item("edits", "Edits", "edits", "/admin/edits", counts.edits));
-  // Every item, filtered, with Select all and Archive, and where archived
-  // items go. In Review, under Processes, where Adam looked for them
-  // (2026-12-02); they were in the small foot, which he did not find.
-  review.push(item("content", "All content", "generic", "/admin/content"));
-  review.push(item("archived", "Archived", "archived", "/admin/archived"));
+  // Manage content: every item, filtered, with Select all and Archive, and
+  // the archived ones on a tab of the same page (All content | Archived). One
+  // link for both (Adam, 2026-12-03: keep the menu short), marked current on
+  // either page.
+  review.push({
+    ...item("content", "Manage content", "generic", "/admin/content"),
+    current: pathname.startsWith("/admin/content") || pathname.startsWith("/admin/archived"),
+  });
 
   const community: NavItem[] = [item("moderation", "Moderation", "moderation", "/admin/moderation")];
   // A feature's page that belongs in Community (Pinning's Pinned, Feedback;
