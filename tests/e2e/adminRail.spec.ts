@@ -147,7 +147,7 @@ test("on a short window the rail scrolls and keeps the page's item in view", asy
     expect((await back.boundingBox())!.y - top).toBeLessThan(32);
     // Nothing shows through above it: the band is the rail's colour.
     expect(await page.locator(".admin-rail-top").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
-    for (const id of ["processes", "briefs", "meeting-summaries", "edits", "admin-feedback", "analytics", "moderation", "archived", "setup-guide", "contact"]) {
+    for (const id of ["processes", "briefs", "meeting-summaries", "edits", "admin-feedback", "analytics", "moderation", "content", "setup-guide", "contact"]) {
       await expect(rail(page).locator(`[data-nav-id="${id}"]`)).toHaveCount(1);
     }
   } finally {
