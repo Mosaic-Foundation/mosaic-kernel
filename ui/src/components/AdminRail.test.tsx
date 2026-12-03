@@ -49,9 +49,19 @@ describe("the admin rail (pilot readiness 3; folding groups, Nov 7)", () => {
       "Community",
       "Hub settings",
     ]);
-    expect(labels(screen.getByRole("list", { name: "Review" }))).toEqual(["Processes", "Briefs", "Meeting summaries", "Edits", "All content", "Archived"]);
+    expect(labels(screen.getByRole("list", { name: "Review" }))).toEqual(["Submissions", "Briefs", "Meeting summaries", "Edits", "Manage content"]);
     expect(labels(screen.getByRole("list", { name: "Activity" }))).toEqual(["Activity"]);
     expect(labels(screen.getByRole("list", { name: "More for admins" }))).toEqual(["Setup guide", "Contact Civic.Social"]);
+  });
+
+  it("has one Manage content link, marked current on both its tabs (All content, Archived)", () => {
+    for (const at of ["/admin/content", "/admin/archived"]) {
+      const r = rail(at);
+      const list = screen.getByRole("list", { name: "Review" });
+      expect(within(list).getByRole("link", { name: "Manage content" }).getAttribute("aria-current"), at).toBe("page");
+      expect(toggle(/^Review/).getAttribute("aria-expanded"), at).toBe("true");
+      r.unmount();
+    }
   });
 
   it("opens the group holding the page and starts the others closed", () => {
@@ -59,7 +69,7 @@ describe("the admin rail (pilot readiness 3; folding groups, Nov 7)", () => {
     expect(toggle(/^Review/).getAttribute("aria-expanded")).toBe("true");
     expect(toggle(/^Community/).getAttribute("aria-expanded")).toBe("false");
     expect(toggle(/^Hub settings/).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("link", { name: /^Processes/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Submissions/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Moderation/ })).toBeNull();
   });
 

@@ -246,7 +246,7 @@ export default function AdminReviews() {
     return (
       <div className="admin-reviews-page">
         <div className="admin-reviews-body">
-          <AdminBackButton label="Back to Processes" onClick={backToList} />
+          <AdminBackButton label="Back to Submissions" onClick={backToList} />
 
           {loading && <p>Loading…</p>}
           {error && <p className="error-text">{error}</p>}
@@ -467,7 +467,7 @@ export default function AdminReviews() {
   return (
     <div className="admin-reviews-page">
       <div className="admin-reviews-body">
-        <h1 className="kit-page-title">Processes</h1>
+        <h1 className="kit-page-title">Submissions</h1>
         <p className="kit-page-lede">
           Submissions waiting for review before going live.
         </p>
