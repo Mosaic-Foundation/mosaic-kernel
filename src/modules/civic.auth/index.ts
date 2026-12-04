@@ -27,7 +27,7 @@ import { ConflictError, ForbiddenError, NotFoundError, RateLimitedError, Unautho
 import type { Row } from "../../db/forHub.js";
 import { generateId } from "../../utils/id.js";
 import { randomToken, sameHexHash, sha256Hex } from "../../utils/hash.js";
-import { renderCodeEmail } from "./otp.js";
+import { renderCodeEmail, signInSubject } from "./otp.js";
 import { HOUR_MS, checkCode, issueCode, tooManyMessage, type Realm } from "./codeRules.js";
 import { sendEmail, mailConfigured } from "../../utils/email.js";
 import { HUB_SIGN_IN_LIMITS } from "./limits.js";
@@ -279,7 +279,7 @@ export async function requestVerification(
     subject:
       purpose === "step_up"
         ? `${hubDisplayName}: your code to confirm a change`
-        : `Your ${hubDisplayName} sign-in code`,
+        : signInSubject(code, hubDisplayName),
     html: rendered.html,
     text: rendered.text,
     // Through the mode guard on every mode: it goes only to the address that

@@ -463,7 +463,8 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
         ) : (
           <>
             <p className="auth-description">
-              We sent a 6-digit code to <strong>{email}</strong>
+              We sent an email to <strong>{email}</strong>. Press Sign in in
+              the email, or enter its 6-digit code here.
             </p>
           </>
         )}
