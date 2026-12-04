@@ -304,6 +304,26 @@ export function whenText(start: string, end: string, timeZone: string): string {
     : `${day(start)}, ${time(start)} – ${day(end)}, ${time(end, true)}`;
 }
 
+/**
+ * When and where, short, for a link preview (0.4.5): "Sat, Dec 26, 1:00 PM EST
+ * · Library", the place by its name where it has one. First in the preview's
+ * description, so the hub's cut at 200 characters never takes them.
+ */
+export function shareLine(state: Pick<EventState, "start_time" | "location" | "cancelled">, timeZone: string): string {
+  const when = new Date(state.start_time).toLocaleString("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+  const where = state.location.type === "Link" ? "Online" : state.location.name?.trim() || locationLine(state.location);
+  const line = [when, where].filter(Boolean).join(" · ");
+  return state.cancelled ? `Cancelled: ${line}` : line;
+}
+
 /** One line for where it is: "Community room, 1 High St" or "Online". */
 export function locationLine(location: EventLocation): string {
   if (location.type === "Link") return "Online";

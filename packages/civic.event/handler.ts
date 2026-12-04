@@ -27,6 +27,7 @@ import {
   changeText,
   imageOf,
   instant,
+  shareLine,
   timeZoneOf,
   whenText,
   type EventState,
@@ -145,6 +146,18 @@ const handler: ProcessHandler = {
   descriptor: EVENT_MANIFEST.descriptor,
   requiredSchema: [...EVENT_MANIFEST.requiredSchema],
   detailPath: EVENT_MANIFEST.detailPath,
+  // Its link preview (0.4.5): when and where ahead of its words, and its own
+  // picture, so a shared event reads as one on Facebook and the rest.
+  describeShare: (process) => {
+    const state = stateOf(process);
+    if (!state?.start_time || !state.location) return {};
+    const line = shareLine(state, zoneOf(state));
+    const words = (process.description ?? "").trim();
+    return {
+      description: words ? `${line} — ${words}` : line,
+      ...(state.image?.url ? { image: state.image.url } : {}),
+    };
+  },
 
   // A submission's state (draftKind.ts build), checked again here: this is
   // the one way an event comes into being.
