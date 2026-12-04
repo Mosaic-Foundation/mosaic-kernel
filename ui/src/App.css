@@ -2715,7 +2715,7 @@
 }
 
 .completed-vote-card .process-card-meta {
-  padding-right: 12.5rem;
+  padding-right: calc(var(--space-8) * 6 + var(--space-2));
 }
 
 .completed-vote-brief-row {
