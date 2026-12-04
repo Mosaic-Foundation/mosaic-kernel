@@ -85,7 +85,8 @@ test.describe("Update on the Plugins page", () => {
     await expect(dialog).toBeHidden();
     await expect(card.getByText(/Update available/)).toHaveCount(0);
     await expect(card.getByText("Update waiting", { exact: true })).toHaveCount(0);
-    await expect(page.getByTestId("plugins-updates-waiting")).toHaveCount(0);
+    // Briefs no longer waits (another plugin on the hub may still).
+    await expect(page.getByTestId("plugins-updates-waiting").getByRole("link", { name: "Briefs" })).toHaveCount(0);
     await expect(card.getByText(new RegExp(`version ${BRIEF_RE}`))).toBeVisible();
 
     const [after] = (await localRest(`${filter}&select=version,upgraded_from`)) as Array<{ version: string; upgraded_from: string }>;
