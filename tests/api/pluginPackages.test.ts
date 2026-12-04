@@ -410,6 +410,31 @@ describe("versions and updates", () => {
     expect(["closed", "finalized"]).toContain((await call("GET", `/process/${id}/state`, HOST, undefined, admin)).body.status);
   });
 
+  it("the close job updates a plugin whose new version asks for nothing new, and leaves one that asks for more", async () => {
+    // Votes behind, with the grant it has now: nothing new. Briefs behind, without AI: asks for more.
+    await db.query(
+      "UPDATE hub_plugins SET version = '0.0.9', upgraded_from = NULL, upgraded_at = NULL, upgraded_by = NULL WHERE hub_id = $1 AND package = '@civic-social/plugin-vote'",
+      [SLUG],
+    );
+    await briefsBehind();
+    expect((await one("vote")).update_available).toBe(true);
+
+    const job = await call("GET", `/internal/vote-close/run?hub=${SLUG}`, HOST, undefined, CRON);
+    expect(job.status, JSON.stringify(job.body)).toBe(200);
+    const current = (JSON.parse(readFileSync(new URL("../../packages/civic.vote/package.json", import.meta.url), "utf8")) as { version: string }).version;
+    const vote = (await db.query("SELECT version, upgraded_from, upgraded_by FROM hub_plugins WHERE hub_id = $1 AND package = '@civic-social/plugin-vote'", [SLUG])).rows[0];
+    expect(vote).toEqual({ version: current, upgraded_from: "0.0.9", upgraded_by: "system:auto-update" });
+    const votes = await one("vote");
+    expect(votes.update_available).toBe(false);
+    expect((votes.packages as Array<any>).find((p) => p.package === "@civic-social/plugin-vote").auto_update).toMatchObject({ from: "0.0.9", to: current });
+    const log = (await db.query("SELECT actor_email, after FROM hub_admin_audit_log WHERE hub_id = $1 AND action = 'plugin.update' ORDER BY at DESC LIMIT 1", [SLUG])).rows[0];
+    expect(log.actor_email).toBe("system:auto-update");
+
+    // Briefs waits for the admin: still the version and grant the hub approved.
+    expect((await record(BRIEF)).version).toBe("0.1.0");
+    expect((await one("brief")).update_available).toBe(true);
+  });
+
   it("a version marked required moves every hub on an older one, with a notice on its Plugins page", async () => {
     await briefsBehind();
     const view = { body: await catalog() };

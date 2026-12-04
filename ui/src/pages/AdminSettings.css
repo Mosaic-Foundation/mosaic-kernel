@@ -1128,7 +1128,17 @@
   margin-left: 0;
 }
 
-/* Update available, and a required update made by Civic.Social (ADR-015). */
+/* How many plugins have an update waiting, at the top of the Plugins page. */
+.plugins-updates-waiting {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--indicator-width) solid var(--color-warning);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+/* Update available, and an update made by Civic.Social or by the hub itself (ADR-015). */
 .plugin-install-update p,
 .plugin-install-notice {
   margin: 0 0 var(--space-1-5);
@@ -1248,7 +1258,8 @@
   font-size: var(--text-small-size);
 }
 
-.plugin-needs-setup-chip {
+.plugin-needs-setup-chip,
+.plugin-update-chip {
   display: inline-block;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);

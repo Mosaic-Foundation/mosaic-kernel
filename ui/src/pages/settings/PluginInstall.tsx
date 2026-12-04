@@ -38,6 +38,7 @@ function updateVersion(install: PluginInstall): string | null {
 
 function UpdateNotices({ install, onUpdate }: { install: PluginInstall; onUpdate: () => void }) {
   const required = install.packages.filter((p) => p.required_update);
+  const automatic = install.packages.filter((p) => p.auto_update);
   const next = updateVersion(install);
   const adds = install.packages.flatMap((p) => p.update?.adds ?? []);
   return (
@@ -46,6 +47,12 @@ function UpdateNotices({ install, onUpdate }: { install: PluginInstall; onUpdate
         <p key={p.package} className="plugin-install-notice" role="status">
           Civic.Social updated {p.display_name} from version {p.required_update!.from} to {p.required_update!.to} on{" "}
           {formatDate(p.required_update!.at)}. This update was required on every hub.
+        </p>
+      ))}
+      {automatic.map((p) => (
+        <p key={p.package} className="plugin-install-notice" role="status">
+          {p.display_name} updated itself from version {p.auto_update!.from} to {p.auto_update!.to} on{" "}
+          {formatDate(p.auto_update!.at)}. The new version needed nothing beyond what you approved.
         </p>
       ))}
       {next && (

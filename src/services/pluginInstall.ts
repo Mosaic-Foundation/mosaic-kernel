@@ -30,6 +30,16 @@
 //               A version Civic.Social marked required is recorded on every
 //               hub by the loader, and the page says so.
 //
+//   auto update (2026-12-03, Adam) a newer version that asks for nothing
+//               beyond the grant the hub already recorded is taken on the
+//               hub's behalf by the close job (autoUpdatePlugins, from
+//               vote_close, every 15 minutes), as system:auto-update, and the
+//               page says so. Only a version that would be able to do
+//               something new waits for an admin's Update. All of a plugin's
+//               packages move together, or none: one package that asks for
+//               more holds the whole plugin for the admin.
+//               CIVIC_PLUGIN_AUTO_UPDATE=off turns it off on a deployment.
+//
 // A hub only ever sees plugins whose packages are approved in the catalog and
 // mounted on this deployment.
 
@@ -42,11 +52,15 @@ import { isPluginEnabled, isPluginEnabledSync, isPluginWindingDownSync, getSetti
 import { countLiveProcessesByPlugin } from "./processService.js";
 import { getManifests, processTypeDisplays } from "../processes/registry.js";
 import { loadedPackages, packageVerdicts, verifyPackages, type PackageVerdict } from "../plugins/loader.js";
-import { compareVersions, grantChangesInPlainWords, grantInPlainWords } from "../shared/pluginGrant.js";
+import { beyondGrant, compareVersions, grantChangesInPlainWords, grantInPlainWords } from "../shared/pluginGrant.js";
 import { orderAfterSwitchingOff } from "../shared/navSections.js";
 import { KEYS } from "../models/hubSettings.js";
 import { recordHubAdminAudit } from "./hubAdminAudit.js";
 import { reportError } from "../utils/reportError.js";
+import { env } from "../config/env.js";
+
+/** Who an automatic update is recorded as (hub_plugins.upgraded_by, the admin log). */
+export const AUTO_UPDATE_ACTOR = "system:auto-update";
 
 export type InstallState = "installed" | "winding_down" | "removed" | "unavailable";
 
@@ -65,6 +79,8 @@ export interface PluginPackageView {
   update: { version: string; adds: string[]; drops: string[] } | null;
   /** The last update, when Civic.Social made it because the version is required. */
   required_update: { from: string; to: string; at: string } | null;
+  /** The last update, when the hub took it by itself because it asked for nothing new. */
+  auto_update: { from: string; to: string; at: string } | null;
 }
 
 export interface PluginInstallView {
@@ -157,6 +173,10 @@ function view(
       update: behind ? { version: p.pkg.version, ...grantChangesInPlainWords(approved, deployed) } : null,
       required_update:
         record?.upgraded_by === "system:required" && record.upgraded_from && record.upgraded_at
+          ? { from: record.upgraded_from, to: record.version, at: record.upgraded_at }
+          : null,
+      auto_update:
+        record?.upgraded_by === AUTO_UPDATE_ACTOR && record.upgraded_from && record.upgraded_at
           ? { from: record.upgraded_from, to: record.version, at: record.upgraded_at }
           : null,
     };
@@ -278,6 +298,104 @@ export async function updatePlugin(plugin: string, actor: { id: string; audit: s
     },
   });
   return one(plugin);
+}
+
+/** Whether automatic updates are on for this deployment (CIVIC_PLUGIN_AUTO_UPDATE=off turns them off). */
+export function autoUpdateEnabled(): boolean {
+  return (env.CIVIC_PLUGIN_AUTO_UPDATE ?? "").toLowerCase() !== "off";
+}
+
+interface BehindPlugin {
+  plugin: string;
+  name: string;
+  /** Each package the hub is behind on: its recorded version, and the deployment's package. */
+  behind: Array<{ from: string; pkg: ReturnType<typeof loadedPackages>[number]["pkg"] }>;
+  /** Some package's new version asks for something beyond the grant the hub recorded. */
+  asksMore: boolean;
+  /** When Civic.Social approved the versions it is behind on (the newest), or null. */
+  approvedAt: string | null;
+}
+
+/**
+ * Each plugin installed on the hub in scope (or winding down), with every
+ * package mounted here, whose record is behind the deployment on some package.
+ */
+async function behindPlugins(): Promise<BehindPlugin[]> {
+  await verifyPackages();
+  const rows = await readHubPlugins(currentHubId());
+  const verdicts = packageVerdicts();
+  const out: BehindPlugin[] = [];
+  for (const entry of pluginsWithPackages()) {
+    const mine = rows.filter((r) => r.plugin === entry.plugin && r.removed_at === null);
+    if (mine.length === 0 || !isPluginEnabledSync(entry.plugin)) continue;
+    if (!entry.packages.every((p) => verdicts.find((v) => v.package === p.pkg.name)?.mounted)) continue;
+    const behind = entry.packages.flatMap((p) => {
+      const record = mine.find((r) => r.package === p.pkg.name);
+      return record && compareVersions(record.version, p.pkg.version) < 0 ? [{ from: record.version, pkg: p.pkg, granted: record.capabilities }] : [];
+    });
+    if (behind.length === 0) continue;
+    const approved = behind
+      .map((b) => verdicts.find((v) => v.package === b.pkg.name)?.approvedAt)
+      .filter((x): x is string => Boolean(x))
+      .sort();
+    out.push({
+      plugin: entry.plugin,
+      name: entry.name,
+      behind: behind.map(({ from, pkg }) => ({ from, pkg })),
+      asksMore: behind.some((b) => beyondGrant(b.pkg.manifest.capabilities, b.granted).length > 0),
+      approvedAt: approved.at(-1) ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * The close job's step (vote_close, every 15 minutes): each installed plugin
+ * on the hub in scope that is behind the deployment, where no package's new
+ * version asks for anything beyond the grant the hub recorded, is updated as
+ * if its admin had pressed Update, recorded as system:auto-update. A plugin
+ * where any package asks for more is left for the admin. Returns what was
+ * updated; one plugin's failure is reported and does not stop the others.
+ */
+export async function autoUpdatePlugins(): Promise<Array<{ plugin: string; versions: string[] }>> {
+  if (!autoUpdateEnabled()) return [];
+  const hubId = currentHubId();
+  const done: Array<{ plugin: string; versions: string[] }> = [];
+  for (const p of await behindPlugins()) {
+    if (p.asksMore) continue;
+    try {
+      const packages = p.behind.map((b) => ({ package: b.pkg.name, version: b.pkg.version, capabilities: b.pkg.manifest.capabilities }));
+      const moved = await applyPluginChange(hubId, { plugin: p.plugin, change: "upgrade", packages, settings: [], actor: AUTO_UPDATE_ACTOR });
+      if (moved === 0) continue;
+      const versions = packages.map((x) => `${x.package}@${x.version}`);
+      await recordHubAdminAudit({
+        actor: AUTO_UPDATE_ACTOR,
+        action: "plugin.update",
+        before: { versions: p.behind.map((b) => `${b.pkg.name}@${b.from}`) },
+        after: { plugin: p.name, version: packages[0]!.version, versions, adds: [], reason: "it asks for nothing beyond what the hub approved" },
+      });
+      done.push({ plugin: p.plugin, versions });
+    } catch (err) {
+      reportError("plugin.auto_update", `could not update ${p.plugin} by itself`, { hub: hubId, plugin: p.plugin }, err);
+    }
+  }
+  if (done.length > 0) invalidateHubSettings(hubId);
+  return done;
+}
+
+/**
+ * Updates waiting for an admin on the hub in scope, for the Admin digest's
+ * line: one per plugin whose new version would be able to do something new
+ * (with automatic updates off, every one), with the version it waits on and
+ * when Civic.Social approved it.
+ */
+export async function pendingPluginUpdates(): Promise<
+  Array<{ plugin: string; name: string; version: string; approved_at: string | null; asks_more: boolean }>
+> {
+  const auto = autoUpdateEnabled();
+  return (await behindPlugins())
+    .filter((p) => p.asksMore || !auto)
+    .map((p) => ({ plugin: p.plugin, name: p.name, version: p.behind[0]!.pkg.version, approved_at: p.approvedAt, asks_more: p.asksMore }));
 }
 
 /**

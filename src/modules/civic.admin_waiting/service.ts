@@ -32,6 +32,7 @@ import { problemQueue } from "../../jobs/describe.js";
 import { jobPath, type PluginId } from "../../shared/adminAnchors.js";
 import type { AdminWindow, DigestDetail, DigestLine } from "./models.js";
 import { featureDigestLines, featureQueues } from "../../plugins/features.js";
+import { pendingPluginUpdates } from "../../services/pluginInstall.js";
 
 /** In (since, until], by instant: the database writes "+00:00", JavaScript "Z". */
 function within(t: string | null | undefined, since: string, until: string): boolean {
@@ -166,6 +167,45 @@ async function waitlistLine(since: string, until: string, ui: string): Promise<D
   };
 }
 
+/**
+ * Plugin updates waiting for an admin's Update (2026-12-03): one whose new
+ * version would be able to do something new (an update that asks for nothing
+ * more installs itself). New is a version Civic.Social approved in the window,
+ * by its approval time, which never changes; waiting is every plugin with
+ * one. Like every queue, waiting alone never sends the email, but the line
+ * shows in every digest that goes out while anything waits. One plugin per
+ * detail, with the version and a link to its card. Best-effort: a failed
+ * read leaves the line out rather than the email.
+ */
+export async function pluginUpdatesLine(since: string, until: string, ui: string): Promise<DigestLine | null> {
+  let pending: Awaited<ReturnType<typeof pendingPluginUpdates>>;
+  try {
+    pending = await pendingPluginUpdates();
+  } catch (err) {
+    console.warn(`[admin-waiting] plugin updates unavailable: ${(err as Error).message}`);
+    return null;
+  }
+  const url = `${ui}/admin/settings/plugins`;
+  return {
+    id: "plugin_updates",
+    noun: { one: "plugin update to review", many: "plugin updates to review" },
+    new_count: pending.filter((p) => within(p.approved_at, since, until)).length,
+    waiting: pending.length,
+    flagged: 0,
+    url,
+    ...(pending.length > 0
+      ? {
+          details: pending.map((p) => ({
+            text: p.asks_more
+              ? `${p.name}: version ${p.version} would be able to do something new. It keeps to what you approved until you update it.`
+              : `${p.name}: version ${p.version} is ready. It changes nothing in what it can do.`,
+            url: `${url}#${p.plugin.replace(/_/g, "-")}`,
+          })),
+        }
+      : {}),
+  };
+}
+
 /** Problems listed one by one in the email; the rest are counted. */
 export const JOB_PROBLEMS_LISTED = 5;
 
@@ -278,6 +318,8 @@ export async function adminWindow(since: string, until: string): Promise<AdminWi
   lines.push(...(await featureQueueLines(since, until, ui)));
   lines.push(await editsLine(since, until, sampleIds, ui));
   lines.push(await waitlistLine(since, until, ui));
+  const updates = await pluginUpdatesLine(since, until, ui);
+  if (updates) lines.push(updates);
   const new_total = lines.reduce((sum, l) => sum + l.new_count, 0);
   const notes = await featureNotes(new Date(until));
   return { hub_name: hubDisplayNameSync(), since, until, lines, new_total, notes, empty: new_total === 0 && notes.length === 0 };

@@ -11,7 +11,7 @@ import { sweepHubExports } from "../services/hubExportsStore.js";
 import { closeAllExpired } from "../services/processService.js";
 import { isPluginEnabledSync } from "../services/hubSettings.js";
 import { refreshSamples } from "../services/sampleRefresh.js";
-import { finishWindDowns } from "../services/pluginInstall.js";
+import { autoUpdatePlugins, finishWindDowns } from "../services/pluginInstall.js";
 import { reshuffleOpenBallots } from "../modules/civic.receipts/index.js";
 
 const HOST_JOB_RUNNERS: Readonly<Record<string, JobRunner>> = {
@@ -34,6 +34,15 @@ const HOST_JOB_RUNNERS: Readonly<Record<string, JobRunner>> = {
     // Last: a plugin winding down whose last open item has now closed is
     // switched off (ADR-014). Its own failures are reported, not the job's.
     const woundDown = await finishWindDowns();
+    // Then each plugin behind the deployment whose new version asks for
+    // nothing beyond what the hub approved is updated (2026-12-03). Its own
+    // failures are reported, not the job's.
+    let autoUpdated: Awaited<ReturnType<typeof autoUpdatePlugins>> = [];
+    try {
+      autoUpdated = await autoUpdatePlugins();
+    } catch (err) {
+      console.warn(`[vote_close] automatic plugin updates skipped: ${(err as Error).message}`);
+    }
     const failed = r.failed.length > 0 || reshuffleError !== null;
     return {
       status: failed ? 500 : 200,
@@ -42,6 +51,7 @@ const HOST_JOB_RUNNERS: Readonly<Record<string, JobRunner>> = {
         reshuffled,
         reshuffle_error: reshuffleError,
         ...(woundDown.length > 0 ? { wound_down: woundDown } : {}),
+        ...(autoUpdated.length > 0 ? { auto_updated: autoUpdated } : {}),
       },
     };
   },

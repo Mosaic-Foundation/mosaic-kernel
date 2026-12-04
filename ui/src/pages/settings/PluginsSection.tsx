@@ -108,6 +108,7 @@ export default function PluginsSection() {
       title="Plugins"
       intro={
         <div className="form-hint plugins-intro" data-testid="plugins-intro">
+          <UpdatesWaiting installs={installsRead?.plugins ?? []} />
           <p>
             Install the plugins this hub uses. Before you install one, it shows
             what it will be able to do on this hub and what it will not.
@@ -122,9 +123,12 @@ export default function PluginsSection() {
             everything back as it was.
           </p>
           <p>
-            When Civic.Social checks a new version of a plugin, its card says
-            an update is available. Update shows what will change in what it
-            can do before you take it. Until then it keeps to what you approved.
+            When Civic.Social checks a new version of a plugin that needs
+            nothing beyond what you approved, it updates itself, and its card
+            says so. When a new version would be able to do something new, its
+            card says an update is available, and the daily admin email lists
+            it. Update shows what will change before you take it. Until then it
+            keeps to what you approved.
           </p>
           <p>
             A few of the hub's own features have a plain on and off switch
@@ -151,6 +155,34 @@ export default function PluginsSection() {
         </div>
       )}
     </SectionForm>
+  );
+}
+
+/**
+ * How many installed plugins have an update waiting for the admin, at the top
+ * of the page (2026-12-03), each a link that opens its card. Nothing when none.
+ */
+function UpdatesWaiting({ installs }: { installs: readonly PluginInstall[] }) {
+  const hub = useHub();
+  const waiting = installs.filter((p) => p.update_available && (p.state === "installed" || p.state === "winding_down"));
+  if (waiting.length === 0) return null;
+  return (
+    <p className="plugins-updates-waiting" role="status" data-testid="plugins-updates-waiting">
+      <strong>
+        {waiting.length === 1 ? "1 plugin has an update" : `${waiting.length} plugins have updates`} waiting for you:
+      </strong>{" "}
+      {waiting.map((p, i) => {
+        const id = p.plugin as PluginId;
+        const name = (PLUGIN_SECTION_ORDER as readonly string[]).includes(p.plugin) ? pluginCopy(id, hub).name : p.name;
+        return (
+          <span key={p.plugin}>
+            {i > 0 ? ", " : ""}
+            <Link to={{ hash: pluginAnchor(id) }}>{name}</Link>
+          </span>
+        );
+      })}
+      .
+    </p>
   );
 }
 
@@ -225,6 +257,9 @@ function PluginCard({
                     : "Off"}
           </span>
           {on && setup && <span className="plugin-needs-setup-chip">Needs setup</span>}
+          {install?.update_available && (install.state === "installed" || install.state === "winding_down") && (
+            <span className="plugin-update-chip">Update waiting</span>
+          )}
         </span>
         <span className="plugin-card-what">{pluginCopy(id, hub).what}</span>
         <svg className="plugin-card-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">

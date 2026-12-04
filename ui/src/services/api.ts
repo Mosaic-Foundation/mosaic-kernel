@@ -795,6 +795,8 @@ export interface PluginInstall {
     update: { version: string; adds: string[]; drops: string[] } | null;
     /** The last update, made by Civic.Social because the version is required. */
     required_update: { from: string; to: string; at: string } | null;
+    /** The last update, when the hub took it by itself because it asked for nothing new. */
+    auto_update: { from: string; to: string; at: string } | null;
   }>;
   open: number;
   wind_down_offered: boolean;

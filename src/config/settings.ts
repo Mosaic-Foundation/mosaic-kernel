@@ -55,6 +55,7 @@ export const SETTINGS = s({
   CIVIC_CATALOG_PUBLIC_KEY: { purpose: "The console's catalog key, its public half (base64 DER, as the console's Plugins page shows it): what the hub verifies approvals with. Unset: no key; with CIVIC_CATALOG_SIGNATURES=required nothing mounts.", type: "string", layer: "engine" },
   CIVIC_CATALOG_TRUSTED_KEYS: { purpose: "Retired catalog keys still trusted while the approvals are signed again: comma-separated public keys (base64 DER, as the console shows them).", type: "string", layer: "engine" },
   CIVIC_CATALOG_SIGNATURES: { purpose: "transition: an approved row without a signature still mounts on its hash, a signed one must verify; required: a row without a valid signature is unapproved.", type: "string", layer: "engine", default: "transition" },
+  CIVIC_PLUGIN_AUTO_UPDATE: { purpose: "on: a newer plugin version that asks for nothing beyond what a hub approved updates itself on every hub (the close job, every 15 minutes); one that asks for more waits for the admin's Update. off: every update waits for the admin, as before 2026-12-03.", type: "string", layer: "engine", default: "on" },
 
   // --- Addresses -------------------------------------------------------------
   BASE_URL: { purpose: "The API's own origin outside a hub (scripts, local).", type: "url", layer: "engine", default: "http://localhost:3000" },
