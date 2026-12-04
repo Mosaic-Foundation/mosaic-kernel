@@ -9,6 +9,7 @@ import { FEATURE_UI, featurePageTops, featureSpaceLinks } from "./features";
 import { detailPathOf, pluginOfType } from "./processes/display";
 import { ArchiveSlotProvider } from "./components/archiveSlot";
 import DetailActions from "./components/DetailActions";
+import { ShareSlotProvider } from "./components/shareSlot";
 import ShareBanner from "./components/ShareBanner";
 import { isBetaPublicPath } from "./config/betaPublicPaths";
 import Nav from "./components/Nav";
@@ -112,14 +113,17 @@ function processRoutes() {
   return PROCESS_UI.flatMap((ui) => {
     const plugin = pluginOfType(ui.type);
     // The type's detail page (its manifest's detailPath) carries the
-    // framework's archive control (components/archiveSlot.tsx).
+    // framework's share row and archive control (components/shareSlot.tsx,
+    // components/archiveSlot.tsx).
     const detail = detailPathOf(ui.type, ":id");
     return ui.routes.filter((r) => r.path !== PROCESS_LINK).map((r) => {
       const element =
         r.path === detail && !r.admin ? (
-          <ArchiveSlotProvider type={ui.type} row={DetailActions}>
-            {r.element}
-          </ArchiveSlotProvider>
+          <ShareSlotProvider type={ui.type} share={ui.share}>
+            <ArchiveSlotProvider type={ui.type} row={DetailActions}>
+              {r.element}
+            </ArchiveSlotProvider>
+          </ShareSlotProvider>
         ) : (
           r.element
         );
@@ -143,9 +147,11 @@ const processLinkPages: ProcessLinkPage[] = PROCESS_UI.flatMap((ui) =>
       plugin: pluginOfType(ui.type),
       element:
         detailPathOf(ui.type, ":id") === PROCESS_LINK ? (
-          <ArchiveSlotProvider type={ui.type} row={DetailActions}>
-            {r.element}
-          </ArchiveSlotProvider>
+          <ShareSlotProvider type={ui.type} share={ui.share}>
+            <ArchiveSlotProvider type={ui.type} row={DetailActions}>
+              {r.element}
+            </ArchiveSlotProvider>
+          </ShareSlotProvider>
         ) : (
           r.element
         ),

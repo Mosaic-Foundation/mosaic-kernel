@@ -7,6 +7,7 @@ import {
   type ShareMoment,
 } from "./shareMomentBus";
 import MastodonShare from "./MastodonShare";
+import { useClaimShareSlot } from "./shareSlotContext";
 import "./ShareButton.css";
 
 /** A one-off "consider sharing this" callout pointed at the bar. Passed on
@@ -41,6 +42,9 @@ export interface ShareButtonProps {
 }
 
 export default function ShareButton({ title, url, nudge, processId }: ShareButtonProps) {
+  // On a type's detail page, this is the page's share row: the framework's
+  // (shareSlot.tsx) stands down.
+  useClaimShareSlot();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [callout, setCallout] = useState<string | null>(null);

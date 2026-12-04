@@ -98,6 +98,14 @@ describe("buildShareMeta — generic default", () => {
     expect(findShareImage(proc({ state: { banner_image_alt: "not an image" } }))).toBeNull();
   });
 
+  it("reads a picture kept as an image object (an event's), after any *image_url", () => {
+    const pic = "https://x/storage/types/civic.event/e.jpg";
+    expect(findShareImage(proc({ type: "civic.event", state: { image: { url: pic, alt: "" } } }))).toBe(pic);
+    expect(findShareImage(proc({ state: { image: { url: "/obj.jpg" }, image_url: "/str.jpg" } }))).toBe("/str.jpg");
+    expect(findShareImage(proc({ state: { image: null } }))).toBeNull();
+    expect(findShareImage(proc({ state: { image: { url: "  " } } }))).toBeNull();
+  });
+
   it("resolves every registered type through its own detail path", () => {
     for (const handler of getAllHandlers()) {
       const p = proc({

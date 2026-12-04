@@ -130,6 +130,14 @@ export interface ProcessUi {
   linkRelation?: RelationType;
   /** What this type's package adds to the kernel's own pages, while its plugin is on. */
   contributes?: PackageContributions;
+  /**
+   * Sharing on its item page. Unset (the usual): the framework draws the
+   * share row at the top of the page (components/shareSlot.tsx), and a page
+   * that draws its own ShareButton takes its place. "own": the page decides
+   * when to offer sharing, and the framework never draws the row (a vote
+   * hides it once voting closes).
+   */
+  share?: "own";
 }
 
 /**

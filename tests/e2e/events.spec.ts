@@ -576,6 +576,21 @@ for (const vp of VIEWPORTS) {
       expect(gone.status()).toBe(404);
     });
 
+    test("an event's page has the share row, from the framework: one row, sharing the event's link and title", async ({ request, page }) => {
+      const event = await makeEvent(request, DEMO, await maker(`share-${vp.label}`), `Share me ${vp.label} ${run}`, localTime(13, 18, 0), localTime(13, 19, 0));
+      await residentOn(DEMO, `share-reader-${vp.label}`, page);
+      await page.goto(`${originOf(DEMO)}/events/${event.id}`);
+      await expect(page.getByRole("heading", { name: event.title })).toBeVisible();
+      const row = page.getByTestId("framework-share-row");
+      await expect(row).toHaveCount(1);
+      await expect(page.locator(".share-row")).toHaveCount(1);
+      await expect(row.getByRole("button", { name: "Copy link" })).toBeVisible();
+      // What the row shares is what a link preview shows.
+      const meta = await request.get(`${apiOf(DEMO)}/share/meta?page=${encodeURIComponent(`/events/${event.id}`)}`, { headers: headers(DEMO, "") });
+      expect(meta.status()).toBe(200);
+      expect((await meta.json()).title).toBe(event.title);
+    });
+
     test("at its limit, someone not going sees Full with the count", async ({ request, page, browser }) => {
       const event = await makeEvent(
         request, DEMO, await maker(`full-${vp.label}`), `Small table ${vp.label} ${run}`, localTime(6, 12, 0), localTime(6, 13, 0), { capacity: 1 },
