@@ -2711,23 +2711,44 @@
 /* --- Completed vote card with brief status --- */
 
 /* The whole card is a link to the vote, and a link can't hold another link,
-   so the results link stays a sibling but is drawn inside the card's
-   bottom-right corner (Adam, Dec 4 2026). The card gets room for it at the
-   bottom so it never sits on top of the meta line. */
+   so the results link stays a sibling, drawn over the card on the same row as
+   the date and vote count, right-aligned (Adam, Dec 4 2026). The meta line
+   keeps clear of it on the right so the two never overlap; on a narrow phone
+   the link drops to its own row at the bottom of the card instead. */
 .completed-vote-card {
   position: relative;
 }
 
-.completed-vote-card .process-card {
-  padding-bottom: calc(var(--space-4) + var(--space-8));
+.completed-vote-card .process-card-meta {
+  padding-right: calc(var(--space-8) * 6 + var(--space-2));
 }
 
 .completed-vote-brief-row {
   position: absolute;
   right: calc(var(--card-padding) - var(--space-2-5));
-  bottom: var(--space-3);
+  bottom: calc(var(--space-4) - var(--space-1));
   display: flex;
   justify-content: flex-end;
+}
+
+/* The link carries its own padding; the chip has a border, so it lines up
+   with the card's edge by itself. */
+.completed-vote-brief-row > .brief-pending-chip {
+  margin-right: var(--space-2-5);
+}
+
+@media (max-width: 480px) {
+  .completed-vote-card .process-card-meta {
+    padding-right: 0;
+  }
+
+  .completed-vote-card .process-card {
+    padding-bottom: calc(var(--space-4) + var(--space-8));
+  }
+
+  .completed-vote-brief-row {
+    bottom: var(--space-3);
+  }
 }
 
 .brief-link {
