@@ -24,6 +24,8 @@ export type DigestLineId =
   | "meeting_summaries"
   | "edits"
   | "waitlist"
+  /** Plugin updates that would be able to do something new, waiting for an admin's Update (2026-12-03). */
+  | "plugin_updates"
   /** A feature queue's, by its name (FeatureQueue: Feedback's "feedback"). */
   | (string & {});
 

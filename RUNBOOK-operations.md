@@ -277,6 +277,7 @@ refused in production (`src/config/devFlags.ts`).
 | `CIVIC_CATALOG_PUBLIC_KEY` | engine | string | no |  | The console's catalog key, its public half (base64 DER, as the console's Plugins page shows it): what the hub verifies approvals with. Unset: no key; with CIVIC_CATALOG_SIGNATURES=required nothing mounts. |
 | `CIVIC_CATALOG_TRUSTED_KEYS` | engine | string | no |  | Retired catalog keys still trusted while the approvals are signed again: comma-separated public keys (base64 DER, as the console shows them). |
 | `CIVIC_CATALOG_SIGNATURES` | engine | string | no | `transition` | transition: an approved row without a signature still mounts on its hash, a signed one must verify; required: a row without a valid signature is unapproved. |
+| `CIVIC_PLUGIN_AUTO_UPDATE` | engine | string | no | `on` | on: a newer plugin version that asks for nothing beyond what a hub approved updates itself on every hub (the close job, every 15 minutes); one that asks for more waits for the admin's Update. off: every update waits for the admin, as before 2026-12-03. |
 | `BASE_URL` | engine | url | no | `http://localhost:3000` | The API's own origin outside a hub (scripts, local). |
 | `CIVIC_UI_BASE_URL` | engine | url | no | `BASE_URL` | The UI's origin when it differs from the API's (local preview, the start page's handoff). |
 | `CIVIC_ALLOWED_ORIGINS` | engine | urls | **in production** |  | Extra CORS origins, comma-separated. Unset outside production allows any origin. |

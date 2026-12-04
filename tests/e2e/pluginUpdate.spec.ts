@@ -5,7 +5,10 @@
  *     without a written summary, and the conversation's page says why;
  *   - the Briefs card says an update is available and that until then it
  *     keeps to what was approved; Update shows what changes, in the Install
- *     words, and afterwards the card no longer offers it.
+ *     words, and afterwards the card no longer offers it;
+ *   - while it waits, the top of the page counts it and its card is marked
+ *     "Update waiting" (2026-12-03: an update that asks for nothing new
+ *     installs itself; tests/api/pluginPackages.test.ts).
  *
  * On whichever hub `localhost` resolves to (Athens on the local stack with
  * CI's env). The hub's Briefs record is put back to the version this
@@ -62,10 +65,14 @@ test.describe("Update on the Plugins page", () => {
     await page.goto("/admin/settings/plugins#brief");
     const intro = page.getByTestId("plugins-intro");
     await expect(intro).toContainText("To remove one, choose Wind down or Stop now.");
-    await expect(intro).toContainText("Update shows what will change in what it can do before you take it.");
+    await expect(intro).toContainText("Update shows what will change before you take it.");
+    // An update that asks for more waits for the admin: counted at the top, and marked on the card.
+    await expect(page.getByTestId("plugins-updates-waiting")).toContainText("waiting for you");
+    await expect(page.getByTestId("plugins-updates-waiting").getByRole("link", { name: "Briefs" })).toBeVisible();
     await expect(intro).not.toContainText("Switch off anything this hub does not use");
 
     const card = page.getByRole("region", { name: "Briefs", exact: true });
+    await expect(card.getByText("Update waiting", { exact: true })).toBeVisible();
     await expect(card.getByText(/Update available/)).toBeVisible();
     await expect(card.getByText(new RegExp(`version ${BRIEF_RE}\\. Until you update, it keeps to what you approved`))).toBeVisible();
     await card.getByRole("button", { name: "Update…" }).click();
@@ -77,6 +84,8 @@ test.describe("Update on the Plugins page", () => {
     await dialog.getByRole("button", { name: "Update", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(card.getByText(/Update available/)).toHaveCount(0);
+    await expect(card.getByText("Update waiting", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("plugins-updates-waiting")).toHaveCount(0);
     await expect(card.getByText(new RegExp(`version ${BRIEF_RE}`))).toBeVisible();
 
     const [after] = (await localRest(`${filter}&select=version,upgraded_from`)) as Array<{ version: string; upgraded_from: string }>;
