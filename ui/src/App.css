@@ -2705,16 +2705,24 @@
 
 /* --- Completed vote card with brief status --- */
 
+/* The whole card is a link to the vote, and a link can't hold another link,
+   so the results link stays a sibling but is drawn inside the card's
+   bottom-right corner (Adam, Dec 4 2026). The card gets room for it at the
+   bottom so it never sits on top of the meta line. */
 .completed-vote-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  position: relative;
+}
+
+.completed-vote-card .process-card {
+  padding-bottom: calc(var(--space-4) + var(--space-8));
 }
 
 .completed-vote-brief-row {
+  position: absolute;
+  right: calc(var(--card-padding) - var(--space-2-5));
+  bottom: var(--space-3);
   display: flex;
   justify-content: flex-end;
-  padding: 0 var(--space-1);
 }
 
 .brief-link {
