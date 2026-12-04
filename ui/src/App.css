@@ -819,6 +819,11 @@
 
 /* The share callout drops below the buttons; make room for it so it does
  * not sit on the supporter count that follows (review R33). */
+/* The framework's row (shareSlot.tsx) sits above the page, not inside it. */
+.process-share-row--host {
+  margin: 0 0 var(--space-4);
+}
+
 .process-share-row:has(.share-callout) {
   margin-bottom: var(--space-20);
 }

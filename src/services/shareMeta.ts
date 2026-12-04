@@ -28,7 +28,11 @@ export function parseDetailPath(pathname: string): { section: string; id: string
   return { section, id };
 }
 
-/** First `*image_url` string found on state, state.content, or content. */
+/**
+ * First `*image_url` string found on state, state.content, or content; failing
+ * that, the first `*image` object's `url` there (an event keeps its picture
+ * as `image: { url, alt }`, so its link preview showed the hub banner).
+ */
 export function findShareImage(process: Process): string | null {
   const bags: unknown[] = [
     process.state,
@@ -41,6 +45,14 @@ export function findShareImage(process: Process): string | null {
       if (/image_url$/.test(key) && typeof value === "string" && value.trim()) {
         return value.trim();
       }
+    }
+  }
+  for (const bag of bags) {
+    if (!bag || typeof bag !== "object") continue;
+    for (const [key, value] of Object.entries(bag as Record<string, unknown>)) {
+      if (!/image$/.test(key) || !value || typeof value !== "object") continue;
+      const url = (value as { url?: unknown }).url;
+      if (typeof url === "string" && url.trim()) return url.trim();
     }
   }
   return null;
