@@ -61,6 +61,7 @@ hosting (Vercel, Supabase), stay in `civic-hub`.
 - [Architecture](docs/ARCHITECTURE.md): the kernel, its services, plugins and space types, and where the edge runs.
 - [Rules](docs/RULES.md): the eight rules that keep the kernel a kernel.
 - [Building a plugin](docs/PLUGINS.md): what a plugin is and where to start.
+- [Plugin roadmap](docs/PLUGIN-ROADMAP.md): plugins that are planned but not built yet.
 - [Versions and conformance](docs/VERSIONING.md): releases, compatibility, and the four test layers.
 - [Identity](docs/IDENTITY.md): what identity the kernel owns, and the outside groups Mosaic works with.
 - [The split trial](docs/SPLIT-TRIAL.md): how this repository is being tried out before anything switches.
