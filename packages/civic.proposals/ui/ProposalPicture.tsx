@@ -5,7 +5,7 @@
 // ones (as announcements and projects use).
 
 import { useState } from "react";
-import { PostFeaturedImage, PostImagePicker } from "@civic-social/plugin-sdk/ui";
+import { Button, Fieldset, Note, PostFeaturedImage, PostImagePicker } from "@civic-social/plugin-sdk/ui";
 import "./Propose.css";
 import { setProposalImage, uploadProposalImage, type CivicProposalDetail, type ProposalImage } from "./api";
 
@@ -51,17 +51,15 @@ export default function ProposalPicture({ proposal, canChange, onView }: Props) 
 
       {canChange && !editing && (
         <p className="proposal-picture-change">
-          <button type="button" className="btn-secondary" onClick={open}>
+          <Button size="sm" onClick={open}>
             {image ? "Change picture" : "Add a picture"}
-          </button>
+          </Button>
         </p>
       )}
 
       {canChange && editing && (
-        <div className="proposal-picture-editor">
-          <p className="proposal-picture-note">
-            A picture helps people see what you mean. Your words stay as they are.
-          </p>
+        <Fieldset legend="Picture" className="proposal-picture-editor">
+          <Note>A picture helps people see what you mean. Your words stay as they are.</Note>
           <PostImagePicker
             imageUrl={working?.url ?? null}
             imageAlt={working?.alt ?? null}
@@ -72,14 +70,14 @@ export default function ProposalPicture({ proposal, canChange, onView }: Props) 
           />
           {error && <p className="form-error">{error}</p>}
           <div className="proposal-picture-actions">
-            <button type="button" className="btn-primary" onClick={() => void save()} disabled={saving || unchanged} aria-busy={saving}>
+            <Button variant="primary" onClick={() => void save()} disabled={saving || unchanged} aria-busy={saving}>
               {saving ? "Saving..." : "Save picture"}
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setEditing(false)} disabled={saving}>
+            </Button>
+            <Button onClick={() => setEditing(false)} disabled={saving}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Fieldset>
       )}
     </>
   );

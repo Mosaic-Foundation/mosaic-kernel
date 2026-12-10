@@ -52,20 +52,13 @@
   color: var(--color-text-muted);
 }
 
-/* A proposal's picture: the button to add or change it, and its editor. */
+/* A proposal's picture: the button to add or change it, and its editor
+   (layout only; the look is the kit's). */
 .proposal-picture-change {
   margin: var(--space-2) 0 var(--space-4);
 }
 .proposal-picture-editor {
   margin: var(--space-3) 0 var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-.proposal-picture-note {
-  margin: 0 0 var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
 }
 .proposal-picture-actions {
   display: flex;
