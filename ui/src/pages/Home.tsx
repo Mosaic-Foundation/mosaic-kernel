@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import HubInfo from "../components/HubInfo";
 import WelcomeBanner from "../components/WelcomeBanner";
 import AdminSetupCard from "../components/AdminSetupCard";
@@ -11,6 +12,8 @@ import Feed from "../components/Feed";
 import FeedFilter from "../components/FeedFilter";
 import { useHub } from "../config/hub";
 import { feedFilterRequest, useFeedFilter } from "../components/feedFilterState";
+import { featureFeedTops } from "../features";
+import { useRightColumn } from "../aside/useRightColumn";
 
 export default function Home() {
   // CTA-gate (design decision 2026-08-28): the create buttons are
@@ -24,6 +27,10 @@ export default function Home() {
   const filter = feedFilterRequest(hub, active);
   const [showPicker, setShowPicker] = useState(false);
   const { isAdmin } = useAuth();
+  // Where the right column isn't drawn, a feature's card goes above the
+  // feed instead (Pinning's Pinned card on a phone; Adam, 2026-12-09).
+  const rightColumn = useRightColumn(useLocation().pathname);
+  const feedTops = rightColumn ? [] : featureFeedTops(hub.plugins.enabled);
 
   return (
     <div className="page page-home">
@@ -55,6 +62,9 @@ export default function Home() {
         <ProcessPicker onDismiss={() => setShowPicker(false)} />
       )}
 
+      {feedTops.map(({ feature, Top }) => (
+        <Top key={feature} />
+      ))}
       <FeedFilter active={active} onChange={setActive} />
       <Feed
         surface={filter.surface}

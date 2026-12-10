@@ -1,0 +1,141 @@
+/* The Pinned card at the top of the feed (PinnedFeedCard.tsx): short rows,
+   one line each, and a fold to a single line. Tokens only. */
+
+.pinned-feed {
+  display: grid;
+  /* minmax(0, …): the one-line titles cut with an ellipsis instead of
+     widening the card past the screen. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.pinned-feed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pinned-feed-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-heading-size);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.pinned-feed-fold,
+.pinned-feed-open {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pinned-feed-fold {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font-size: var(--text-small-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+.pinned-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pinned-feed-list li {
+  margin: 0;
+}
+
+/* One line: the Urgent mark and the title, cut with an ellipsis. */
+.pinned-feed-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.pinned-feed-row:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.pinned-feed-row:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: var(--space-px);
+}
+
+.pinned-feed-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-semibold);
+}
+
+.pinned-feed-row .status-badge {
+  flex: 0 0 auto;
+}
+
+
+.pinned-feed-all {
+  justify-self: start;
+  font-size: var(--text-small-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Folded: one line, the whole of it a button that opens the card. */
+.pinned-feed--folded {
+  margin-bottom: var(--space-4);
+}
+
+.pinned-feed-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.pinned-feed-open:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: var(--space-px);
+}
+
+.pinned-feed-open-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.pinned-feed-count {
+  flex: 1 1 auto;
+  font-size: var(--text-small-size);
+  color: var(--color-text-muted);
+}
+
+.pinned-feed-open-hint {
+  font-size: var(--text-small-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+}
