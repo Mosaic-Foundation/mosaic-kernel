@@ -696,6 +696,8 @@ const WRITE_PLAN: Record<string, WritePlan> = {
   "POST /deliberations/:processId/close": { body: { note: "Closed early by a test." } },
   "POST /proposals/:id/support": { body: {} },
   "DELETE /proposals/:id/support": {},
+  // A proposal's picture (2026-12-09): clearing it is enough to try the write.
+  "PUT /proposals/:id/image": { body: { image: null } },
   // A reporting key (ADR-016): Floyd's ids are never one of Athens's keys.
   "POST /admin/analytics/keys/:id/revoke": { body: {} },
   // One sample at a time (admin menu slice): Floyd's ids are never Athens's samples.

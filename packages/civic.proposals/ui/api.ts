@@ -3,12 +3,14 @@
 
 import {
   apiRequest,
+  apiUpload,
   askAboutYouFirst,
   type ClosedEarly,
   type DraftCategory,
   type DraftSuggestion,
   type EarlyCloseOffer,
   type ProposedLink,
+  type UploadedImage,
 } from "@civic-social/plugin-sdk/ui";
 
 
@@ -80,8 +82,17 @@ export interface CivicProposalDetail {
   closes_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Its picture, when it has one (its author or an admin adds it). */
+  image?: ProposalImage | null;
+  /** Whether the reader wrote it (they may add or change its picture). */
+  is_creator?: boolean;
   /** Seeded sample content (Phase 7): present and true for planted rows. */
   is_sample?: boolean;
+}
+
+export interface ProposalImage {
+  url: string;
+  alt: string;
 }
 
 /** List proposals (optional status filter) */
@@ -110,6 +121,19 @@ export function unsupportCivicProposal(
   proposalId: string,
 ): Promise<{ support_count: number; status: string; view: CivicProposalDetail | null }> {
   return apiRequest("DELETE", `/proposals/${proposalId}/support`);
+}
+
+/** Upload a picture for a proposal through the hub's route for this type. */
+export function uploadProposalImage(file: Blob): Promise<UploadedImage> {
+  return apiUpload("/upload/process-image/civic.proposal", file);
+}
+
+/** Add, change or remove a proposal's picture (its author or an admin). */
+export function setProposalImage(
+  proposalId: string,
+  image: ProposalImage | null,
+): Promise<{ view: CivicProposalDetail | null }> {
+  return apiRequest("PUT", `/proposals/${proposalId}/image`, { image });
 }
 
 /** A proposal draft, as the drafting form edits it. */

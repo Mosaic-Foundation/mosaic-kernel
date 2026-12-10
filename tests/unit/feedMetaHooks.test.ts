@@ -86,7 +86,18 @@ describe("feedMeta hooks", () => {
     });
   });
 
-  it("proposal has no hook", () => {
-    expect(getProcessHandler("civic.proposal")?.feedMeta).toBeUndefined();
+  it("proposal: its picture as the image, none when it has none", () => {
+    expect(meta("civic.proposal", { title: "T", description: "D", image: { url: "u", alt: "a" } })).toEqual({
+      title: "T",
+      description: "D",
+      imageUrl: "u",
+      imageAlt: "a",
+    });
+    expect(meta("civic.proposal", { title: "T", description: "D", image: null })).toEqual({
+      title: "T",
+      description: "D",
+      imageUrl: null,
+      imageAlt: null,
+    });
   });
 });

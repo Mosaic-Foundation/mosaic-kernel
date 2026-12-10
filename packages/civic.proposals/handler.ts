@@ -27,6 +27,7 @@ import {
   isPastDeadline,
   inputs,
   type BriefContent,
+  type FeedProcessMeta,
   draftsOf,
   hubContext,
   endOfDayIn,
@@ -44,6 +45,7 @@ import { emitProposalClosed } from "./events.js";
 import { proposalAssistantConfig } from "./assistantConfig.js";
 import { proposalDraftKind } from "./draftKind.js";
 import { PROPOSAL_MANIFEST } from "./manifest.js";
+import { imageOnState, proposalImageOf, type ProposalImage } from "./image.js";
 
 // What the people taking part are called on this hub (review R29, 2026-10-07).
 const hubNoun = (n: number): string => hubContext().participantNoun(n);
@@ -114,6 +116,17 @@ const proposalAdapter: ProcessHandler = {
         await afterActionCommits(() => markProposalClosed(id));
         return { status: "closed" };
       }
+      case "process.set_image": {
+        // The words stay as people supported them; only the picture changes.
+        // It lives on the process row's state ({ url, alt }), where the share
+        // preview already looks for one (services/shareMeta.ts).
+        const image = proposalImageOf((action.payload ?? {}).image);
+        const state = { ...((process.state ?? {}) as Record<string, unknown>) };
+        if (image) state.image = image;
+        else delete state.image;
+        process.state = state;
+        return { image };
+      }
       default:
         throw new ValidationError(
           "That action isn't supported on a proposal.",
@@ -135,7 +148,27 @@ const proposalAdapter: ProcessHandler = {
     // closed at its deadline (readAsClosed) shows closed while its row still
     // says submitted; once the job closes it, the row says closed too.
     const status = process.status === "closed" && rest.status === "submitted" ? "closed" : rest.status;
-    return { ...rest, status, type: process.definition.type, created_by: submitted_by ?? process.createdBy };
+    const creator = submitted_by ?? process.createdBy;
+    return {
+      ...rest,
+      status,
+      type: process.definition.type,
+      created_by: creator,
+      image: imageOnState(process),
+      // Whether the reader wrote it (they may add or change its picture).
+      is_creator: Boolean(actor) && actor === creator,
+    };
+  },
+
+  // The feed card's fields, from the public read model: its picture.
+  feedMeta(model: Record<string, unknown>): FeedProcessMeta {
+    const image = model.image as ProposalImage | null | undefined;
+    return {
+      title: typeof model.title === "string" ? model.title : undefined,
+      description: typeof model.description === "string" ? model.description : undefined,
+      imageUrl: image?.url ?? null,
+      imageAlt: image?.alt ?? null,
+    };
   },
 
   getSummary(process: Process): Record<string, unknown> {

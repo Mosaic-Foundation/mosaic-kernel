@@ -73,3 +73,15 @@ export const handleUnsupportProposal = route(async (req, res) => {
   const { result } = await ownProcesses().actOn(res, id, "process.unsupport");
   res.json({ support_count: result.support_count, status: result.status, view: await ownProcesses().view(res, id) });
 });
+
+/**
+ * PUT /proposals/:id/image — add, change or remove the proposal's picture
+ * ({ image: { url, alt } | null }): process.set_image, which its descriptor
+ * opens to the author and admins only. The words are never touched.
+ */
+export const handleSetProposalImage = route(async (req, res) => {
+  const id = req.params.id as string;
+  const image = (req.body as { image?: unknown } | undefined)?.image ?? null;
+  await ownProcesses().actOn(res, id, "process.set_image", { image });
+  res.json({ view: await ownProcesses().view(res, id) });
+});

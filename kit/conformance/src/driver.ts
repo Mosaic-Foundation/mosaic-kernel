@@ -378,6 +378,17 @@ export async function setPlugin(hub: Hub, plugin: string, on: boolean): Promise<
   if (res.status !== 200) throw new Error(`switching plugin ${plugin} answered ${res.status} ${JSON.stringify(res.body)}`);
 }
 
+/**
+ * The admin's Update for one plugin (POST /admin/hub/plugins/:plugin/update):
+ * the hub records the grant of the version it runs. Nothing to update is not
+ * an error. A step that needs what a newer grant adds (its picture's store)
+ * asks for it first, as the hub's admin would.
+ */
+export async function updatePlugin(hub: Hub, plugin: string): Promise<void> {
+  const res = await call("POST", `/admin/hub/plugins/${encodeURIComponent(plugin)}/update`, hub.host, {}, await admin(hub));
+  if (res.status !== 200) throw new Error(`updating plugin ${plugin} answered ${res.status} ${JSON.stringify(res.body)}`);
+}
+
 /** The in-memory Polis (CIVIC_POLIS_FAKE=on): its mode and the calls it saw. */
 export async function fakePolis(
   hub: Hub,

@@ -36,6 +36,8 @@ describe("the Civic Hub's palette", () => {
       [
         "vote-open", "vote-closed", "vote-results", "meeting", "wordcloud", "project-created", "project-updated",
         "conversation", "conversation-results", "announcement", "announcement-author", "news", "brief",
+        // A proposal's picture (2026-12-09).
+        "proposal",
       ].sort(),
     );
   });
