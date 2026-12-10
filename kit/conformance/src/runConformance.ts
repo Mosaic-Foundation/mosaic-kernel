@@ -121,6 +121,7 @@ import {
   resident,
   reviewOf,
   setPlugin,
+  updatePlugin,
   submitDraft,
   uniqueTitle,
   type Hub,
@@ -947,6 +948,9 @@ function sdkSurfaceSteps(d: ProcessTypeDescriptor, facts: HostFacts, touched: Ar
         return;
       }
       expect(manifest.capabilities.adapters, `${d.type}: uploads need the objectStore adapter in its grant`).toContain("objectStore");
+      // A hub that installed an earlier version keeps that version's grant
+      // until its admin updates (Proposals 0.4.0 added the store): update.
+      await updatePlugin(BETA, d.plugin);
       const ok = await callUpload(path, BETA.host, image, "image/png", someone.token);
       expect(ok.status, JSON.stringify(ok.body)).toBe(201);
       expect(ok.body).toMatchObject({ width: 400, height: 300, mime: "image/png" });
