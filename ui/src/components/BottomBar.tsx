@@ -1,8 +1,11 @@
 // The phone's bar (navigation slice, 2026-10-14): fixed to the bottom of the
 // screen at phone width, under either Navigation setting. Five tabs: the
 // first four sections in the hub's Section order (Feed first), each an icon
-// and its short label (the registry's, else its name), then More, which
-// opens the sheet with everything else. The current tab is marked with
+// and its short label (the registry's, else its name), then Menu, which
+// opens the sheet with everything else. Menu, with three bars, since the
+// launch review (Adam, 2026-12-09): "•••" More read as the browser's own
+// button on an iPhone, where Chrome's toolbar sits right under the bar. The
+// code still calls it More (MoreSheet, data-nav-id="more"). The current tab is marked with
 // aria-current="page" and drawn with a shape and weight as well as colour.
 // Drafting forms hide it (DraftingForm.css), so the form keeps its focused
 // screen and its own Submit bar.
@@ -76,10 +79,10 @@ export function BarTabs({
   // Something in the sheet needs you: reviews for an admin, your own submissions.
   const attention = data.reviews + data.mySubmissions + data.editNotifs.length;
   const moreLabel = moreOpen
-    ? "Close More"
+    ? "Close Menu"
     : attention > 0
-      ? `More, ${attention} need${attention === 1 ? "s" : ""} your attention`
-      : "More";
+      ? `Menu, ${attention} need${attention === 1 ? "s" : ""} your attention`
+      : "Menu";
 
   return (
     <ul className="bottom-bar-tabs">
@@ -109,10 +112,10 @@ export function BarTabs({
           data-nav-id="more"
         >
           <span className="bottom-bar-icon">
-            <NavIcon name={moreOpen ? "close" : "more"} />
+            <NavIcon name={moreOpen ? "close" : "menu"} />
             {!moreOpen && attention > 0 && <span className="bottom-bar-dot" aria-hidden="true" />}
           </span>
-          <span className="bottom-bar-label">More</span>
+          <span className="bottom-bar-label">Menu</span>
         </button>
       </li>
     </ul>

@@ -468,8 +468,8 @@ function NavigationFields({ f }: { f: FormApi }) {
           <HelpButton k="nav.section_order" label="Section order" />
         </div>
         <p className="form-hint">
-          The order of the sections everywhere they appear: the sidebar, the tabs and More. Feed is always first. On a
-          phone, the first four are the tabs on the bar at the bottom; the rest are under More.
+          The order of the sections everywhere they appear: the sidebar, the tabs and Menu. Feed is always first. On a
+          phone, the first four are the tabs on the bar at the bottom; the rest are under Menu.
         </p>
         <ol className="nav-order" aria-labelledby="nav-order-label">
           {sections.map((s, i) => (
@@ -505,7 +505,7 @@ function NavigationFields({ f }: { f: FormApi }) {
         </ol>
         <p className="nav-order-preview">
           <span className="form-hint">The phone&apos;s bar: </span>
-          {bar.map((s) => s.short).join(" · ")} · More
+          {bar.map((s) => s.short).join(" · ")} · Menu
         </p>
         {stored && (
           <button

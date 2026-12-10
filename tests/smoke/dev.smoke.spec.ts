@@ -667,7 +667,7 @@ test("a feed item carries its type's pill; the phone's bar and More (closing fro
     await expect(r.getByTestId("feed-type-pill").first()).toBeVisible({ timeout: 20_000 });
   }
   const bar = r.getByRole("navigation", { name: "Sections", exact: true });
-  await expect(bar.locator(".bottom-bar-label").last()).toHaveText("More");
+  await expect(bar.locator(".bottom-bar-label").last()).toHaveText("Menu");
   await expect(bar.locator(".bottom-bar-label")).toHaveCount(5);
   await expect(bar.locator('[aria-current="page"]')).toHaveText("Feed");
   await bar.locator('[data-nav-id="more"]').click();
