@@ -71,6 +71,12 @@ export interface FeatureUi {
     /** The number beside it ("Members 7,925"); null shows none. Read on load and sign-in. */
     count?: () => Promise<number | null>;
   };
+  /**
+   * Drawn at the top of the feed, above its filters, where the right column
+   * isn't drawn (aside/useRightColumn.ts): Pinning's short Pinned card on a
+   * phone. At 1280px in Three columns the feature's right-column card has it.
+   */
+  feedTop?: ComponentType;
   /** Drawn on Home under the tagline, before "Share this hub" (Members' count and faces). */
   homeBlock?: ComponentType;
   /** A line in the right column's About card, under the place (Members' count). */
@@ -170,6 +176,11 @@ export function featureSectionCounters(
 /** The Home blocks of the features that are on. */
 export function featureHomeBlocks(enabled: (id: PluginId) => boolean): ReadonlyArray<{ feature: PluginId; Block: ComponentType }> {
   return FEATURE_UI.flatMap((u) => (u.homeBlock && enabled(u.feature) ? [{ feature: u.feature, Block: u.homeBlock }] : []));
+}
+
+/** The feed tops of the features that are on. */
+export function featureFeedTops(enabled: (id: PluginId) => boolean): ReadonlyArray<{ feature: PluginId; Top: ComponentType }> {
+  return FEATURE_UI.flatMap((u) => (u.feedTop && enabled(u.feature) ? [{ feature: u.feature, Top: u.feedTop }] : []));
 }
 
 /** The About card lines of the features that are on. */
