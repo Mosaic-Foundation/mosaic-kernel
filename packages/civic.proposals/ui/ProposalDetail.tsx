@@ -23,12 +23,13 @@ import {
   formatDate,
   ResultsBreakdown,
 } from "@civic-social/plugin-sdk/ui";
+import ProposalPicture from "./ProposalPicture";
 import { getCivicProposal, supportCivicProposal, unsupportCivicProposal, type CivicProposalDetail } from "./api";
 
 
 export default function ProposalDetail() {
   const { id } = useParams<{ id: string }>();
-  const { actorId } = useViewer();
+  const { actorId, isAdmin } = useViewer();
   const { requireAuth, showAuthModal, closeAuthModal, handleAuthComplete } = useRequireAuth();
   const action = useAction("Your support didn't go through. Please try again.");
   const supporting = action.busy;
@@ -92,6 +93,13 @@ export default function ProposalDetail() {
       />
 
       <BriefPointer processId={proposal.id} />
+
+      {/* Its picture; its author or an admin may add or change it. */}
+      <ProposalPicture
+        proposal={proposal}
+        canChange={proposal.status !== "archived" && (Boolean(proposal.is_creator) || isAdmin)}
+        onView={(view) => (view ? setProposal(view) : fetchProposal())}
+      />
 
       {proposal.description && (
         <RichText className="process-description" text={proposal.description} />

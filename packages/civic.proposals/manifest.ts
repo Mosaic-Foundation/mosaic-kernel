@@ -51,6 +51,29 @@ const descriptor = defineDescriptor({
       // written after the process row commits.
       retry_safe: true,
     },
+    {
+      // A picture for the proposal (Adam, 2026-12-09). The words stay locked
+      // once people have supported them; only the picture can be added,
+      // changed or removed, by its author or an admin.
+      name: "process.set_image",
+      description: "Add, change or remove the proposal's picture",
+      callers: ["creator", "admin"],
+      from: ["active", "closed"],
+      to: null,
+      emits: [],
+      input_schema: {
+        type: "object",
+        properties: {
+          image: {
+            type: ["object", "null"],
+            properties: { url: { type: "string" }, alt: { type: "string" } },
+          },
+        },
+        required: ["image"],
+        examples: [{ image: null }],
+      },
+      retry_safe: true,
+    },
   ],
   emits: [
     "civic.proposal.submitted",
@@ -92,6 +115,8 @@ export const PROPOSAL_MANIFEST = defineManifest({
     { name: "proposal_supports", rows: "export", key: ["proposal_id", "user_id"], holds: "who supports each proposal" },
     { name: "proposal_drafts", rows: "export", key: ["id"], holds: "residents' unfinished proposal drafts" },
   ],
+  // Its picture: the hub's upload route takes one for it (as Events).
+  uploads: { images: true },
   jobs: [],
   pluginSection: {
  order: 20,
@@ -151,7 +176,8 @@ export const PROPOSAL_MANIFEST = defineManifest({
   capabilities: {
     activities: { emit: ["civic.proposal.submitted", "civic.proposal.supported", "civic.proposal.support_withdrawn", "civic.proposal.closed"], listen: [] },
     state: { read: ["own-process"], write: ["own-process"], tables: ["proposals", "proposal_supports", "proposal_drafts"] },
-    adapters: [],
+    // Its picture through the hub's store.
+    adapters: ["objectStore"],
     network: { egress: [] },
     identity: { claims: ["participant-ref"] },
     ui: { surfaces: ["process-page", "create-page", "feed-card", "nav-section", "settings-panel"] },
