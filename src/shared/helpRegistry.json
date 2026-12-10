@@ -402,7 +402,7 @@
     "anchor": "feed-closing-reminder-hours"
   },
   "nav.section_order": {
-    "text": "The order of the hub's sections everywhere they appear. Feed is always first; the first four are the tabs on a phone's bottom bar, and the rest are under More.",
+    "text": "The order of the hub's sections everywhere they appear. Feed is always first; the first four are the tabs on a phone's bottom bar, and the rest are under Menu.",
     "page": "/reference/settings/theme",
     "anchor": "nav-section-order"
   },

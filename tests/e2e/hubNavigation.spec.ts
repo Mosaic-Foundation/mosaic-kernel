@@ -107,7 +107,7 @@ test("phones: the bar's five tabs, the current one marked, kept on a vote's page
   await visitAs(page, residentToken);
   await page.goto("/");
   const tabs = bar(page).locator(".bottom-bar-label");
-  await expect(tabs).toHaveText(["Feed", "Discuss", "Proposals", "Votes", "More"]);
+  await expect(tabs).toHaveText(["Feed", "Discuss", "Proposals", "Votes", "Menu"]);
   await expect(bar(page).locator('[aria-current="page"]')).toHaveText("Feed");
   // The old strip and the drawer's button are gone at phone width.
   await expect(page.locator(".feed-votes-tabs")).toBeHidden();
@@ -222,7 +222,7 @@ test("Hub settings → Theme: Sidebar and a new order take effect at once, every
     "Conversations",
     "Proposals",
   ]);
-  await expect(page.locator(".nav-order-preview")).toContainText("Feed · Votes · Discuss · Proposals · More");
+  await expect(page.locator(".nav-order-preview")).toContainText("Feed · Votes · Discuss · Proposals · Menu");
   await page.getByRole("button", { name: /^Save/ }).click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
 
@@ -247,7 +247,7 @@ test("Hub settings → Theme: Sidebar and a new order take effect at once, every
   // The phone's bar follows the same order.
   await page.setViewportSize(PHONE);
   await page.goto("/");
-  await expect(bar(page).locator(".bottom-bar-label")).toHaveText(["Feed", "Votes", "Discuss", "Proposals", "More"]);
+  await expect(bar(page).locator(".bottom-bar-label")).toHaveText(["Feed", "Votes", "Discuss", "Proposals", "Menu"]);
 });
 
 test("desktop: a resident's sidebar has no Admin group, counts beside Members, the current page marked", async ({ page }) => {
@@ -277,7 +277,7 @@ test("a plugin switched off leaves the chooser, the sheet and the sidebar", asyn
   await page.setViewportSize(PHONE);
   await page.goto("/");
   // Conversations was second in the order; Proposals and Events move up.
-  await expect(bar(page).locator(".bottom-bar-label")).toHaveText(["Feed", "Votes", "Proposals", "Events", "More"]);
+  await expect(bar(page).locator(".bottom-bar-label")).toHaveText(["Feed", "Votes", "Proposals", "Events", "Menu"]);
   await openMore(page);
   await expect(sheet(page).getByRole("link", { name: "Conversations" })).toHaveCount(0);
 

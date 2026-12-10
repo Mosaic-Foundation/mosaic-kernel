@@ -1,4 +1,4 @@
-// "More" on the phone's bar (navigation slice, 2026-10-14): a sheet from the
+// "Menu" (called More in the code) on the phone's bar (navigation slice, 2026-10-14): a sheet from the
 // bottom listing every section (the bar's four included) under the hub's
 // name, the hub's links, then Admin for admins, then You. It is the shared
 // Modal, so it traps focus, closes on Escape and a tap outside, and gives
@@ -35,7 +35,7 @@ export default function MoreSheet({
   const hubNameId = useId();
 
   return (
-    <Modal title="More" hideTitle showClose={false} onClose={onClose} className="more-sheet" bodyClassName="more-sheet-body">
+    <Modal title="Menu" hideTitle showClose={false} onClose={onClose} className="more-sheet" bodyClassName="more-sheet-body">
       <div
         ref={panelRef}
         className="more-sheet-panel"
