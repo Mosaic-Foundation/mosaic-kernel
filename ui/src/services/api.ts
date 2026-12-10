@@ -1352,6 +1352,30 @@ export function getMyReviews(): Promise<ProcessReviewSummary[]> {
   return request("GET", "/reviews/mine");
 }
 
+/** One unfinished draft, for "Your drafts" on My submissions. */
+export interface MyDraft {
+  id: string;
+  process_type: string;
+  /** "Proposal", "Vote": the type's name in lists that mix types. */
+  type_label: string;
+  title: string;
+  updated_at: string;
+  /** Set aside on this date unless edited again. */
+  expires_at: string;
+  /** The form to finish it in. */
+  path: string;
+}
+
+/** Your unfinished drafts of every kind (newest first). */
+export function getMyDrafts(): Promise<MyDraft[]> {
+  return request("GET", "/my-drafts");
+}
+
+/** Discard one of your drafts. */
+export function discardMyDraft(processType: string, id: string): Promise<{ ok: true }> {
+  return request("POST", `/my-drafts/${encodeURIComponent(processType)}/${encodeURIComponent(id)}/discard`);
+}
+
 /** Your own submissions that need you (admins too: the account menu is personal). */
 export function getReviewNotificationCount(): Promise<{ count: number }> {
   return request("GET", "/notifications/reviews/count?scope=mine");

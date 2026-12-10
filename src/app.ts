@@ -31,6 +31,7 @@ import linkPreviewRoutes from "./routes/linkPreviewRoutes.js";
 import { jobRouter } from "./routes/jobRoutes.js";
 import { JOBS, internalPath } from "./jobs/registry.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import myDraftRoutes from "./routes/myDraftRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import waitlistRoutes from "./routes/waitlistRoutes.js";
 import memberRoutes from "./routes/memberRoutes.js";
@@ -210,6 +211,9 @@ mountFeatureRoutes(app, "routes");
 
 // Process review — resident submissions go through collaborative admin review
 app.use("/reviews", reviewRoutes);
+
+// "Your drafts" on My submissions: unfinished drafts of every kind, 30-day expiry.
+app.use("/my-drafts", myDraftRoutes);
 
 // Notification indicator (review attention badge) — requireAuth, both roles
 app.use("/notifications", notificationRoutes);

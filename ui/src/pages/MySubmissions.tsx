@@ -5,6 +5,9 @@ import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../context/authState";
 import {
   getMyReviews,
+  getMyDrafts,
+  discardMyDraft,
+  type MyDraft,
   getReviewDetail,
   reviseReview,
   reopenReview,
@@ -18,7 +21,7 @@ import RelatedProcesses from "../components/RelatedProcesses";
 import SubmissionPreview from "../components/SubmissionPreview";
 import SharePrompt from "../components/SharePrompt";
 import { AdminBackButton } from "../components/AdminSticky";
-import { formatShortDateTime } from "../utils/dates";
+import { formatShortDate, formatShortDateTime, relativeTime } from "../utils/dates";
 
 const TYPE_LABELS: Record<string, string> = {
   "civic.vote": "Vote",
@@ -43,6 +46,10 @@ export default function MySubmissions() {
   const view: "list" | "detail" = routeId ? "detail" : "list";
 
   const [reviews, setReviews] = useState<ProcessReviewSummary[]>([]);
+  // "Your drafts": forms left half done, to finish later (Dec 10 2026).
+  // Best-effort: a failure leaves the list out, never the page.
+  const [drafts, setDrafts] = useState<MyDraft[]>([]);
+  const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null);
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,8 +93,10 @@ export default function MySubmissions() {
     if (!user) return;
     if (view === "list") {
       setLoading(true);
-      getMyReviews()
-        .then(setReviews)
+      Promise.all([
+        getMyReviews().then(setReviews),
+        getMyDrafts().then(setDrafts, () => {}),
+      ])
         .catch((err) => setError(err.message))
         .finally(() => setLoading(false));
     }
@@ -120,7 +129,10 @@ export default function MySubmissions() {
   // leaving a revision being written alone.
   useRefreshOnVisible(() => {
     if (!user) return;
-    if (view === "list") getMyReviews().then(setReviews).catch(() => {});
+    if (view === "list") {
+      getMyReviews().then(setReviews).catch(() => {});
+      getMyDrafts().then(setDrafts).catch(() => {});
+    }
     else if (routeId) getReviewDetail(routeId).then(setDetail).catch(() => {});
   });
 
@@ -421,7 +433,65 @@ export default function MySubmissions() {
       {error && <p className="error-text">{error}</p>}
       {action.error && <p className="error-text" role="alert">{action.error}</p>}
 
-      {!loading && reviews.length === 0 && (
+      {drafts.length > 0 && (
+        <section className="my-drafts" aria-labelledby="my-drafts-heading">
+          <h2 id="my-drafts-heading">Your drafts</h2>
+          <p className="my-drafts-note">
+            Not submitted yet. Drafts you don't touch for 30 days are removed.
+          </p>
+          {drafts.map((d) => (
+            <div key={`${d.process_type}:${d.id}`} className="submission-card my-draft-card">
+              <Link to={d.path} className="my-draft-link">
+                <span className="review-type-badge">{d.type_label}</span>
+                <strong>{d.title || "Untitled"}</strong>
+              </Link>
+              <p className="my-draft-meta">
+                Saved {relativeTime(d.updated_at)} · Kept until {formatShortDate(d.expires_at)}
+              </p>
+              {confirmDiscard === d.id ? (
+                <div className="review-actions">
+                  <span>Delete this draft?</span>
+                  <button
+                    className="review-action-btn review-action-btn--decline"
+                    disabled={acting}
+                    aria-busy={acting}
+                    onClick={() =>
+                      action.run(async () => {
+                        await discardMyDraft(d.process_type, d.id);
+                        setDrafts((all) => all.filter((x) => x.id !== d.id));
+                        setConfirmDiscard(null);
+                      })
+                    }
+                  >
+                    {acting ? "Deleting…" : "Yes, delete"}
+                  </button>
+                  <button
+                    className="review-action-btn review-action-btn--secondary"
+                    onClick={() => setConfirmDiscard(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="review-actions">
+                  <Link to={d.path} className="review-action-btn review-action-btn--approve">
+                    Keep writing
+                  </Link>
+                  <button
+                    className="review-action-btn review-action-btn--secondary"
+                    onClick={() => setConfirmDiscard(d.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+          {reviews.length > 0 && <h2 className="my-drafts-submitted">Submitted</h2>}
+        </section>
+      )}
+
+      {!loading && reviews.length === 0 && drafts.length === 0 && (
         <p style={{ color: "var(--color-text-muted)" }}>
           You haven't submitted anything yet.
         </p>
