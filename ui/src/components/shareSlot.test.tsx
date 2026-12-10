@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { ShareSlotProvider } from "./shareSlot";
 import ShareButton from "./ShareButton";
@@ -12,9 +12,11 @@ vi.mock("../services/http", () => ({
 }));
 vi.mock("./MastodonShare", () => ({ default: () => null }));
 
-function at(type: string, page: ReactNode, share?: "own") {
+type Entry = string | { pathname: string; search?: string; state?: unknown };
+
+function at(type: string, page: ReactNode, share?: "own", entry: Entry = "/events/proc_1") {
   return render(
-    <MemoryRouter initialEntries={["/events/proc_1"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route
           path="/events/:id"
@@ -68,5 +70,43 @@ describe("the framework's share row", () => {
     await waitFor(() => expect(request).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 30));
     expect(rows()).toHaveLength(0);
+  });
+});
+
+function Where() {
+  const loc = useLocation();
+  return <span data-testid="where">{`${loc.pathname}${loc.search}|${JSON.stringify(loc.state)}`}</span>;
+}
+
+describe("arriving to share (2026-12-10)", () => {
+  beforeEach(() => {
+    // jsdom lays nothing out: the row counts as in view and uncovered.
+    document.elementFromPoint = (() => document.querySelector(".share-row")) as typeof document.elementFromPoint;
+    request.mockReset();
+    request.mockResolvedValue({ title: "Monster Mash" });
+    localStorage.clear();
+  });
+
+  it("points the framework's row out for someone who just published it, then drops the marker", async () => {
+    at("civic.event", <Where />, undefined, { pathname: "/events/proc_1", state: { justPublished: true } });
+    expect(await screen.findByText("It's live. Share it so neighbors can find it.")).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toBe("/events/proc_1|null");
+  });
+
+  it("points a page's own row out when opened from the email's Share it", async () => {
+    at("civic.proposal", <><ShareButton title="Own" processId="proc_1" /><Where /></>, undefined, {
+      pathname: "/events/proc_1",
+      search: "?share=1",
+    });
+    expect(await screen.findByText("It's live. Share it so neighbors can find it.")).toBeTruthy();
+    // Dropped, so the link that is shared on is the plain page.
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/events/proc_1|null"));
+  });
+
+  it("says nothing on an ordinary visit", async () => {
+    at("civic.event", <Where />);
+    await screen.findByTestId("framework-share-row");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByText("It's live. Share it so neighbors can find it.")).toBeNull();
   });
 });

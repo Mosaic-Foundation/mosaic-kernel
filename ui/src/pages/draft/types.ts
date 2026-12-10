@@ -105,7 +105,10 @@ export interface DraftKindConfig<D extends BaseDraft> {
 /** The default submit: for review (or a revision of one), or live when approved at once. */
 export function reviewDestination(result: CreateProcessResult, liveUrl: (id: string) => string): DraftDestination {
   return result.auto_approved
-    ? { to: liveUrl(result.process_id) }
+    ? // Published at once (an admin, an official): the page points its share
+      // row out on arrival (shareSlot.tsx), the moment a reviewed submission
+      // gets from its "now live" email.
+      { to: liveUrl(result.process_id), state: { justPublished: true } }
     : {
         to: `/my-submissions/${result.review_id}`,
         state: { submitted: true, flagged: result.flagged === true, checkUnavailable: result.check_unavailable === true },

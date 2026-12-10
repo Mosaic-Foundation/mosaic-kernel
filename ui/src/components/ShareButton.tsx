@@ -5,6 +5,7 @@ import {
   showShareBanner,
   subscribeShareMoments,
   type ShareMoment,
+  pageUrl,
 } from "./shareMomentBus";
 import MastodonShare from "./MastodonShare";
 import { useClaimShareSlot } from "./shareSlotContext";
@@ -53,7 +54,7 @@ export default function ShareButton({ title, url, nudge, processId }: ShareButto
   // What the banner shares, read when a moment fires (after the first render).
   const titleRef = useRef(title);
   // The page's address from the start, so a nudge shown on mount has it.
-  const urlRef = useRef(url ?? (typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}${window.location.search}` : ""));
+  const urlRef = useRef(url ?? pageUrl());
 
   // The callout: subscribed by process id for moments announced later (a
   // vote cast, a proposal endorsed), and shown at once for a nudge passed on
@@ -116,11 +117,7 @@ export default function ShareButton({ title, url, nudge, processId }: ShareButto
 
   // The page's canonical address: never the hash. `#edits` opens the change
   // history, and a shared link must land on the plain page (Adam, 2026-09-03).
-  const fullUrl =
-    url ??
-    (typeof window !== "undefined"
-      ? `${window.location.origin}${window.location.pathname}${window.location.search}`
-      : "");
+  const fullUrl = url ?? pageUrl();
   useEffect(() => {
     titleRef.current = title;
     urlRef.current = fullUrl;

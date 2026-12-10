@@ -16,13 +16,14 @@
 //     still waiting for review gets no row.
 // A type added later has the row with nothing to opt into.
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ShareButton from "./ShareButton";
 import { ShareSlotContext } from "./shareSlotContext";
 import { useApi } from "../hooks/useApi";
 import { request } from "../services/http";
 import { frameworkShares } from "./shareOwners";
+import { JUST_PUBLISHED_TEXT, announceShareMoment, arrivedToShare } from "./shareMomentBus";
 
 interface ShareMeta {
   title: string;
@@ -46,6 +47,34 @@ function HostShareRow({ id }: { id: string }) {
   );
 }
 
+/**
+ * "It's live, share it" (Adam, 2026-12-10), for every type at once. Two ways
+ * in: an admin or official whose submission went live at once lands here with
+ * { justPublished } (reviewDestination), and the "now live" email's Share it
+ * button opens the page with ?share=1 (civic.review/email.ts). Either way the
+ * page's own share row (or the framework's) shows its callout, as after a
+ * vote or an endorsement (shareMomentBus.ts). The marker is then dropped, so
+ * the link the person shares, and a refresh, are the plain page.
+ */
+function useJustPublishedMoment(id: string | undefined): void {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const asked = Boolean(id) && arrivedToShare(location.search, location.state);
+  useEffect(() => {
+    if (!asked || !id) return;
+    announceShareMoment(id, JUST_PUBLISHED_TEXT);
+    const params = new URLSearchParams(location.search);
+    params.delete("share");
+    const search = params.toString();
+    navigate(
+      { pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash },
+      { replace: true, state: null },
+    );
+    // Once per arrival: the replace above clears what `asked` read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, id]);
+}
+
 /** Wraps a type's detail page; draws the share row above it unless the page or type has its own. */
 export function ShareSlotProvider({
   type,
@@ -57,6 +86,7 @@ export function ShareSlotProvider({
   children: ReactNode;
 }) {
   const { id } = useParams();
+  useJustPublishedMoment(id);
   const [claims, setClaims] = useState(0);
   const claim = useCallback(() => {
     setClaims((n) => n + 1);
