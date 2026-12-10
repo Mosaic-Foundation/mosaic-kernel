@@ -200,6 +200,58 @@ test("narrower, the right column goes first; a phone is the phone's layout", asy
   await expect(aside(page)).toHaveCount(0);
 });
 
+test("where the right column isn't drawn, the Pinned card is short at the top of the feed, and folds until a new pin", async ({ page, request }) => {
+  const voteId = await liveVote(request, adminToken, `Pinned on a phone ${run}`);
+  const pinned = await request.post(`${API}/pins/${voteId}`, { headers: { Authorization: `Bearer ${adminToken}` }, data: { urgent: false } });
+  test.skip(pinned.status() === 404, "Pinning is off on this hub");
+  expect(pinned.ok(), await pinned.text()).toBeTruthy();
+  try {
+    await setTheme(request, { "nav.layout": "three_columns", "nav.aside_cards": "" });
+    await visitAs(page, adminToken);
+    await page.setViewportSize(PHONE);
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("civic:pinned-folded"));
+    await page.reload();
+    const card = page.locator("main").getByRole("region", { name: "Pinned" });
+    await expect(card.getByRole("link", { name: new RegExp(`Pinned on a phone ${run}`) })).toBeVisible();
+    // Three rows at most, then the way to the whole list.
+    expect(await card.getByRole("listitem").count()).toBeLessThanOrEqual(3);
+    const all = card.getByRole("link", { name: /^See all \d+ pinned$/ });
+    if (await all.count()) await expect(all).toHaveAttribute("href", "/pinned");
+    // Above the feed's filters.
+    const cardBox = (await card.boundingBox())!;
+    const filterBox = (await page.locator(".feed-filter").boundingBox())!;
+    expect(cardBox.y).toBeLessThan(filterBox.y);
+
+    // Folded, it is one line, and stays so on the next visit.
+    await card.getByRole("button", { name: "Hide" }).click();
+    const open = page.getByRole("button", { name: /^Pinned \d+/ });
+    await expect(open).toBeVisible();
+    await page.reload();
+    await expect(open).toBeVisible();
+    await expect(card).toHaveCount(0);
+    // Something new pinned opens it again.
+    const second = await liveVote(request, adminToken, `Pinned later ${run}`);
+    await request.post(`${API}/pins/${second}`, { headers: { Authorization: `Bearer ${adminToken}` }, data: { urgent: false } });
+    await page.reload();
+    await expect(card).toBeVisible();
+    await request.delete(`${API}/pins/${second}`, { headers: { Authorization: `Bearer ${adminToken}` } });
+
+    // /pinned lists everything pinned.
+    await page.goto("/pinned");
+    await expect(page.getByRole("heading", { name: "Pinned", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(`Pinned on a phone ${run}`) })).toBeVisible();
+
+    // At full width in Three columns the right column has it, and the feed doesn't.
+    await page.setViewportSize(WIDE);
+    await page.goto("/");
+    await expect(aside(page).getByRole("region", { name: "Pinned" })).toBeVisible();
+    await expect(page.locator(".pinned-feed")).toHaveCount(0);
+  } finally {
+    await request.delete(`${API}/pins/${voteId}`, { headers: { Authorization: `Bearer ${adminToken}` } });
+  }
+});
+
 test("an admin picks Three columns and sets the right column's cards", async ({ page, request }) => {
   await setTheme(request, { "nav.layout": "top_tabs", "nav.aside_cards": "" });
   await page.setViewportSize(WIDE);

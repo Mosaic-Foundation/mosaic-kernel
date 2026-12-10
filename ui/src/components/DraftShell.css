@@ -29,11 +29,16 @@
 }
 
 /* Collapsed assistant affordance — visible but closed, never auto-open. */
+/* Text full width on top, buttons in a row below (Adam, 2026-12-09): side
+   by side, the buttons squeezed the text into a narrow column that wrapped
+   to six lines in a narrow centre column, and the card sits above the
+   form's scroll area so its height is lost for the whole draft. */
 .assistant-affordance {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
   margin: var(--space-md) var(--space-lg) 0;
   padding: var(--space-sm) var(--space-md);
   border: 1px dashed var(--color-border);
@@ -164,10 +169,32 @@
   margin-right: 0;
 }
 
+/* Hide / Show for this draft. Hide sits top right; the text leaves room. */
+.assistant-affordance-toggle {
+  font-size: var(--font-size-sm);
+}
+
+.assistant-affordance-hide {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-md);
+}
+
+.assistant-affordance-hide + .assistant-affordance-text {
+  padding-right: var(--space-2xl);
+}
+
+/* Folded: one slim line, label and Show. */
+.assistant-affordance--folded {
+  flex-direction: row;
+  align-items: baseline;
+  padding-top: var(--space-xs);
+  padding-bottom: var(--space-xs);
+  font-size: var(--font-size-sm);
+}
+
 @media (max-width: 768px) {
   .assistant-affordance {
-    flex-direction: column;
-    align-items: flex-start;
     margin-left: 0;
     margin-right: 0;
   }

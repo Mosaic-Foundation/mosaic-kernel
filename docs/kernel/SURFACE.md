@@ -66,6 +66,8 @@ top-bar button, the sidebar, drawer and footer links, the welcome pointers) and 
 `ui/src/features.ts`. A package's UI files are `ui.tsx` and its `ui/`
 directory: they alone import `@civic-social/plugin-sdk/ui` and React (lint and `kit/conformance/src/fence.ts`).
 
+With the Pinned card on phones (Dec 9): on the UI side the slot `feedTop` (drawn at the top of Home's feed, above its filters, only where the right column isn't drawn; Pinning's short, foldable Pinned card).
+
 ## Kernel: version 1 gains these
 
 | Area | Names today | Version 1 shape | Used by |
