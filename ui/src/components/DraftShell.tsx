@@ -186,8 +186,36 @@ export default function DraftShell({
     </div>
   ) : null;
 
-  const affordance = showAssistant && !open && (
+  // Hide folds the card to one slim line for this draft only (Adam,
+  // 2026-12-09: dismissable, but never gone for good and always easy to get
+  // back). Component state, so every new draft starts with the card shown;
+  // "Hide AI drafting help" in settings stays the permanent opt-out.
+  const [affordanceHidden, setAffordanceHidden] = useState(false);
+
+  const affordance = showAssistant && !open && (affordanceHidden ? (
+    <div className="assistant-affordance assistant-affordance--folded">
+      <span className="assistant-affordance-label">Drafting help</span>
+      <button
+        type="button"
+        className="link-button assistant-affordance-toggle"
+        onClick={() => setAffordanceHidden(false)}
+        aria-expanded={false}
+      >
+        Show
+      </button>
+    </div>
+  ) : (
     <div className="assistant-affordance">
+      <button
+        type="button"
+        className="link-button assistant-affordance-toggle assistant-affordance-hide"
+        onClick={() => setAffordanceHidden(true)}
+        aria-expanded={true}
+        aria-label="Hide drafting help"
+        title="Hide for this draft. Show brings it back."
+      >
+        Hide
+      </button>
       <div className="assistant-affordance-text">
         <span className="assistant-affordance-label">Want help drafting?</span>{" "}
         {assistant.onSuggest
@@ -216,7 +244,7 @@ export default function DraftShell({
         )}
       </div>
     </div>
-  );
+  ));
 
   const panel = showAssistant && (
     <AssistantPanel
