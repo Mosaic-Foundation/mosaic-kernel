@@ -14,6 +14,13 @@
   padding: var(--space-sm) var(--space-md);
   max-width: var(--max-width-shell);
   margin: 0 auto;
+  /* The row is always --nav-h tall (less the hairline), whatever is in it.
+     The sticky rows under the header (feed filter pills, admin bars) sit
+     at top: var(--nav-h). On a phone a signed-in header holds only 32px
+     controls (the menu button and Sign in, both 44px, are gone), so it
+     came out 12px short and feed cards showed through the gap while
+     scrolling (Adam's iPhone screenshot, 2026-12-09). */
+  min-height: calc(var(--nav-h) - var(--border-width));
   position: relative;
   /* Size container for the icon-only rule below. Measured in rem so a
      phone with a large system font (which grows every rem-sized thing
