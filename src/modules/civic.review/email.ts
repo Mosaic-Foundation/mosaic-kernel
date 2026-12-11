@@ -64,6 +64,23 @@ function processPath(type: string, id: string): string {
   return getManifest(type)?.detailPath(id) ?? `/process/${id}`;
 }
 
+/**
+ * The share buttons in a "your submission is live" email (Adam, 2026-12-10).
+ * "Share it" opens the page with ?share=1, which points the page's own share
+ * row out (shareSlot.tsx): on a phone that row's Share opens the phone's own
+ * share sheet, which is the one route to Facebook, Messages and the rest
+ * that works there (ShareButton.tsx). Facebook's link is for a desktop, as
+ * on the site. Email opens a new message to a neighbor with the link in it.
+ */
+export function shareButtonsHtml(url: string, title: string): string {
+  const open = `${url}${url.includes("?") ? "&" : "?"}share=1`;
+  const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+  const mail = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${title}\n${url}`)}`;
+  return `
+      <p style="margin: 24px 0 8px;"><a href="${esc(open)}" style="display: inline-block; background: #1f2937; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; padding: 12px 32px; border-radius: 8px;">Share it</a></p>
+      <p style="margin: 0 0 16px; font-size: 14px;"><a href="${esc(facebook)}">Share on Facebook</a> &middot; <a href="${esc(mail)}">Email it to a neighbor</a></p>`;
+}
+
 export async function notifyCreatorSubmitted(input: {
   creator_email: string;
   creator_name: string;
@@ -208,7 +225,7 @@ export async function notifyCreatorApproved(input: {
       html: `
         <p>Hi ${esc(input.creator_name)},</p>
         <p>Your ${typeLabel} <strong>"${esc(input.title)}"</strong> has been approved and published as a proposed vote.</p>
-        <p>Voting opens once <strong>${threshold} ${hubNoun(threshold)}</strong> support it. Share it with neighbors who care about this issue to help it reach the threshold.</p>
+        <p>Voting opens once <strong>${threshold} ${hubNoun(threshold)}</strong> support it. Share it with neighbors who care about this issue to help it reach the threshold.</p>${shareButtonsHtml(url, input.title)}
         <p><a href="${url}">View your ${typeLabel}</a></p>
       `,
       text: `Hi ${input.creator_name},\n\nYour ${typeLabel} "${input.title}" has been approved and published as a proposed vote.\n\nVoting opens once ${threshold} ${hubNoun(threshold)} support it. Share it with neighbors who care about this issue to help it reach the threshold.\n\nView it: ${url}`,
@@ -241,7 +258,7 @@ export async function notifyCreatorApproved(input: {
       <p>Hi ${esc(input.creator_name)},</p>
       <p>Your ${typeLabel} <strong>"${esc(input.title)}"</strong> has been approved and is now live on the hub.</p>
       <p><a href="${url}">View your ${typeLabel}</a></p>
-      <p>This is the moment to share it — the more neighbors who see it, the more you'll hear back. Send them this link:<br>${url}</p>
+      <p>This is the moment to share it — the more neighbors who see it, the more you'll hear back. Send them this link:<br>${url}</p>${shareButtonsHtml(url, input.title)}
     `,
     text: `Hi ${input.creator_name},\n\nYour ${typeLabel} "${input.title}" has been approved and is now live on the hub.\n\nView it: ${url}\n\nThis is the moment to share it — the more neighbors who see it, the more you'll hear back. Send them this link:\n${url}`,
   });

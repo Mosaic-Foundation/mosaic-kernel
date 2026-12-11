@@ -42,6 +42,7 @@ import {
   TextInput,
   TimeZoneSelect,
   ViewToggle,
+  ShareMoment,
   WeekStrip,
   dayKey,
   groupByDay,
@@ -408,6 +409,10 @@ function EventPage() {
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
+  // Said they're going on this visit: the moment to point the share row out
+  // (0.4.6, Adam 2026-12-10), as Proposals do after an endorsement. Not on a
+  // later visit by someone who was already going.
+  const [justWent, setJustWent] = useState(false);
 
   const load = () => {
     void api<EventView>(`/process/${id}/state`).then(setEvent, (e: Error) => setMessage(e.message));
@@ -537,11 +542,14 @@ function EventPage() {
             full={event.spots_left === 0}
             count={count}
             busy={busy}
-            onGoing={() => void act("going", {}, "You're going.")}
+            onGoing={() => void act("going", {}, "You're going.").then((ok) => ok && setJustWent(true))}
             onNotGoing={() => void act("not_going", {}, "You're not going.")}
           />
         )}
         {upcoming && !signedIn() && <Note>Sign in to say you're going.</Note>}
+        {justWent && event.is_going && id && (
+          <ShareMoment processId={id} text="You're going. Share it so more neighbors come too." />
+        )}
 
         <MenuButton
           className="ev-calendar"
@@ -1143,7 +1151,8 @@ function EventFormPage() {
         body: editId ? { edit_process_id: editId } : reviewId ? { review_id: reviewId } : {},
       });
       if (editId) navigate(`/events/${editId}`);
-      else if (result.auto_approved && result.process_id) navigate(`/events/${result.process_id}`);
+      // Published at once: the page points its share row out (the hub's shareSlot).
+      else if (result.auto_approved && result.process_id) navigate(`/events/${result.process_id}`, { state: { justPublished: true } });
       else setQueued(true);
     } catch (err) {
       setError((err as Error).message);

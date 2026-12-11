@@ -114,3 +114,33 @@ export function subscribeShareBanner(listener: BannerListener): () => void {
     bannerListeners.delete(listener);
   };
 }
+
+// --- Arriving to share (2026-12-10) -------------------------------------------
+//
+// The person has just published the page (an admin or official, approved at
+// once) or opened it from the "now live" email's Share it button. The page's
+// share row points itself out, once (shareSlot.tsx).
+
+/** What the share row says when the person has just published the page. */
+export const JUST_PUBLISHED_TEXT = "It's live. Share it so neighbors can find it.";
+
+/** Whether this arrival asks the page to point its share row out: just published here, or "Share it" in the email. */
+export function arrivedToShare(search: string, state: unknown): boolean {
+  if (new URLSearchParams(search).get("share") === "1") return true;
+  return typeof state === "object" && state !== null && (state as { justPublished?: unknown }).justPublished === true;
+}
+
+/**
+ * The page's address as it is shared: never the hash (`#edits` opens the
+ * change history; Adam, 2026-09-03) and never `share=1`, which the "now live"
+ * email adds to point the share row out (shareSlot.tsx) and must not travel
+ * on to the neighbors it is shared with.
+ */
+export function pageUrl(): string {
+  if (typeof window === "undefined") return "";
+  const params = new URLSearchParams(window.location.search);
+  params.delete("share");
+  const search = params.toString();
+  return `${window.location.origin}${window.location.pathname}${search ? `?${search}` : ""}`;
+}
+
