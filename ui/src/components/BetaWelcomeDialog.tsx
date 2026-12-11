@@ -3,6 +3,7 @@ import { useHub } from "../config/hub";
 import { featureSpaceLinks } from "../features";
 import AuthModal from "./AuthModal";
 import Modal from "./Modal";
+import { IntroVideoModal } from "./IntroVideo";
 import WaitlistForm from "./WaitlistForm";
 import { enterPreview } from "../hooks/usePreviewMode";
 import "./BetaWelcomeDialog.css";
@@ -22,9 +23,18 @@ import "./BetaWelcomeDialog.css";
  * "Sign in" swaps this dialog for the shared AuthModal; dismissing that
  * brings this dialog back, completing it signs the user in (App's
  * `user` state unmounts us).
+ * "Watch the intro video" (when the hub has one) swaps it the same way for
+ * the video's dialog; closing the video brings this dialog back.
  */
 export default function BetaWelcomeDialog() {
+  const hub = useHub();
   const [showAuth, setShowAuth] = useState(false);
+  const [watching, setWatching] = useState(false);
+  const video = hub.intro_video;
+
+  if (video && watching) {
+    return <IntroVideoModal video={video} onClose={() => setWatching(false)} />;
+  }
 
   if (showAuth) {
     return (
@@ -35,10 +45,10 @@ export default function BetaWelcomeDialog() {
     );
   }
 
-  return <WelcomeDialog onSignIn={() => setShowAuth(true)} />;
+  return <WelcomeDialog onSignIn={() => setShowAuth(true)} onWatch={video ? () => setWatching(true) : undefined} />;
 }
 
-function WelcomeDialog({ onSignIn }: { onSignIn: () => void }) {
+function WelcomeDialog({ onSignIn, onWatch }: { onSignIn: () => void; onWatch?: () => void }) {
   const hub = useHub();
   return (
     <Modal
@@ -62,6 +72,11 @@ function WelcomeDialog({ onSignIn }: { onSignIn: () => void }) {
         <button type="button" className="beta-welcome-browse" onClick={enterPreview}>
           Browse the site &rarr;
         </button>
+        {onWatch && (
+          <button type="button" className="beta-welcome-browse" aria-haspopup="dialog" onClick={onWatch}>
+            Watch the intro video
+          </button>
+        )}
       </div>
       {/* A feature's pointer (Feedback's); without one, none. */}
       {featureSpaceLinks((id) => hub.plugins.enabled(id))

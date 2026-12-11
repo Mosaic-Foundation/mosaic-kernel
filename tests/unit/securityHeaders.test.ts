@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { API_SECURITY_HEADERS, CONTENT_SECURITY_POLICY, UI_SECURITY_HEADERS } from "../../src/shared/securityHeaders.js";
+import { INTRO_VIDEO_FRAME_ORIGINS } from "../../src/shared/introVideo.js";
 
 const vercel = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
   headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
@@ -21,7 +22,8 @@ describe("security headers", () => {
     expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self'");
     expect(CONTENT_SECURITY_POLICY).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
-    expect(CONTENT_SECURITY_POLICY).toContain("frame-src 'none'");
+    // Frames: the intro video's two players only (src/shared/introVideo.ts).
+    expect(CONTENT_SECURITY_POLICY).toContain(`frame-src ${INTRO_VIDEO_FRAME_ORIGINS.join(" ")}`);
     expect(API_SECURITY_HEADERS["Content-Security-Policy"]).toContain("default-src 'none'");
     expect(UI_SECURITY_HEADERS["X-Content-Type-Options"]).toBe("nosniff");
     expect(UI_SECURITY_HEADERS["Strict-Transport-Security"]).toMatch(/max-age=\d{8}/);

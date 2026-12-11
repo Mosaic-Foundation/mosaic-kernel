@@ -13,6 +13,7 @@ import AuthModal from "../components/AuthModal";
 import { CALENDAR_PLUGIN, type AsideData } from "./useAsideData";
 import { comingUpRows, dateTile, timeOfDay } from "./comingUp";
 import { featureAboutLines } from "../features";
+import { WatchIntroVideo } from "../components/IntroVideo";
 
 /** A right-column card: its heading and its rows (a feature's cards use it too). */
 export function AsideCard({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -101,6 +102,7 @@ export function AboutCard() {
         <Link to="/about" className="aside-about-link">
           About this hub
         </Link>
+        <WatchIntroVideo variant="link" />
       </div>
       {joining && <AuthModal onComplete={() => setJoining(false)} onDismiss={() => setJoining(false)} />}
     </AsideCard>

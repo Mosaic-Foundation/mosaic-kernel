@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { theName } from "../../../src/shared/hubCopy";
 import { useHub } from "../config/hub";
 import Modal from "./Modal";
+import { IntroVideoModal } from "./IntroVideo";
 import { markIntroSeen } from "./introSeen";
 import "./IntroPopup.css";
 
@@ -30,6 +32,12 @@ export default function IntroPopup({ onDismiss }: Props) {
     navigate(hub.has_welcome ? "/welcome" : "/about");
   }
 
+  // "Watch the intro video" swaps this dialog for the video's, so only one
+  // is ever open; closing the video closes the welcome too (it was seen).
+  const video = hub.intro_video;
+  const [watching, setWatching] = useState(false);
+  if (video && watching) return <IntroVideoModal video={video} onClose={handleDismiss} />;
+
   return (
     <Modal
       title={<>Welcome to {theName(hub.name)}.</>}
@@ -56,6 +64,16 @@ export default function IntroPopup({ onDismiss }: Props) {
         >
           Learn more
         </button>
+        {video && (
+          <button
+            type="button"
+            className="intro-popup-secondary"
+            aria-haspopup="dialog"
+            onClick={() => setWatching(true)}
+          >
+            Watch the intro video
+          </button>
+        )}
       </div>
     </Modal>
   );

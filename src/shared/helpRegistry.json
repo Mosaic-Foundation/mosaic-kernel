@@ -316,6 +316,11 @@
     "page": "/reference/settings/copy",
     "anchor": "copy-beta-banner"
   },
+  "copy.intro_video": {
+    "text": "A YouTube or Vimeo link to a short video about this hub (unlisted is fine). Visitors can watch it from the welcome card, the welcome pop-up, the About page and the About box. Left empty, nothing changes.",
+    "page": "/reference/settings/copy",
+    "anchor": "copy-intro-video"
+  },
   "copy.resident_noun": {
     "text": "One singular word for the people taking part, such as \"neighbor\". Left empty, it is resident, member or participant, depending on the kind of hub.",
     "page": "/reference/settings/copy",

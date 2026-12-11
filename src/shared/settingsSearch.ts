@@ -150,6 +150,7 @@ export const SEARCH_WORDS: Readonly<Record<string, SearchWords>> = {
   "copy.about": { label: "About page", words: ["about us", "about", "mission"] },
   "copy.welcome_strip": { label: "Welcome strip", words: ["welcome banner", "strip", "home page banner"] },
   "copy.welcome_strip_hidden": { label: "Hide the welcome strip", words: ["hide welcome", "remove welcome banner"] },
+  "copy.intro_video": { label: "Intro video", words: ["video", "youtube", "vimeo", "welcome video", "explainer", "tour"] },
   "copy.beta_banner": { label: "Beta bar", words: ["beta banner", "test banner", "notice bar", "top bar"] },
   "copy.resident_noun": {
     label: "What participants are called",
