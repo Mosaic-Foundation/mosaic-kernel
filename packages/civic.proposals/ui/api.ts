@@ -150,6 +150,9 @@ export interface ProposalDraft {
   last_review_result: DraftSuggestion[] | null;
   draft_modified_since_review: boolean;
   steward_approved: boolean | null;
+  /** Its featured image, chosen while writing it (0.5.0). */
+  image_url: string | null;
+  image_alt: string | null;
   assistant_helped: boolean;
   status: string;
   created_at: string;

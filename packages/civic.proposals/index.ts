@@ -14,7 +14,7 @@ import { proposalSamples } from "./samples.js";
 
 const proposalPackage: PluginPackage = {
   name: "@civic-social/plugin-proposal",
-  version: "0.4.1",
+  version: "0.5.0",
   displayName: "Proposals",
   manifest,
   server(host) {

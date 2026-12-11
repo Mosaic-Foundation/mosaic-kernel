@@ -52,9 +52,10 @@ const descriptor = defineDescriptor({
       retry_safe: true,
     },
     {
-      // An image for the proposal (Adam, 2026-12-09). The words stay locked
-      // once people have supported them; only the image can be added,
-      // changed or removed, by its author or an admin.
+      // Its featured image (Adam, 2026-12-09). The words stay locked once
+      // people have supported them; only the image can be added, changed or
+      // removed. Its author does all three; an admin may only remove one
+      // (Adam, 2026-12-11), which the handler enforces.
       name: "process.set_image",
       description: "Add, change or remove the proposal's featured image",
       callers: ["creator", "admin"],

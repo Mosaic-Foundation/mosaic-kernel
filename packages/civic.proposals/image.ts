@@ -36,11 +36,16 @@ export function proposalImageOf(value: unknown): ProposalImage | null {
   if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !parsed.pathname.includes(OWN_PREFIX)) {
     throw invalid();
   }
+  return { url: parsed.toString(), alt: imageAltOf(alt) };
+}
+
+/** An image's description, checked: trimmed, at most ALT_MAX characters. */
+export function imageAltOf(alt: unknown): string {
   const text = typeof alt === "string" ? alt.trim() : "";
   if (text.length > ALT_MAX) {
     throw new ValidationError(`The image's description can be at most ${ALT_MAX} characters.`, "image_alt_too_long");
   }
-  return { url: parsed.toString(), alt: text };
+  return text;
 }
 
 /** The image on a proposal's process row, or null. */

@@ -16,6 +16,7 @@
 
 import {
   ValidationError,
+  ForbiddenError,
   type Process,
   type ProcessAction,
   type ProcessHandler,
@@ -68,8 +69,10 @@ const proposalAdapter: ProcessHandler = {
 
   // The relational `proposals` row holds proposal state; the canonical
   // `processes` row needs no type-specific state.
-  initializeState(): Record<string, unknown> {
-    return {};
+  initializeState(input: Record<string, unknown>): Record<string, unknown> {
+    // Only its featured image, when the draft chose one (0.5.0).
+    const image = proposalImageOf(input?.image);
+    return image ? { image } : {};
   },
 
   // The proposals row is created when the review is approved, keyed by the
@@ -121,6 +124,11 @@ const proposalAdapter: ProcessHandler = {
         // It lives on the process row's state ({ url, alt }), where the share
         // preview already looks for one (services/shareMeta.ts).
         const image = proposalImageOf((action.payload ?? {}).image);
+        // Only its author adds or changes it; an admin may only remove one
+        // (moderation), never choose another (Adam, 2026-12-11).
+        if (image && action.actor !== process.createdBy) {
+          throw new ForbiddenError("Only the person who wrote this proposal can choose its image.", "image_author_only");
+        }
         const state = { ...((process.state ?? {}) as Record<string, unknown>) };
         if (image) state.image = image;
         else delete state.image;

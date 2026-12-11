@@ -25,6 +25,8 @@ export const proposalKind: DraftKindConfig<ProposalDraft> = {
     last_review_result: null,
     draft_modified_since_review: false,
     steward_approved: null,
+    image_url: null,
+    image_alt: null,
     assistant_helped: false,
     status: "drafting",
     created_at: "",
