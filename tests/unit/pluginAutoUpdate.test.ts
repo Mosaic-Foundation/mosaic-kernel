@@ -31,7 +31,10 @@ const changes: Array<{ plugin: string; change: string; packages: Array<{ package
 const audits: Array<{ actor: string; action: string; after: Record<string, unknown> }> = [];
 let failFor: string | null = null;
 
-vi.mock("../../src/config/hubContext.js", () => ({ currentHubId: () => "floyd" }));
+let hubInScope: string | null = "floyd";
+let readFails = false;
+let reads = 0;
+vi.mock("../../src/config/hubContext.js", () => ({ currentHubId: () => hubInScope ?? "floyd", currentHubIdOrNull: () => hubInScope }));
 vi.mock("../../src/plugins/loader.js", () => ({
   verifyPackages: async () => {},
   loadedPackages: () =>
@@ -43,7 +46,11 @@ vi.mock("../../src/plugins/loader.js", () => ({
   packageVerdicts: () => deployed.map((d) => ({ package: d.name, version: d.version, mounted, approvedAt: "2026-12-03T10:00:00.000Z" })),
 }));
 vi.mock("../../src/db/hubPlugins.js", () => ({
-  readHubPlugins: async () => rows,
+  readHubPlugins: async () => {
+    reads += 1;
+    if (readFails) throw new Error("db down");
+    return rows;
+  },
   applyPluginChange: async (_hub: string, input: (typeof changes)[number]) => {
     if (input.plugin === failFor) throw new Error("db down");
     changes.push(input);
@@ -63,7 +70,9 @@ vi.mock("../../src/services/hubAdminAudit.js", () => ({
 vi.mock("../../src/utils/reportError.js", () => ({ reportError: () => {} }));
 vi.mock("../../src/services/processService.js", () => ({ countLiveProcessesByPlugin: async () => ({}) }));
 
-const { autoUpdatePlugins, pendingPluginUpdates, AUTO_UPDATE_ACTOR } = await import("../../src/services/pluginInstall.js");
+const { autoUpdatePlugins, autoUpdateOnSight, resetAutoUpdateOnSight, pendingPluginUpdates, AUTO_UPDATE_ACTOR } = await import(
+  "../../src/services/pluginInstall.js"
+);
 
 function row(plugin: string, name: string, version: string, c: PluginCapabilities, removed = false) {
   return { plugin, package: name, version, capabilities: c, removed_at: removed ? "2026-11-01T00:00:00Z" : null };
@@ -76,6 +85,10 @@ beforeEach(() => {
   changes.length = 0;
   audits.length = 0;
   failFor = null;
+  hubInScope = "floyd";
+  readFails = false;
+  reads = 0;
+  resetAutoUpdateOnSight();
   vi.unstubAllEnvs();
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -158,5 +171,79 @@ describe("automatic plugin updates", () => {
     expect(await autoUpdatePlugins()).toEqual([]);
     expect(changes).toEqual([]);
     expect(await pendingPluginUpdates()).toEqual([expect.objectContaining({ plugin: "vote", asks_more: false })]);
+  });
+});
+
+describe("on sight: a hub's first request after its server sees a new version (2026-12-11)", () => {
+  it("takes the update once per hub for each set of mounted versions", async () => {
+    deployed = [{ plugin: "vote", name: "@x/vote", version: "0.2.0", caps: caps() }];
+    rows = [row("vote", "@x/vote", "0.1.0", caps())];
+    await autoUpdateOnSight();
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ actor: AUTO_UPDATE_ACTOR });
+    await autoUpdateOnSight();
+    expect(reads).toBe(1);
+
+    // Another hub on the same server is checked for itself.
+    hubInScope = "athens";
+    await autoUpdateOnSight();
+    expect(reads).toBe(2);
+
+    // A newly approved version is a new set: checked again.
+    hubInScope = "floyd";
+    rows = [row("vote", "@x/vote", "0.2.0", caps())];
+    deployed[0]!.version = "0.3.0";
+    await autoUpdateOnSight();
+    expect(reads).toBe(3);
+    expect(changes.at(-1)!.packages[0]).toMatchObject({ version: "0.3.0" });
+  });
+
+  it("concurrent requests share one check", async () => {
+    deployed = [{ plugin: "vote", name: "@x/vote", version: "0.2.0", caps: caps() }];
+    rows = [row("vote", "@x/vote", "0.1.0", caps())];
+    await Promise.all([autoUpdateOnSight(), autoUpdateOnSight(), autoUpdateOnSight()]);
+    expect(reads).toBe(1);
+    expect(changes).toHaveLength(1);
+  });
+
+  it("leaves one that asks for more to the admin", async () => {
+    deployed = [{ plugin: "brief", name: "@x/brief", version: "0.2.0", caps: caps(["mail", "ai"]) }];
+    rows = [row("brief", "@x/brief", "0.1.0", caps(["mail"]))];
+    await autoUpdateOnSight();
+    expect(changes).toEqual([]);
+  });
+
+  it("does nothing without a hub in scope, with nothing mounted, or with automatic updates off", async () => {
+    deployed = [{ plugin: "vote", name: "@x/vote", version: "0.2.0", caps: caps() }];
+    rows = [row("vote", "@x/vote", "0.1.0", caps())];
+    hubInScope = null;
+    await autoUpdateOnSight();
+    hubInScope = "floyd";
+    mounted = false;
+    await autoUpdateOnSight();
+    mounted = true;
+    vi.stubEnv("CIVIC_PLUGIN_AUTO_UPDATE", "off");
+    await autoUpdateOnSight();
+    expect(reads).toBe(0);
+    expect(changes).toEqual([]);
+  });
+
+  it("never throws, and tries a failed check again after five minutes", async () => {
+    deployed = [{ plugin: "vote", name: "@x/vote", version: "0.2.0", caps: caps() }];
+    rows = [row("vote", "@x/vote", "0.1.0", caps())];
+    readFails = true;
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      await expect(autoUpdateOnSight()).resolves.toBeUndefined();
+      readFails = false;
+      await autoUpdateOnSight();
+      expect(reads).toBe(1);
+      now.mockReturnValue(1_000_000 + 5 * 60_000 + 1);
+      await autoUpdateOnSight();
+      expect(reads).toBe(2);
+      expect(changes).toHaveLength(1);
+    } finally {
+      now.mockRestore();
+    }
   });
 });

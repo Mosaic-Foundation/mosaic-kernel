@@ -39,13 +39,19 @@
 //               packages move together, or none: one package that asks for
 //               more holds the whole plugin for the admin.
 //               CIVIC_PLUGIN_AUTO_UPDATE=off turns it off on a deployment.
+//               Since 2026-12-11 it also runs on a hub's first request after
+//               its server sees a new set of approved versions
+//               (autoUpdateOnSight, src/middleware/pluginAutoUpdate.ts), so an
+//               approval reaches a hub within about a minute even where
+//               scheduled jobs do not run (dev); the close job stays as the
+//               fallback for a hub nobody visits.
 //
 // A hub only ever sees plugins whose packages are approved in the catalog and
 // mounted on this deployment.
 
 import { currentSpaceType, pluginRequired } from "../shared/spaceTypes.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
-import { currentHubId } from "../config/hubContext.js";
+import { currentHubId, currentHubIdOrNull } from "../config/hubContext.js";
 import { applyPluginChange, readHubPlugins, type HubPluginRow, type PluginChange } from "../db/hubPlugins.js";
 import { invalidateHubSettings } from "../db/hubSettingsStore.js";
 import { isPluginEnabled, isPluginEnabledSync, isPluginWindingDownSync, getSetting } from "./hubSettings.js";
@@ -322,12 +328,14 @@ interface BehindPlugin {
  */
 async function behindPlugins(): Promise<BehindPlugin[]> {
   await verifyPackages();
-  const rows = await readHubPlugins(currentHubId());
+  const hubId = currentHubId();
+  const rows = await readHubPlugins(hubId);
   const verdicts = packageVerdicts();
   const out: BehindPlugin[] = [];
   for (const entry of pluginsWithPackages()) {
     const mine = rows.filter((r) => r.plugin === entry.plugin && r.removed_at === null);
-    if (mine.length === 0 || !isPluginEnabledSync(entry.plugin)) continue;
+    // Read fresh (not the request's snapshot): this also runs before a request's settings are read.
+    if (mine.length === 0 || !(await isPluginEnabled(hubId, entry.plugin))) continue;
     if (!entry.packages.every((p) => verdicts.find((v) => v.package === p.pkg.name)?.mounted)) continue;
     const behind = entry.packages.flatMap((p) => {
       const record = mine.find((r) => r.package === p.pkg.name);
@@ -381,6 +389,47 @@ export async function autoUpdatePlugins(): Promise<Array<{ plugin: string; versi
   }
   if (done.length > 0) invalidateHubSettings(hubId);
   return done;
+}
+
+/** How long a failed check waits before a later request tries again. */
+const ON_SIGHT_RETRY_MS = 5 * 60_000;
+/** Per hub and set of mounted versions (with when each was approved, so an approval again counts as new): checked ("done"), running, or the time it failed. */
+const onSight = new Map<string, "done" | Promise<void> | number>();
+
+/**
+ * autoUpdatePlugins on the hub in scope, once per server for each set of
+ * mounted versions (2026-12-11): the first request a hub makes after this
+ * server sees a newly approved version takes the updates that ask for nothing
+ * new, before the request is served. Concurrent requests share one check; a
+ * failure is reported and tried again after five minutes. Never throws.
+ */
+export async function autoUpdateOnSight(): Promise<void> {
+  const hubId = currentHubIdOrNull();
+  if (!hubId || !autoUpdateEnabled()) return;
+  const mounted = packageVerdicts()
+    .filter((v) => v.mounted)
+    .map((v) => `${v.package}@${v.version}@${v.approvedAt ?? ""}`)
+    .join(",");
+  if (mounted === "") return;
+  const key = `${hubId}|${mounted}`;
+  const seen = onSight.get(key);
+  if (seen === "done") return;
+  if (typeof seen === "number" && Date.now() - seen < ON_SIGHT_RETRY_MS) return;
+  if (seen instanceof Promise) return seen;
+  const run = autoUpdatePlugins().then(
+    () => void onSight.set(key, "done"),
+    (err: unknown) => {
+      onSight.set(key, Date.now());
+      reportError("plugin.auto_update", "could not check this hub's plugin updates", { hub: hubId }, err);
+    },
+  );
+  onSight.set(key, run);
+  return run;
+}
+
+/** Forget which hubs were checked (tests). */
+export function resetAutoUpdateOnSight(): void {
+  onSight.clear();
 }
 
 /**

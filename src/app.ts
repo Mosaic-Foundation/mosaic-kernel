@@ -55,6 +55,7 @@ import { installHosting } from "./hosting/index.js";
 import { installStores } from "./stores/index.js";
 import { getAllHandlers } from "./processes/registry.js";
 import { awaitPackages, mountPackageRoutes } from "./plugins/mount.js";
+import { pluginAutoUpdateOnSight } from "./middleware/pluginAutoUpdate.js";
 import { mountFeatureRootHandlers, mountFeatureRoutes } from "./plugins/features.js";
 import { API_SECURITY_HEADERS } from "./shared/securityHeaders.js";
 import { operatorRouter } from "./operator/router.js";
@@ -149,6 +150,9 @@ app.use(clientErrorsRouter());
 app.use(resolveHub as express.RequestHandler);
 // Which plugin packages are mounted, decided before anything reads it (ADR-014).
 app.use(awaitPackages);
+// A newly approved version that asks for nothing new is taken on the hub's
+// first request after this server sees it (2026-12-11).
+app.use(pluginAutoUpdateOnSight);
 
 // Feature packages' handlers at protocol-fixed root paths (the fediverse
 // feature's WebFinger, NodeInfo and ActivityPub routes), each behind its
