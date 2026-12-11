@@ -423,6 +423,8 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /proposals/": {},
   "GET /proposals/:id": {},
   "GET /reviews/mine": {},
+  // "Your drafts" on My submissions: the caller's own drafts, on the hub in scope.
+  "GET /my-drafts/": {},
   "GET /reviews/:reviewId": {},
   "GET /notifications/reviews/count": {},
   "GET /notifications/edits": {},
@@ -716,6 +718,7 @@ const WRITE_PLAN: Record<string, WritePlan> = {
   "POST /admin/feedback/:id/forward": { body: { stream: "bug" } },
   "POST /reviews/:reviewId/revise": { body: { title: X.title, description: X.description } },
   "POST /reviews/:reviewId/withdraw": { body: {} },
+  "POST /my-drafts/:processType/:id/discard": { body: {} },
   "POST /reviews/:reviewId/reopen": { body: {} },
   "PATCH /admin/briefs/:id": { body: { content: { headline: X.title } } },
   "POST /admin/briefs/:id/approve": { body: {} },

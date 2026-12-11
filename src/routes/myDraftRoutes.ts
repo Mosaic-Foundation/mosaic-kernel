@@ -17,9 +17,9 @@ router.get(
 );
 
 router.post(
-  "/:type/:id/discard",
+  "/:processType/:id/discard",
   route(async (req, res) => {
-    await discardMyDraft(getAuthUser(res).id, req.params.type as string, req.params.id as string);
+    await discardMyDraft(getAuthUser(res).id, req.params.processType as string, req.params.id as string);
     res.json({ ok: true });
   }),
 );
