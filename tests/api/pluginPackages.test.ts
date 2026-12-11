@@ -435,6 +435,25 @@ describe("versions and updates", () => {
     expect((await one("brief")).update_available).toBe(true);
   });
 
+  it("an approval in the console reaches the hub on its next request, without the close job", async () => {
+    // Word clouds behind, with the grant it has now: nothing new.
+    await db.query(
+      "UPDATE hub_plugins SET version = '0.0.9', upgraded_from = NULL, upgraded_at = NULL, upgraded_by = NULL WHERE hub_id = $1 AND package = $2",
+      [SLUG, WORDCLOUD],
+    );
+    const entry = (await catalog()).entries.find(
+      (e: { package: string; status: string; matches_deployment: boolean }) => e.package === WORDCLOUD && e.status === "approved" && e.matches_deployment,
+    );
+    // Approved again, as the operator approves a new version: the server sees a new approval.
+    expect((await withdrawEntry(entry.id)).status).toBe(200);
+    expect((await approveEntry(entry.id)).status).toBe(200);
+    const clouds = await one("wordcloud");
+    expect(clouds.update_available).toBe(false);
+    const row = (await db.query("SELECT version, upgraded_from, upgraded_by FROM hub_plugins WHERE hub_id = $1 AND package = $2", [SLUG, WORDCLOUD])).rows[0];
+    expect(row).toMatchObject({ upgraded_from: "0.0.9", upgraded_by: "system:auto-update" });
+    expect(row.version).not.toBe("0.0.9");
+  });
+
   it("a version marked required moves every hub on an older one, with a notice on its Plugins page", async () => {
     await briefsBehind();
     const view = { body: await catalog() };
