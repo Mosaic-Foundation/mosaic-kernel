@@ -52,7 +52,7 @@
   color: var(--color-text-muted);
 }
 
-/* A proposal's picture: the button to add or change it, and its editor
+/* A proposal's image: the button to add or change it, and its editor
    (layout only; the look is the kit's). */
 .proposal-picture-change {
   margin: var(--space-2) 0 var(--space-4);

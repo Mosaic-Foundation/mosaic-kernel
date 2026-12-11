@@ -16,6 +16,7 @@
 
 import {
   ValidationError,
+  ForbiddenError,
   type Process,
   type ProcessAction,
   type ProcessHandler,
@@ -68,8 +69,10 @@ const proposalAdapter: ProcessHandler = {
 
   // The relational `proposals` row holds proposal state; the canonical
   // `processes` row needs no type-specific state.
-  initializeState(): Record<string, unknown> {
-    return {};
+  initializeState(input: Record<string, unknown>): Record<string, unknown> {
+    // Only its featured image, when the draft chose one (0.5.0).
+    const image = proposalImageOf(input?.image);
+    return image ? { image } : {};
   },
 
   // The proposals row is created when the review is approved, keyed by the
@@ -117,10 +120,15 @@ const proposalAdapter: ProcessHandler = {
         return { status: "closed" };
       }
       case "process.set_image": {
-        // The words stay as people supported them; only the picture changes.
+        // The words stay as people supported them; only the image changes.
         // It lives on the process row's state ({ url, alt }), where the share
         // preview already looks for one (services/shareMeta.ts).
         const image = proposalImageOf((action.payload ?? {}).image);
+        // Only its author adds or changes it; an admin may only remove one
+        // (moderation), never choose another (Adam, 2026-12-11).
+        if (image && action.actor !== process.createdBy) {
+          throw new ForbiddenError("Only the person who wrote this proposal can choose its image.", "image_author_only");
+        }
         const state = { ...((process.state ?? {}) as Record<string, unknown>) };
         if (image) state.image = image;
         else delete state.image;
@@ -155,12 +163,12 @@ const proposalAdapter: ProcessHandler = {
       type: process.definition.type,
       created_by: creator,
       image: imageOnState(process),
-      // Whether the reader wrote it (they may add or change its picture).
+      // Whether the reader wrote it (they may add or change its image).
       is_creator: Boolean(actor) && actor === creator,
     };
   },
 
-  // The feed card's fields, from the public read model: its picture.
+  // The feed card's fields, from the public read model: its image.
   feedMeta(model: Record<string, unknown>): FeedProcessMeta {
     const image = model.image as ProposalImage | null | undefined;
     return {

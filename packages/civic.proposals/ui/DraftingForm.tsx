@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import {
+  PostImagePicker,
   ProcessLinkField,
   MarkdownTextarea,
   SuggestFooterButton,
@@ -12,7 +13,7 @@ import {
   type DraftCategory,
   type ProposedLink,
 } from "@civic-social/plugin-sdk/ui";
-import type { ProposalDraft } from "./api";
+import { uploadProposalImage, type ProposalDraft } from "./api";
 
 interface Props {
   /** Related processes the author has picked. Optional by design — the
@@ -26,6 +27,8 @@ interface Props {
   draft: ProposalDraft;
   onFieldChange: (field: string, value: string) => void;
   onDurationChange: (ms: number) => void;
+  /** Its featured image (0.5.0): chosen here, or added from its page later. */
+  onImageChange: (next: { image_url: string | null; image_alt: string | null }) => void;
   onSubmit: () => void;
   /** shellAssistant.onSuggest — a footer echo of the top affordance's Get
    *  suggestions, so a mobile creator who scrolls to the bottom still finds it. */
@@ -80,6 +83,7 @@ export default function DraftingForm({
   onLinkTitlesChange,
   onFieldChange,
   onDurationChange,
+  onImageChange,
   onSubmit,
   onGetSuggestions,
   suggesting,
@@ -148,6 +152,19 @@ export default function DraftingForm({
             disabled={disabled}
           />
           <FieldGuide guidance={fieldGuidance} field="description" />
+        </div>
+
+        <div className="form-field">
+          <span className="form-label">
+            Featured image <span className="optional">(optional)</span>
+          </span>
+          <PostImagePicker
+            imageUrl={draft.image_url ?? null}
+            imageAlt={draft.image_alt ?? null}
+            onChange={onImageChange}
+            disabled={disabled}
+            uploadFn={uploadProposalImage}
+          />
         </div>
 
         <div className="form-field">

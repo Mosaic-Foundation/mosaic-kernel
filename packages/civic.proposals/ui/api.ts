@@ -82,9 +82,9 @@ export interface CivicProposalDetail {
   closes_at: string | null;
   created_at: string;
   updated_at: string;
-  /** Its picture, when it has one (its author or an admin adds it). */
+  /** Its image, when it has one (its author or an admin adds it). */
   image?: ProposalImage | null;
-  /** Whether the reader wrote it (they may add or change its picture). */
+  /** Whether the reader wrote it (they may add or change its image). */
   is_creator?: boolean;
   /** Seeded sample content (Phase 7): present and true for planted rows. */
   is_sample?: boolean;
@@ -123,12 +123,12 @@ export function unsupportCivicProposal(
   return apiRequest("DELETE", `/proposals/${proposalId}/support`);
 }
 
-/** Upload a picture for a proposal through the hub's route for this type. */
+/** Upload an image for a proposal through the hub's route for this type. */
 export function uploadProposalImage(file: Blob): Promise<UploadedImage> {
   return apiUpload("/upload/process-image/civic.proposal", file);
 }
 
-/** Add, change or remove a proposal's picture (its author or an admin). */
+/** Add, change or remove a proposal's image (its author or an admin). */
 export function setProposalImage(
   proposalId: string,
   image: ProposalImage | null,
@@ -150,6 +150,9 @@ export interface ProposalDraft {
   last_review_result: DraftSuggestion[] | null;
   draft_modified_since_review: boolean;
   steward_approved: boolean | null;
+  /** Its featured image, chosen while writing it (0.5.0). */
+  image_url: string | null;
+  image_alt: string | null;
   assistant_helped: boolean;
   status: string;
   created_at: string;

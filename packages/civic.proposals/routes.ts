@@ -4,7 +4,7 @@
 // GET  /proposals/:id       — get proposal detail           (public)
 // POST /proposals/:id/support — endorse a proposal          (requireResident)
 // DELETE /proposals/:id/support — withdraw support           (requireResident)
-// PUT  /proposals/:id/image — add, change or remove its picture (author or admin)
+// PUT  /proposals/:id/image — add, change or remove its image (author or admin)
 //
 // A proposal is created through drafts and review. POST /proposals, which
 // published one with no review and no Code of Conduct check, was removed

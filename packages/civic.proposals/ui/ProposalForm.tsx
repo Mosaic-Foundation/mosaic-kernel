@@ -9,6 +9,11 @@ export default function ProposalForm({ draft, flow, links, onLinksChange, linkTi
   const { queuePatch } = flow;
   const onFieldChange = useCallback((field: string, value: string) => void queuePatch({ [field]: value }), [queuePatch]);
   const onDurationChange = useCallback((ms: number) => void queuePatch({ proposal_duration_ms: ms }), [queuePatch]);
+  const onImageChange = useCallback(
+    (next: { image_url: string | null; image_alt: string | null }) =>
+      void queuePatch({ image_url: next.image_url, image_alt: next.image_alt }),
+    [queuePatch],
+  );
   return (
     <DraftingForm
       draft={draft}
@@ -18,6 +23,7 @@ export default function ProposalForm({ draft, flow, links, onLinksChange, linkTi
       onLinkTitlesChange={onLinkTitlesChange}
       onFieldChange={onFieldChange}
       onDurationChange={onDurationChange}
+      onImageChange={onImageChange}
       onSubmit={onSubmit}
       disabled={disabled}
       fieldGuidance={flow.config?.field_guidance}

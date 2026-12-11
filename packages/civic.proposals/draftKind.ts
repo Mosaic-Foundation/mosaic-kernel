@@ -3,6 +3,7 @@
 // of Conduct gate are the hub's, src/controllers/draftController.ts).
 
 import { ValidationError, type Draft, DAY_MS, lines, type DraftKind } from "@civic-social/plugin-sdk";
+import { imageAltOf, proposalImageOf } from "./image.js";
 
 const VALID_CATEGORIES = new Set(["issue", "idea", "project", "concern"]);
 /** The proposal_drafts.proposal_duration_ms column default (6 weeks). */
@@ -13,6 +14,8 @@ export type ProposalDraft = Draft<{
   considerations: string;
   proposal_duration_ms: number;
   steward_approved: boolean | null;
+  image_url: string | null;
+  image_alt: string | null;
 }>;
 
 export const proposalDraftKind: DraftKind<ProposalDraft> = {
@@ -41,6 +44,18 @@ export const proposalDraftKind: DraftKind<ProposalDraft> = {
         },
       },
       steward_approved: {},
+      // Its featured image (0.5.0): an upload the hub stored for this type,
+      // and what it shows. Checked again when the draft is submitted.
+      image_url: {
+        read: (v) => (v as string | null) ?? null,
+        write: (v) => proposalImageOf(v ? { url: v } : null)?.url ?? null,
+      },
+      image_alt: {
+        // Others read it (screen readers), so the Code of Conduct check does too.
+        coc: "The image's description",
+        read: (v) => (v as string | null) ?? null,
+        write: (v) => (v == null ? null : imageAltOf(v)),
+      },
     },
     createDefaults: (input) => ({ category: input.category ?? null }),
     generatedFields: ["considerations"],
@@ -63,9 +78,15 @@ export const proposalDraftKind: DraftKind<ProposalDraft> = {
     // A missing or NaN duration would make the closing date an Invalid Date
     // and crash toISOString(); fall back to the column default.
     const candidate = Number(d.proposal_duration_ms);
+    // Its featured image lives on the process row's state (as an image added
+    // later does), so the page, the feed card and link previews find it.
+    const image = proposalImageOf(d.image_url ? { url: d.image_url, alt: d.image_alt ?? "" } : null);
+    const state = image ? { image } : {};
     return {
       title: d.title.trim(),
       description: description || "",
+      state,
+      revise: { state },
       content: {
         optional_links: lines(d.sources),
         category: d.category ?? null,
