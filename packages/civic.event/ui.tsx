@@ -536,33 +536,37 @@ function EventPage() {
         />
         {event.description && <p className="ev-description">{event.description}</p>}
 
-        {upcoming && signedIn() && (
-          <RsvpControl
-            going={event.is_going}
-            full={event.spots_left === 0}
-            count={count}
-            busy={busy}
-            onGoing={() => void act("going", {}, "You're going.").then((ok) => ok && setJustWent(true))}
-            onNotGoing={() => void act("not_going", {}, "You're not going.")}
-          />
-        )}
         {upcoming && !signedIn() && <Note>Sign in to say you're going.</Note>}
         {justWent && event.is_going && id && (
           <ShareMoment processId={id} text="You're going. Share it so more neighbors come too." />
         )}
 
-        <MenuButton
-          className="ev-calendar"
-          label="Add to my calendar"
-          data-testid="add-to-calendar"
-          links={addToCalendarLinks(
-            {
-              ...event,
-              place: event.location.type === "Link" ? event.location.href : locationLine(event.location),
-            },
-            window.location.origin,
+        {/* "I'm going" and "Add to my calendar" in one row, spaced as the
+            Edit and Cancel row below (0.4.7, Adam 2026-12-11: they touched). */}
+        <div className="ev-actions ev-actions--attend">
+          {upcoming && signedIn() && (
+            <RsvpControl
+              going={event.is_going}
+              full={event.spots_left === 0}
+              count={count}
+              busy={busy}
+              onGoing={() => void act("going", {}, "You're going.").then((ok) => ok && setJustWent(true))}
+              onNotGoing={() => void act("not_going", {}, "You're not going.")}
+            />
           )}
-        />
+          <MenuButton
+            className="ev-calendar"
+            label="Add to my calendar"
+            data-testid="add-to-calendar"
+            links={addToCalendarLinks(
+              {
+                ...event,
+                place: event.location.type === "Link" ? event.location.href : locationLine(event.location),
+              },
+              window.location.origin,
+            )}
+          />
+        </div>
 
         {(editable || canCancel) && (
           <div className="ev-actions">

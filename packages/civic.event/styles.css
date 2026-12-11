@@ -32,6 +32,13 @@
   margin-top: var(--space-4);
 }
 
+/* "I'm going" and "Add to my calendar" (0.4.7): one row, the row's gap
+   between them, as Edit and Cancel below; the row carries the space above. */
+.ev-actions--attend .ev-rsvp,
+.ev-actions--attend .ev-calendar {
+  margin-top: 0;
+}
+
 /* Both choices a comfortable tap. */
 .ev-rsvp .kit-chip {
   min-height: var(--tap-target);
@@ -88,6 +95,12 @@
   .ev-rsvp .kit-chips,
   .ev-rsvp .kit-chip {
     flex: 1;
+  }
+
+  /* The two-way going choice keeps the full width and the calendar wraps
+     under it; "I'm going" alone sits beside the calendar. */
+  .ev-actions--attend .ev-rsvp:has(.kit-chips) {
+    flex-basis: 100%;
   }
 }
 
