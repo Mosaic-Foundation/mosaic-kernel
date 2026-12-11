@@ -80,6 +80,8 @@ const ADDED: Record<string, string> = {
   "POST /admin/hub/plugins/:plugin/install": "Install (ADR-014)",
   "POST /admin/hub/plugins/:plugin/remove": "Remove: Stop now or Wind down (ADR-014)",
   "POST /admin/hub/plugins/:plugin/update": "Update to the version this deployment runs (ADR-015)",
+  "GET /my-drafts": "My submissions → Your drafts: unfinished drafts of every kind",
+  "POST /my-drafts/:processType/:id/discard": "Your drafts: Delete",
   // The Activity feature package (ADR-016).
   "GET /analytics": "the hub's numbers, public when Public numbers is on or with a reporting key",
   "GET /admin/analytics": "Admin → Activity's report",
