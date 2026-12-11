@@ -45,6 +45,7 @@ import {
   type HubCopyContext,
 } from "../../../src/shared/hubCopy";
 import { defaultGoverningBodyShort } from "../../../src/shared/jurisdictionType";
+import { parseIntroVideo, type IntroVideo } from "../../../src/shared/introVideo";
 
 /**
  * Settings an older build carried in build-time variables (before hub
@@ -260,6 +261,15 @@ const hub = {
   /** The paragraph the strip shows when the hub has written none. */
   get welcome_strip_default(): string {
     return defaultWelcomeStrip(copyContext());
+  },
+
+  /**
+   * The hub's intro video (`copy.intro_video`), or null when it has none or
+   * the stored address is not one parseIntroVideo can read: then no "Watch"
+   * button or embed appears anywhere.
+   */
+  get intro_video(): IntroVideo | null {
+    return parseIntroVideo(setting("copy.intro_video") ?? "");
   },
 
   /** True when the hub hid the strip (`copy.welcome_strip_hidden`). */

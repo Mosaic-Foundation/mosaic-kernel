@@ -1,5 +1,5 @@
 import SectionForm from "./SectionForm";
-import { BooleanField, DocumentField, TextAreaField, TextField } from "./fields";
+import { BooleanField, DocumentField, TextAreaField, TextField, VideoField } from "./fields";
 import { useHub } from "../../config/hub";
 import { defaultBetaBanner } from "../../../../src/shared/hubCopy";
 import { participantNoun } from "../../../../src/shared/hubKind";
@@ -53,6 +53,12 @@ export default function CopySection() {
             rows={3}
             placeholder={hub.intro_body_default}
             hint="The paragraph in the welcome pop-up a first-time visitor sees. Plain text."
+          />
+          <VideoField
+            f={f}
+            k="copy.intro_video"
+            label="Intro video"
+            hint={'A YouTube or Vimeo link to a short video about this hub. Unlisted is fine. Visitors get a "Watch the intro video" button on the welcome card and the welcome pop-up, a link in the About box, and the video near the top of the About page. YouTube plays from its no-cookie player. Left empty, none of that appears.'}
           />
           <TextAreaField
             f={f}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useHub } from "../config/hub";
 import { featureSpaceLinks } from "../features";
+import { WatchIntroVideo } from "./IntroVideo";
 import "./WelcomeBanner.css";
 
 const STORAGE_KEY = "welcome-banner-dismissed-v2";
@@ -62,6 +63,8 @@ export default function WelcomeBanner() {
             <Link to={hub.has_welcome ? "/welcome" : "/about"} className="welcome-banner-button">
               Learn more
             </Link>
+            {/* Only when the hub has set an intro video (copy.intro_video). */}
+            <WatchIntroVideo className="welcome-banner-dismiss welcome-banner-video" />
             <button
               type="button"
               className="welcome-banner-dismiss"

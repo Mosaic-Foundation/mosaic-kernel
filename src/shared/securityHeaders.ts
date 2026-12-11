@@ -16,9 +16,11 @@
 //     https: (uploaded images on Supabase Storage; a link preview's image
 //     from whatever site the link names).
 //   - connections: the API, at /api on the same origin.
-//   - frames: none. Conversations are drawn by the hub's own components (the
-//     server talks to the hub's Polis); meeting summaries link to YouTube
-//     rather than embedding it. So nothing may frame, and nothing is framed.
+//   - frames: the hub's intro video only (copy.intro_video, 2026-12-10), from
+//     YouTube's no-cookie player or Vimeo's player (src/shared/introVideo.ts).
+//     Conversations are drawn by the hub's own components (the server talks
+//     to the hub's Polis); meeting summaries link to YouTube rather than
+//     embedding it. Nothing may frame the hub.
 // A later page that embeds something adds its origin here, on purpose.
 
 export const CONTENT_SECURITY_POLICY = [
@@ -28,7 +30,7 @@ export const CONTENT_SECURITY_POLICY = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
-  "frame-src 'none'",
+  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

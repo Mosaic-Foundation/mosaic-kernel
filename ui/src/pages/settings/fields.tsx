@@ -19,6 +19,8 @@ import { LegalBody } from "../../components/LegalPage";
 import DocumentEditor from "./document/DocumentEditor";
 import { listProcesses, uploadHubImage, type ProcessSummary } from "../../services/api";
 import type { FormApi } from "./SectionForm";
+import { parseIntroVideo } from "../../../../src/shared/introVideo";
+import { IntroVideoFrame } from "../../components/IntroVideo";
 
 /** A hub banner's longest edge after the browser resize; see ImageField. */
 const BANNER_LONG_EDGE_PX = 3200;
@@ -417,6 +419,49 @@ export function UrlField({ f, k, label, hint, placeholder }: Common) {
         disabled={f.disabled}
         style={{ maxWidth: "54ch" }}
       />
+    </div>
+  );
+}
+
+/**
+ * A YouTube or Vimeo video's address (the "video" kind). Says at once when
+ * the address is not one the hub can play, and shows the video as visitors
+ * will see it when it is. The server checks the same thing on save.
+ */
+export function VideoField({ f, k, label, hint, placeholder }: Common) {
+  const id = useId();
+  const problemId = useId();
+  const value = f.value(k).trim();
+  const video = value ? parseIntroVideo(value) : null;
+  const invalid = value !== "" && !video;
+  return (
+    <div className="settings-field">
+      <Label id={id} k={k} label={label} hint={hint} />
+      <input
+        id={id}
+        type="url"
+        inputMode="url"
+        className="form-input"
+        value={f.value(k)}
+        onChange={(e) => f.set(k, e.target.value)}
+        placeholder={placeholder ?? "https://youtu.be/…"}
+        disabled={f.disabled}
+        maxLength={maxLengthOf(k)}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? problemId : undefined}
+        style={{ maxWidth: "54ch" }}
+      />
+      {invalid && (
+        <p id={problemId} className="form-error">
+          That doesn't look like a YouTube or Vimeo video link. Paste the video's own address, such as
+          https://youtu.be/… or https://vimeo.com/….
+        </p>
+      )}
+      {video && (
+        <div className="settings-video-preview">
+          <IntroVideoFrame video={video} title={`${label} preview`} />
+        </div>
+      )}
     </div>
   );
 }

@@ -45,6 +45,8 @@ export type SettingFieldKind =
   | "timezone"
   /** An http(s) URL, or empty. */
   | "url"
+  /** A YouTube or Vimeo video's address (src/shared/introVideo.ts), or empty. */
+  | "video"
   /** One of the spec's `options`, or empty when the spec allows it. */
   | "choice"
   /** A calendar date, YYYY-MM-DD, or empty. */
@@ -181,6 +183,7 @@ export const SETTINGS_SECTIONS: Readonly<
     { key: "copy.welcome_strip", kind: "textarea", maxLength: 400 },
     { key: "copy.welcome_strip_hidden", kind: "boolean" },
     { key: "copy.beta_banner", kind: "textarea", maxLength: 300 },
+    { key: "copy.intro_video", kind: "video", maxLength: 500 },
     { key: "copy.resident_noun", kind: "text", maxLength: 40 },
     { key: "copy.governing_body_name", kind: "text", maxLength: 80 },
     { key: "copy.governing_body_short", kind: "text", maxLength: 40 },

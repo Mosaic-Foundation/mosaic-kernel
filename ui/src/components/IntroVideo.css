@@ -1,0 +1,77 @@
+/* The hub's intro video (components/IntroVideo.tsx): a 16:9 frame, in the
+   modal or on the About page. */
+
+.intro-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--color-text);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.intro-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Wider than the default dialog: a video wants the room. */
+.modal.intro-video-modal {
+  max-width: min(calc(var(--max-width-shell) * 0.8), calc(100% - var(--space-8)));
+}
+
+.intro-video-modal-body {
+  padding: var(--space-4);
+}
+
+/* One line above the frame, leaving room for the close button. */
+.intro-video-modal-title {
+  font-size: var(--font-size-lg);
+  margin: 0 var(--space-12) var(--space-3) 0;
+  min-height: var(--tap-target);
+  display: flex;
+  align-items: center;
+}
+
+/* A button that reads as a link (the About box, beside "About this hub"). */
+.intro-video-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-small-size);
+  font-weight: var(--font-weight-medium);
+  /* As the links beside it (index.css: a). */
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.intro-video-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The About page: below the page's heading, above its prose. */
+.about-intro-video {
+  margin: var(--space-4) 0 var(--space-6);
+}
+
+@media (max-width: 600px) {
+  .modal.intro-video-modal {
+    width: calc(100% - var(--space-4));
+    max-width: none;
+  }
+  .intro-video-modal-body {
+    padding: var(--space-3);
+  }
+}
+
+/* Settings → Copy & pages: the video as visitors will see it. */
+.settings-video-preview {
+  max-width: 54ch;
+  margin-top: var(--space-2);
+}

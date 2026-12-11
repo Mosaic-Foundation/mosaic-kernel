@@ -99,6 +99,10 @@
   outline-offset: 2px;
 }
 
+.welcome-banner-actions {
+  flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
   .welcome-banner-actions {
     align-self: stretch;
@@ -108,5 +112,10 @@
   .welcome-banner-dismiss {
     flex: 1;
     justify-content: center;
+  }
+  /* Three buttons do not fit one phone row: the video takes its own, first. */
+  .welcome-banner-actions .welcome-banner-video {
+    flex-basis: 100%;
+    order: -1;
   }
 }

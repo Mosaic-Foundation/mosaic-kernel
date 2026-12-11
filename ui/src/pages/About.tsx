@@ -24,6 +24,7 @@ import { useHubDocument } from "../hooks/useHubDocument";
 import { useAuth } from "../context/authState";
 import HubInfo from "../components/HubInfo";
 import { FEATURE_UI } from "../features";
+import { IntroVideoFrame } from "../components/IntroVideo";
 import "../components/LegalPage.css";
 
 export default function About() {
@@ -34,6 +35,9 @@ export default function About() {
   // A demo hub still showing the standard text says it can be rewritten
   // (Adam, 2026-10-08): it is written for every hub, so it reads generic.
   const standardOnDemo = hub.demo_mode && doc.status === "ready" && doc.isDefault;
+
+  const video = hub.intro_video;
+  const { heading, rest } = splitHeading(doc.status === "ready" ? doc.markdown : "");
 
   function handleShowWelcomeAgain() {
     clearIntroSeen();
@@ -62,9 +66,21 @@ export default function About() {
 
       <div className="legal-prose">
         {doc.status === "ready" ? (
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {doc.markdown}
-          </ReactMarkdown>
+          video ? (
+            // The intro video goes under the page's own heading, when it
+            // opens with one, else at the top (copy.intro_video).
+            <>
+              {heading && <ReactMarkdown remarkPlugins={[remarkGfm]}>{heading}</ReactMarkdown>}
+              <div className="about-intro-video">
+                <IntroVideoFrame video={video} title={`${hub.name} intro video`} />
+              </div>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{rest}</ReactMarkdown>
+            </>
+          ) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {doc.markdown}
+            </ReactMarkdown>
+          )
         ) : doc.status === "loading" ? (
           <p className="legal-page-status">Loading…</p>
         ) : (
@@ -98,4 +114,10 @@ export default function About() {
       </p>
     </div>
   );
+}
+
+/** A page's opening "# Heading" line, apart from the rest, so something can go between them. */
+function splitHeading(markdown: string): { heading: string; rest: string } {
+  const m = /^\s*(# [^\n]*)\n?/.exec(markdown);
+  return m ? { heading: m[1], rest: markdown.slice(m[0].length) } : { heading: "", rest: markdown };
 }

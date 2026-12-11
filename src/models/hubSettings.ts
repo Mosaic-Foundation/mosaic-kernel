@@ -105,6 +105,11 @@ export const KEYS = {
   COPY_WELCOME_STRIP: "copy.welcome_strip",
   COPY_WELCOME_STRIP_HIDDEN: "copy.welcome_strip_hidden",
   COPY_BETA_BANNER: "copy.beta_banner",
+  // The intro video (Adam, 2026-12-10): a YouTube or Vimeo address, stored as
+  // pasted and read by src/shared/introVideo.ts. Public: the welcome card,
+  // the welcome pop-up, About and the About card play it. Empty = no video
+  // anywhere.
+  COPY_INTRO_VIDEO: "copy.intro_video",
 
   LEGAL_TERMS: "legal.terms",
   LEGAL_PRIVACY: "legal.privacy",
@@ -405,6 +410,7 @@ export const PUBLIC_KEY_LIST: readonly string[] = [
   KEYS.COPY_WELCOME_STRIP,
   KEYS.COPY_WELCOME_STRIP_HIDDEN,
   KEYS.COPY_BETA_BANNER,
+  KEYS.COPY_INTRO_VIDEO,
 
   KEYS.LEGAL_TERMS,
   KEYS.LEGAL_PRIVACY,

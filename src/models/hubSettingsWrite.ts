@@ -18,6 +18,7 @@ import {
   type SettingsSectionId,
 } from "../shared/hubSettingsSections.js";
 import { validateThemeValue } from "../shared/theme.js";
+import { parseIntroVideo } from "../shared/introVideo.js";
 import { ASIDE_CARDS_MAX, ASIDE_CARD_ID_SHAPE } from "../shared/asideCards.js";
 import { DISTRICTS_MAX, DISTRICT_ID_SHAPE, DISTRICT_NAME_MAX } from "../shared/aboutYou.js";
 
@@ -280,6 +281,20 @@ export function normalizeValue(
       }
       if (u.protocol !== "https:" && u.protocol !== "http:") {
         return { error: `${key} must be a full web address starting with https://.` };
+      }
+      return withinLength(key, v, spec.maxLength ?? 500);
+    }
+
+    case "video": {
+      // Stored as pasted, so the admin sees their own address again; the UI
+      // draws the embed from what parseIntroVideo reads out of it.
+      const v = raw.trim();
+      if (v === "") return "";
+      if (!parseIntroVideo(v)) {
+        return {
+          error:
+            "That doesn't look like a YouTube or Vimeo video address. Paste the video's own link, such as https://youtu.be/… or https://vimeo.com/….",
+        };
       }
       return withinLength(key, v, spec.maxLength ?? 500);
     }
