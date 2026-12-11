@@ -75,7 +75,7 @@ export const handleUnsupportProposal = route(async (req, res) => {
 });
 
 /**
- * PUT /proposals/:id/image — add, change or remove the proposal's picture
+ * PUT /proposals/:id/image — add, change or remove the proposal's image
  * ({ image: { url, alt } | null }): process.set_image, which its descriptor
  * opens to the author and admins only. The words are never touched.
  */

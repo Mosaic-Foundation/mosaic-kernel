@@ -1,6 +1,6 @@
-// A proposal's picture on its page (Adam, 2026-12-09): shown to everyone when
+// A proposal's image on its page (Adam, 2026-12-09): shown to everyone when
 // it has one; its author or an admin may add, change or remove it at any time.
-// The words stay as people supported them, so the picture is the only thing
+// The words stay as people supported them, so the image is the only thing
 // that changes here. The picker and the enlarged view are the hub's shared
 // ones (as announcements and projects use).
 
@@ -11,7 +11,7 @@ import { setProposalImage, uploadProposalImage, type CivicProposalDetail, type P
 
 interface Props {
   proposal: CivicProposalDetail;
-  /** The reader may change the picture (its author or an admin). */
+  /** The reader may change the image (its author or an admin). */
   canChange: boolean;
   onView(view: CivicProposalDetail | null): void;
 }
@@ -37,7 +37,7 @@ export default function ProposalPicture({ proposal, canChange, onView }: Props) 
       onView(answer.view);
       setEditing(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The picture couldn't be saved. Try again.");
+      setError(e instanceof Error ? e.message : "The image couldn't be saved. Try again.");
     } finally {
       setSaving(false);
     }
@@ -52,26 +52,26 @@ export default function ProposalPicture({ proposal, canChange, onView }: Props) 
       {canChange && !editing && (
         <p className="proposal-picture-change">
           <Button size="sm" onClick={open}>
-            {image ? "Change picture" : "Add a picture"}
+            {image ? "Change featured image" : "Add featured image"}
           </Button>
         </p>
       )}
 
       {canChange && editing && (
-        <Fieldset legend="Picture" className="proposal-picture-editor">
-          <Note>A picture helps people see what you mean. Your words stay as they are.</Note>
+        <Fieldset legend="Featured image" className="proposal-picture-editor">
+          <Note>An image helps people see what you mean. Your words stay as they are.</Note>
           <PostImagePicker
             imageUrl={working?.url ?? null}
             imageAlt={working?.alt ?? null}
             onChange={(next) => setWorking(next.image_url ? { url: next.image_url, alt: next.image_alt ?? "" } : null)}
             disabled={saving}
             uploadFn={uploadProposalImage}
-            addLabel="Choose a picture"
+            addLabel="Choose an image"
           />
           {error && <p className="form-error">{error}</p>}
           <div className="proposal-picture-actions">
             <Button variant="primary" onClick={() => void save()} disabled={saving || unchanged} aria-busy={saving}>
-              {saving ? "Saving..." : "Save picture"}
+              {saving ? "Saving..." : "Save image"}
             </Button>
             <Button onClick={() => setEditing(false)} disabled={saving}>
               Cancel

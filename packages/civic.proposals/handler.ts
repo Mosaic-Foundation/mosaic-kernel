@@ -117,7 +117,7 @@ const proposalAdapter: ProcessHandler = {
         return { status: "closed" };
       }
       case "process.set_image": {
-        // The words stay as people supported them; only the picture changes.
+        // The words stay as people supported them; only the image changes.
         // It lives on the process row's state ({ url, alt }), where the share
         // preview already looks for one (services/shareMeta.ts).
         const image = proposalImageOf((action.payload ?? {}).image);
@@ -155,12 +155,12 @@ const proposalAdapter: ProcessHandler = {
       type: process.definition.type,
       created_by: creator,
       image: imageOnState(process),
-      // Whether the reader wrote it (they may add or change its picture).
+      // Whether the reader wrote it (they may add or change its image).
       is_creator: Boolean(actor) && actor === creator,
     };
   },
 
-  // The feed card's fields, from the public read model: its picture.
+  // The feed card's fields, from the public read model: its image.
   feedMeta(model: Record<string, unknown>): FeedProcessMeta {
     const image = model.image as ProposalImage | null | undefined;
     return {

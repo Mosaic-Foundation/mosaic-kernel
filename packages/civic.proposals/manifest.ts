@@ -52,11 +52,11 @@ const descriptor = defineDescriptor({
       retry_safe: true,
     },
     {
-      // A picture for the proposal (Adam, 2026-12-09). The words stay locked
-      // once people have supported them; only the picture can be added,
+      // An image for the proposal (Adam, 2026-12-09). The words stay locked
+      // once people have supported them; only the image can be added,
       // changed or removed, by its author or an admin.
       name: "process.set_image",
-      description: "Add, change or remove the proposal's picture",
+      description: "Add, change or remove the proposal's featured image",
       callers: ["creator", "admin"],
       from: ["active", "closed"],
       to: null,
@@ -115,7 +115,7 @@ export const PROPOSAL_MANIFEST = defineManifest({
     { name: "proposal_supports", rows: "export", key: ["proposal_id", "user_id"], holds: "who supports each proposal" },
     { name: "proposal_drafts", rows: "export", key: ["id"], holds: "residents' unfinished proposal drafts" },
   ],
-  // Its picture: the hub's upload route takes one for it (as Events).
+  // Its image: the hub's upload route takes one for it (as Events).
   uploads: { images: true },
   jobs: [],
   pluginSection: {
@@ -176,7 +176,7 @@ export const PROPOSAL_MANIFEST = defineManifest({
   capabilities: {
     activities: { emit: ["civic.proposal.submitted", "civic.proposal.supported", "civic.proposal.support_withdrawn", "civic.proposal.closed"], listen: [] },
     state: { read: ["own-process"], write: ["own-process"], tables: ["proposals", "proposal_supports", "proposal_drafts"] },
-    // Its picture through the hub's store.
+    // Its image through the hub's store.
     adapters: ["objectStore"],
     network: { egress: [] },
     identity: { claims: ["participant-ref"] },

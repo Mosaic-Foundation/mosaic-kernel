@@ -94,7 +94,7 @@ export default function ProposalDetail() {
 
       <BriefPointer processId={proposal.id} />
 
-      {/* Its picture; its author or an admin may add or change it. */}
+      {/* Its image; its author or an admin may add or change it. */}
       <ProposalPicture
         proposal={proposal}
         canChange={proposal.status !== "archived" && (Boolean(proposal.is_creator) || isAdmin)}
