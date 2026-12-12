@@ -20,6 +20,7 @@ import "../../../config/spacePalette.css";
 import "../index.css";
 import "../components/Modal.css";
 import "../components/IntroPopup.css";
+import "../components/IntroVideo.css";
 import "../components/ProcessPicker.css";
 import "../components/WaitlistForm.css";
 import "../components/ProcessLinkPicker.css";
