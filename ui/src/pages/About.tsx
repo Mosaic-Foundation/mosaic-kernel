@@ -116,8 +116,11 @@ export default function About() {
   );
 }
 
-/** A page's opening "# Heading" line, apart from the rest, so something can go between them. */
+/**
+ * A page's opening heading line ("# About…", or "## About…" as Athens's
+ * page has), apart from the rest, so something can go between them.
+ */
 function splitHeading(markdown: string): { heading: string; rest: string } {
-  const m = /^\s*(# [^\n]*)\n?/.exec(markdown);
+  const m = /^\s*(#{1,6} [^\n]*)\n?/.exec(markdown);
   return m ? { heading: m[1], rest: markdown.slice(m[0].length) } : { heading: "", rest: markdown };
 }

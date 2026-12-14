@@ -43,7 +43,8 @@ test.describe("Intro video", () => {
     await expect(page.getByText("Watch the intro video")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.goto("/about");
-    await expect(page.locator(".legal-prose h1")).toBeVisible();
+    // The page's heading: the shared About text opens with "#", Athens's own with "##".
+    await expect(page.locator(".legal-prose > :is(h1, h2)").first()).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
@@ -93,8 +94,8 @@ test.describe("Intro video", () => {
     await withVideo(page);
     await page.goto("/about");
     const first = page.locator(".legal-prose > *");
-    await expect(first.nth(0)).toHaveJSProperty("tagName", "H1");
     await expect(first.nth(1)).toHaveClass(/about-intro-video/);
+    expect(await first.nth(0).evaluate((e) => e.tagName)).toMatch(/^H[12]$/);
     await expect(page.locator(".about-intro-video iframe")).toHaveAttribute("src", EMBED);
     // Not autoplaying on a page the visitor only opened.
     await expect(page.locator(".about-intro-video iframe")).not.toHaveAttribute("src", /autoplay/);
