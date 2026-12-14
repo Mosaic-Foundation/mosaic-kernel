@@ -61,7 +61,7 @@ test.describe("The seam: sign-in, joining, an admin's action, a resident refused
       await page.getByRole("button", { name: "Continue", exact: true }).click();
       await page.locator("#auth-code").fill("352461");
       await page.getByRole("button", { name: "Verify", exact: true }).click();
-      const join = page.getByRole("button", { name: "Join", exact: true });
+      const join = page.getByRole("button", { name: "I agree", exact: true });
       await expect(join).toBeVisible();
       await page.getByPlaceholder("Jane Doe").fill("First Admin");
       // A demo's sign-in asks for the residency box; a real-code one may not.

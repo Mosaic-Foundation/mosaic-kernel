@@ -257,26 +257,17 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
     try {
       let nextUser: AuthUser;
       if (needsResidency) {
-        // Join: affirm residency (+ name), and record that joining agreed
-        // to the policies the notice beside the button names. acceptTos
-        // failure is non-fatal — the re-acceptance modal will catch them
-        // on next page load.
+        // Join: record the agreement the "I agree" button gives, then affirm
+        // residency (+ name). Agreement first, and a failure stops the join
+        // (legal 1.6, 2026-12-14): nobody becomes a member without it on
+        // record. Until then a failed accept-tos was let through for the
+        // re-acceptance dialog to catch on the next page.
+        if (needsTerms) await acceptTos(tokenToUse, CURRENT_LEGAL_VERSION);
         const residencyResult = await affirmResidency(
           tokenToUse,
           needsName ? fullName.trim() : undefined,
         );
         nextUser = residencyResult.user;
-        if (needsTerms) {
-          try {
-            const accepted = await acceptTos(tokenToUse, CURRENT_LEGAL_VERSION);
-            nextUser = accepted.user;
-          } catch (acceptErr) {
-            console.warn(
-              "[auth] accept-tos failed during sign-up; re-acceptance modal will retry.",
-              acceptErr,
-            );
-          }
-        }
       } else {
         // Already a resident — this is the required-name re-gate for an
         // account that pre-dates the policy. No ToS re-acceptance here
@@ -584,6 +575,9 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
 
         {error && <p className="form-error">{error}</p>}
 
+        {/* Read before the button that agrees (legal 1.6). */}
+        {needsResidency && needsTerms && <TermsNotice joining />}
+
         <button
           type="submit"
           className="auth-continue-button"
@@ -593,9 +587,10 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
             (needsName && fullName.trim().length < 2)
           }
         >
-          {loading ? (needsResidency ? "Joining..." : "Saving...") : needsResidency ? "Join" : "Continue"}
+          {loading
+            ? needsResidency ? "Joining..." : "Saving..."
+            : needsResidency ? (needsTerms ? "I agree" : "Join") : "Continue"}
         </button>
-        {needsResidency && needsTerms && <TermsNotice verb="joining" />}
       </form>
     )}
     {humanCheck.widget}

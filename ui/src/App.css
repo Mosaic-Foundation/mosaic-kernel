@@ -463,13 +463,13 @@
   text-decoration: underline;
 }
 
-/* Sign-in slice (2026-10-14): the line beside Join that replaced the terms
-   checkbox, and "Keep me signed in". */
+/* Sign-in slice (2026-10-14): the line that replaced the terms checkbox, and
+   "Keep me signed in". Above the "I agree" button since legal 1.6. */
 .auth-terms-notice {
   font-size: var(--text-small-size);
   color: var(--color-text-muted);
   line-height: var(--line-height-normal);
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0;
   text-align: center;
 }
 
