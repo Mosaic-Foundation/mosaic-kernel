@@ -63,8 +63,13 @@ export interface AuthStore {
   insertUser(row: Row): Promise<Row | "duplicate">;
   /** Change fields on an account on the hub in scope; returns the updated row, or null when there is none. */
   updateUser(userId: string, patch: Record<string, unknown>): Promise<Row | null>;
-  /** Delete this hub's codes for the address (when there is one), then the account. */
-  deleteAccount(userId: string, email: string | null): Promise<void>;
+  /**
+   * Delete this hub's codes for the address (when there is one), clear the
+   * name snapshots taken from the account (comments' author_name; reviews'
+   * creator_name, which becomes `forgottenName`, and creator_email), then the
+   * account.
+   */
+  deleteAccount(userId: string, email: string | null, forgottenName: string): Promise<void>;
   /** The cached roles are behind a new account's pending grants: drop them (one hub, or all when none is named). */
   invalidateHubRoles(hubId?: string): void;
 

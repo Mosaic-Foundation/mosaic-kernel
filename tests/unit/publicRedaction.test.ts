@@ -18,6 +18,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { CivicEvent } from "../../src/models/event.js";
 import { toActivity } from "../../src/events/activitySerializer.js";
 import {
+  ActorFacts,
   anonymousActorToken,
   isParticipantActor,
   participantUserId,
@@ -352,5 +353,35 @@ describe("redaction by declared disclosure policy (Architecture 3, Q6)", () => {
     expect(JSON.stringify(redactEvent(e, NO_OFFICIALS, "member", "public").data)).not.toContain(
       "Dana Resident",
     );
+  });
+});
+
+describe("a deleted account's names (legal 1.6)", () => {
+  // The log is append-only, so a comment_added keeps the author_name it was
+  // emitted with; the serving scrubs it once the account is gone.
+  const commented = () =>
+    event({ data: { process: { type: "civic.proposal" }, comment: { author_name: "Dana Resident", body_preview: "kept" } } });
+  const gone = new ActorFacts([], new Set(["user_dana"]));
+  const here = new ActorFacts([], new Set());
+
+  it("a member gets no name on a gone account's event", () => {
+    const out = JSON.stringify(redactEvent(commented(), gone, "member").data);
+    expect(out).not.toContain("Dana Resident");
+    expect(out).toContain("kept");
+  });
+
+  it("a member still gets the name while the account exists", () => {
+    expect(JSON.stringify(redactEvent(commented(), here, "member").data)).toContain("Dana Resident");
+  });
+
+  it("a declared public record keeps its names", () => {
+    const e = event({ event_type: "civic.process.updated", data: { process: { type: "civic.meeting_summary" }, meeting_summary: { author_name: "Dana Resident" } } });
+    expect(JSON.stringify(redactEvent(e, gone, "member").data)).toContain("Dana Resident");
+  });
+
+  it("ActorFacts is still the officials set", () => {
+    const facts = new ActorFacts(["user_official"], new Set());
+    expect(facts.has("user_official")).toBe(true);
+    expect(facts.has("user_dana")).toBe(false);
   });
 });

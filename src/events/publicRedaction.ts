@@ -85,22 +85,45 @@ export function anonymousActorToken(
 }
 
 /**
+ * The OFFICIALS among a page's actors (the set itself: exempt from
+ * anonymization), and the participants whose account is gone (`gone`).
+ *
+ * `gone` (legal 1.6, 2026-12-14): the log is append-only, so a deleted
+ * account's events keep the name snapshots taken when they were emitted (a
+ * comment_added carries author_name). redactEvent scrubs those names for
+ * members as it does for the public. If the users query fails every actor
+ * counts as gone, which hides names rather than showing them.
+ */
+export class ActorFacts extends Set<string> {
+  constructor(officials: Iterable<string>, readonly gone: ReadonlySet<string> = new Set()) {
+    super(officials);
+  }
+}
+
+/**
  * Resolve which of a batch of events' actors are OFFICIALS (exempt from
- * anonymization). One users query for the whole page.
+ * anonymization), and which have no account any more. One users query for
+ * the whole page.
  */
 export async function officialActorIds(
   events: CivicEvent[],
-): Promise<Set<string>> {
+): Promise<ActorFacts> {
   const ids = events
     .map((e) => e.actor)
     .filter(isParticipantActor)
     .map(participantUserId);
   const creators = await resolveCreators(ids);
-  const officials = new Set<string>();
+  const officials: string[] = [];
   for (const [id, creator] of creators) {
-    if (creator.official) officials.add(id);
+    if (creator.official) officials.push(id);
   }
-  return officials;
+  return new ActorFacts(officials, new Set(ids.filter((id) => !creators.has(id))));
+}
+
+/** Whether an event's actor is a participant whose account was deleted. */
+function actorIsGone(event: CivicEvent, officials: Set<string>): boolean {
+  if (!(officials instanceof ActorFacts) || !isParticipantActor(event.actor)) return false;
+  return officials.gone.has(participantUserId(event.actor));
 }
 
 /** Name-shaped payload keys that are DROPPED from public payloads. */
@@ -194,8 +217,14 @@ export function redactEvent(
   policyOverride?: string | null,
 ): CivicEvent {
   const policy = disclosureOfEvent(event, policyOverride);
+  // A deleted account's names go for members too ("members" policy only: a
+  // "public" type is the public record by declaration).
   const scrubNames =
-    policy === "anonymous" ? true : policy === "public" ? false : audience === "public";
+    policy === "anonymous"
+      ? true
+      : policy === "public"
+        ? false
+        : audience === "public" || actorIsGone(event, officials);
   const named = scrubNames ? scrubPayloadForPublic(event.data ?? {}) : (event.data ?? {});
   const out: CivicEvent = {
     ...event,

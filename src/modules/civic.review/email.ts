@@ -36,6 +36,9 @@ async function send(input: {
   html: string;
   text: string;
 }): Promise<void> {
+  // A review whose creator closed their account keeps no address (legal 1.6):
+  // there is nobody to tell.
+  if (!input.to) return;
   // Every subject names the hub, so a person on several hubs can tell them apart.
   const subject = `[${hubDisplayNameSync()}] ${input.subject}`;
   const result = await sendEmail({ ...input, subject });
