@@ -41,6 +41,7 @@ import {
   hubDisplayNameSync,
 } from "../../services/hubSettings.js";
 import { isPrivilegedEmail, isPrivilegedEmailNow } from "../../services/privilegedAccounts.js";
+import { personFallbackName } from "../../services/creatorDisplay.js";
 import { lookupOfficialByEmail } from "../../services/officials.js";
 import { currentHubId, currentHubIdOrNull } from "../../config/hubContext.js";
 import { APPEARANCES, type Appearance, type User, type PendingVerification, type Session, type SessionAssurance } from "./models.js";
@@ -750,6 +751,16 @@ export async function logout(token: string): Promise<void> {
  * attribution (the desired GDPR-style anonymization without
  * mutilating the civic record).
  *
+ * The copies of the name go too (legal 1.6, 2026-12-14). A comment's
+ * author_name is a snapshot taken when it was posted, and it outlived the
+ * account: signed-in members went on seeing a deleted person's name. It is
+ * cleared, so the comment reads "Resident" (the Privacy Policy says so).
+ * A submission's review row loses the name and the address it was sent to.
+ * Not cleared: an announcement's author_display_name, which is the name the
+ * admin chose from the hub's author list (institutional speech, by an admin
+ * or official), and the event log, which is append-only; GET /events scrubs
+ * the names on a deleted account's events instead (publicRedaction.ts).
+ *
  * vote_records have NO user_id by design (Slice 4), so individual
  * vote secrecy is preserved automatically.
  */
@@ -764,7 +775,7 @@ export async function deleteAccount(
   // against the in-flight delete. This hub's only: the same person's account
   // on another hub is theirs to delete there.
   // An account without a mailbox has no codes keyed to an address.
-  await authStore.get().deleteAccount(userId, email);
+  await authStore.get().deleteAccount(userId, email, personFallbackName());
 }
 
 /**

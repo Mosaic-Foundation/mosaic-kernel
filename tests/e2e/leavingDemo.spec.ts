@@ -331,7 +331,7 @@ test.describe("A hub's visitors and new admin after the changes", () => {
     // The name step; an admin is shown the policies line instead of a residency oath.
     await expect(page.getByRole("heading", { name: "One last thing" })).toBeVisible();
     await page.locator("#auth-full-name").fill("Newly Added Admin");
-    await page.getByRole("button", { name: /^(Join|Continue)$/ }).click();
+    await page.getByRole("button", { name: /^(I agree|Join|Continue)$/ }).click();
 
     await expect(page).toHaveURL(/\/admin\/settings\/sample/);
     await expect(page.getByRole("region", { name: "Next: set up your hub" })).toBeVisible();

@@ -7,9 +7,10 @@
 // accepted users see no modal.
 //
 // The "Sign out instead" button calls AuthContext.logout() — a
-// clean exit, no penalty, the user can come back any time. Accepting
-// stamps the new version via /auth/accept-tos and dismisses the modal
-// so the rest of the page becomes interactive.
+// clean exit, no penalty, the user can come back any time. "I agree"
+// (legal 1.6: the Terms name that button) stamps the new version via
+// /auth/accept-tos and dismisses the modal so the rest of the page
+// becomes interactive.
 
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -98,7 +99,7 @@ export default function ReAcceptModal() {
         : `We've updated the policies for ${hub.name}. Each one starts with a short summary.`}
     </p>
 
-    <TermsNotice verb="continuing" />
+    <TermsNotice />
 
     <p className="re-accept-version">
       Version {CURRENT_LEGAL_VERSION} · Last updated{" "}
@@ -114,7 +115,7 @@ export default function ReAcceptModal() {
         onClick={handleAccept}
         disabled={submitting}
       >
-        {submitting ? "Saving…" : "Continue"}
+        {submitting ? "Saving…" : "I agree"}
       </button>
       <button
         type="button"

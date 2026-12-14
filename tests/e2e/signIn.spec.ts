@@ -5,8 +5,9 @@
  *   3. The code field offers one-time-code autofill and a number pad.
  *   4. The email's "Sign in" link: one Confirm, then the join step.
  *   5. "Keep me signed in": a 90-day session, remembered by this browser.
- *   6. Joining has no terms checkbox: a line beside Join links the three
- *      documents, each of which opens with "In short".
+ *   6. Joining has no terms checkbox: the button says "I agree" (legal 1.6),
+ *      and a line above it links the three documents, each of which opens
+ *      with "In short".
  *
  * On whichever hub `localhost` resolves to (Athens, a demo, on the local
  * stack with CI's env); codes and links are planted in the LOCAL stack only.
@@ -100,11 +101,11 @@ test.describe("Sign in on a phone", () => {
     await expect(keep).not.toBeChecked();
     await keep.check();
     await page.getByRole("button", { name: "Verify", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "I agree", exact: true })).toBeVisible();
 
     const token = await page.evaluate(() => localStorage.getItem("civic_auth_token") ?? "");
     expect(await page.evaluate(() => localStorage.getItem("civic_keep_signed_in"))).toBe("1");
-    // Not logged in until Join (Slice 13.10), but the session exists already.
+    // Not logged in until I agree (Slice 13.10), but the session exists already.
     const sessions = (await localRest(`sessions?select=expires_at&order=created_at.desc&limit=5`)) as Array<{ expires_at: string }>;
     expect(token).toBe("");
     expect(sessions.some((s) => Date.parse(s.expires_at) - Date.now() > 89 * 24 * 3600_000)).toBe(true);
@@ -117,14 +118,14 @@ test.describe("Sign in on a phone", () => {
     await expect(page.getByLabel("Keep me signed in on this device")).toBeChecked();
   });
 
-  test("joining has no terms checkbox: one line beside Join, and each document opens with In short", async ({ page }) => {
+  test("joining has no terms checkbox: I agree, one line above it, and each document opens with In short", async ({ page }) => {
     await freshVisitor(page);
     await openSignIn(page);
     await page.getByPlaceholder("you@example.com").fill(`join-${run}@example.test`);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByRole("button", { name: "Verify", exact: true }).click();
 
-    const join = page.getByRole("button", { name: "Join", exact: true });
+    const join = page.getByRole("button", { name: "I agree", exact: true });
     await expect(join).toBeVisible();
     // The residency (here: demo) box stays; it is the only checkbox, and says nothing about policies.
     const boxes = page.locator(".auth-modal input[type=checkbox]");
@@ -132,8 +133,10 @@ test.describe("Sign in on a phone", () => {
     await expect(page.locator(".auth-legal-checkbox")).not.toContainText("agree");
 
     const notice = page.locator(".auth-terms-notice");
-    await expect(notice).toHaveText("By joining you agree to the Code of Conduct, Privacy Notice and Terms.");
-    for (const [name, href] of [["Code of Conduct", "/code-of-conduct"], ["Privacy Notice", "/privacy"], ["Terms", "/terms"]]) {
+    await expect(notice).toHaveText(
+      "By selecting “I agree”, you create your account and agree to the Code of Conduct, Privacy Policy and Terms.",
+    );
+    for (const [name, href] of [["Code of Conduct", "/code-of-conduct"], ["Privacy Policy", "/privacy"], ["Terms", "/terms"]]) {
       await expect(notice.getByRole("link", { name })).toHaveAttribute("href", href);
     }
 
@@ -155,7 +158,7 @@ test.describe("Sign in on a phone", () => {
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
   });
 
-  test("the email's Sign in link: one Confirm, the token gone from the address bar, then Join", async ({ page, request }) => {
+  test("the email's Sign in link: one Confirm, the token gone from the address bar, then I agree", async ({ page, request }) => {
     const hub = await hubId(request);
     const email = `link-${run}@example.test`;
     const token = `e2elink${run}${"k".repeat(36)}`;
@@ -169,10 +172,10 @@ test.describe("Sign in on a phone", () => {
     expect(((await localRest(`sign_in_codes?hub_id=eq.${hub}&email=eq.${encodeURIComponent(email)}`)) as unknown[]).length).toBe(1);
 
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "I agree", exact: true })).toBeVisible();
     await page.getByPlaceholder("Jane Doe").fill("Link Person");
     await page.locator(".auth-legal-checkbox input[type=checkbox]").check();
-    await page.getByRole("button", { name: "Join", exact: true }).click();
+    await page.getByRole("button", { name: "I agree", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(await page.evaluate(() => localStorage.getItem("civic_auth_token"))).toBeTruthy();
 

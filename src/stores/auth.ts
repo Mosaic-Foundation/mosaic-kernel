@@ -84,9 +84,20 @@ export const authStoreImpl: AuthStore = {
     return db().from("users").update(patch).eq("id", userId).select().maybeSingle();
   },
 
-  async deleteAccount(userId, email) {
+  async deleteAccount(userId, email, forgottenName) {
     const hubDb = db();
     if (email) await hubDb.from("sign_in_codes").delete().eq("email", email.toLowerCase());
+    // The names copied from this account at the time (legal 1.6, 2026-12-14),
+    // before the account goes, so a failure leaves the account to try again
+    // rather than a deleted account whose name is still shown. A comment keeps
+    // its author_id for moderation; with no name and no account it reads as
+    // the hub's person label. A review keeps its row for the admin's record,
+    // without the name or the address (no notice goes to a closed account).
+    await hubDb.from("community_inputs").update({ author_name: null }).eq("author_id", userId);
+    await hubDb
+      .from("process_reviews")
+      .update({ creator_name: forgottenName, creator_email: "" })
+      .eq("creator_id", userId);
     await hubDb.from("users").delete().eq("id", userId);
   },
 

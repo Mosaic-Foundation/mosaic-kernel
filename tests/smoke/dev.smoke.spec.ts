@@ -423,12 +423,14 @@ test("a new resident signs in with the email's link at phone width, and joins be
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
 
-  // The join step: the policies are one line beside Join, not a checkbox.
-  const join = page.getByRole("button", { name: "Join", exact: true });
+  // The join step: the policies are one line above "I agree", not a checkbox.
+  const join = page.getByRole("button", { name: "I agree", exact: true });
   await expect(join).toBeVisible();
   const notice = page.locator(".auth-terms-notice");
-  await expect(notice).toHaveText("By joining you agree to the Code of Conduct, Privacy Notice and Terms.");
-  await expect(notice.getByRole("link", { name: "Privacy Notice" })).toHaveAttribute("href", "/privacy");
+  await expect(notice).toHaveText(
+    "By selecting “I agree”, you create your account and agree to the Code of Conduct, Privacy Policy and Terms.",
+  );
+  await expect(notice.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
   await page.getByPlaceholder("Jane Doe").fill("Smoke Link");
   const residency = page.locator(".auth-legal-checkbox input[type=checkbox]");
   if (await residency.count()) await residency.check();

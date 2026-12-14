@@ -6,6 +6,7 @@
  *   npx tsx scripts/seed-hub-settings.ts --hub athens               # the demo fixture
  *   npx tsx scripts/seed-hub-settings.ts --hub floyd --dry-run      # show, write nothing
  *   npx tsx scripts/seed-hub-settings.ts --hub floyd --only plugin.news_sync.   # one prefix
+ *   npx tsx scripts/seed-hub-settings.ts --hub floyd --only legal.terms,legal.privacy   # a list
  *
  * WHAT THIS IS FOR. Phase 1 part one moved the NAMES of these values to the
  * dotted scheme while they still lived in environment variables. This writes
@@ -46,10 +47,14 @@ const DRY_RUN = args.includes("--dry-run");
  * `--only <prefix>` writes just the keys that start with it, e.g.
  * `--only plugin.news_sync.` — so one plugin's rows can be seeded on a hub
  * whose other rows an admin has since edited, without putting those back.
+ * A comma list writes the keys that start with any of them (legal 1.6: Floyd's
+ * three documents and its operator, and not its proposal guide).
  */
 const ONLY = (() => {
   const i = args.indexOf("--only");
-  return i >= 0 && args[i + 1] ? args[i + 1] : null;
+  if (i < 0 || !args[i + 1]) return null;
+  const prefixes = args[i + 1].split(",").map((p) => p.trim()).filter((p) => p.length > 0);
+  return prefixes.length > 0 ? prefixes : null;
 })();
 const HUB_ID = hubArg(args);
 
@@ -161,6 +166,16 @@ function floydEntries(): Entry[] {
   // has none. It used to be compiled into the UI bundle, which is how Athens
   // came to serve it.
   put(out, KEYS.COPY_WELCOME, readLocalFile("config/hubs/floyd/welcome.md"));
+
+  // Floyd's own Terms, Privacy Policy and Code of Conduct (legal 1.6,
+  // 2026-12-14). The law clinic reviewed Floyd's documents, not the shared
+  // templates: they name Mosaic Foundation as the operator, Floyd County and
+  // its Board, and Floyd's DMCA agent. So, like the proposal guide, they are
+  // Floyd's overrides and the generic templates stay every other hub's.
+  // Written as Floyd publishes them: no placeholders, no draft block.
+  put(out, KEYS.LEGAL_TERMS, readLocalFile("config/hubs/floyd/terms.md"));
+  put(out, KEYS.LEGAL_PRIVACY, readLocalFile("config/hubs/floyd/privacy.md"));
+  put(out, KEYS.LEGAL_CODE_OF_CONDUCT, readLocalFile("config/hubs/floyd/code-of-conduct.md"));
 
   // Who is answerable for this hub and where to reach them. No env var has
   // ever held these — the values were written into the legal templates as
@@ -380,7 +395,7 @@ async function main(): Promise<void> {
   }
 
   const entries = (HUB_ID === "athens" ? athensEntries() : floydEntries()).filter(
-    (e) => ONLY === null || e.key.startsWith(ONLY),
+    (e) => ONLY === null || ONLY.some((prefix) => e.key.startsWith(prefix)),
   );
   if (placeholders.size > 0) {
     const names = [...placeholders].sort();
