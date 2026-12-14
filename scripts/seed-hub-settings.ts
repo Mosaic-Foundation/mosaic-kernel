@@ -162,6 +162,16 @@ function floydEntries(): Entry[] {
   // came to serve it.
   put(out, KEYS.COPY_WELCOME, readLocalFile("config/hubs/floyd/welcome.md"));
 
+  // Floyd's own Terms, Privacy Policy and Code of Conduct (legal 1.6,
+  // 2026-12-14). The law clinic reviewed Floyd's documents, not the shared
+  // templates: they name Mosaic Foundation as the operator, Floyd County and
+  // its Board, and Floyd's DMCA agent. So, like the proposal guide, they are
+  // Floyd's overrides and the generic templates stay every other hub's.
+  // Written as Floyd publishes them: no placeholders, no draft block.
+  put(out, KEYS.LEGAL_TERMS, readLocalFile("config/hubs/floyd/terms.md"));
+  put(out, KEYS.LEGAL_PRIVACY, readLocalFile("config/hubs/floyd/privacy.md"));
+  put(out, KEYS.LEGAL_CODE_OF_CONDUCT, readLocalFile("config/hubs/floyd/code-of-conduct.md"));
+
   // Who is answerable for this hub and where to reach them. No env var has
   // ever held these — the values were written into the legal templates as
   // literals, which is what put Floyd's operator on Athens's terms page. They
