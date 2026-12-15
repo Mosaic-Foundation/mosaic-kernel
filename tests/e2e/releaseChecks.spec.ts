@@ -245,15 +245,23 @@ test("3. each feed filter pill shows only its kind, and All brings everything ba
   for (const name of names) {
     await pills.filter({ hasText: name }).first().click();
     await expect(page).toHaveURL(/\?type=/);
-    await expect.poll(async () => (await titles()).length, name).toBeGreaterThan(0);
+    // The URL changes before the filtered feed arrives, so the cards can still be
+    // the last pill's for a moment: wait for the list to settle on this kind
+    // (it flaked on CI, Dec 15 2026, reading an event under Announcements).
+    const wrongKind = (shown: string[]): string[] =>
+      name === "Announcements"
+        ? shown.filter((t) => rows.find((r) => r.title === t)?.type !== "civic.announcement")
+        : /meeting summaries$/.test(name)
+          ? shown.filter((t) => (rows.find((r) => r.title === t)?.type ?? "civic.meeting_summary") !== "civic.meeting_summary")
+          : [];
+    await expect
+      .poll(async () => {
+        const shown = await titles();
+        return shown.length > 0 ? wrongKind(shown) : ["(nothing yet)"];
+      }, name)
+      .toEqual([]);
     const shown = await titles();
     expect(shown.length, `${name} shows fewer than All`).toBeLessThanOrEqual(all.length);
-    if (name === "Announcements") {
-      for (const t of shown) expect(rows.find((r) => r.title === t)?.type, t).toBe("civic.announcement");
-    }
-    if (/meeting summaries$/.test(name)) {
-      for (const t of shown) expect(rows.find((r) => r.title === t)?.type ?? "civic.meeting_summary", t).toBe("civic.meeting_summary");
-    }
   }
   await pills.filter({ hasText: "All" }).first().click();
   await expect.poll(async () => (await titles()).length).toBe(all.length);
