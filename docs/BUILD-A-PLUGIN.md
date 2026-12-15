@@ -461,7 +461,24 @@ A type can also add to the hub's own pages with `contributes`, drawn only while 
 
 A page reads its own settings with `useSpace().setting("plugin.<your id>.…")`.
 
-### A featured image
+### A drafting form: `DraftPage`
+
+If residents draft your type (`creation.resident.drafts` in the manifest), build its "New …" page with `DraftPage`
+from `@civic-social/plugin-sdk/ui` instead of a form of your own. You give it a `DraftKindConfig`: `kind` is your
+manifest's drafts path (`kind: "/petitions/drafts"`), `processType`, an empty draft, your `Form` and the confirm
+box's wording. Your form gets, with nothing more to write:
+
+- **Saving as you type**, and a page that reopens a draft from `?draft=<id>`. Your handler's `draftPath(id)` should
+  return that page with `?draft=`.
+- **"Your draft saves as you type. Finish it later from My submissions."** on the form once the first save lands, and
+  "Draft saved" in the phone header.
+- **Your drafts** on My submissions lists your type's unfinished drafts, with the date each is kept until. Drafts left
+  untouched for 30 days drop off.
+- The drafting assistant, the Code of Conduct check on Submit, and submitting for review.
+
+A form of your own still works (Events has one), but it gets none of these. Your type still appears in Your drafts if
+it keeps drafts, but only the drafts your form saved.
+
 
 Projects, proposals, announcements, briefs and events all use the same parts from `@civic-social/plugin-sdk/ui`, so a
 new type gets the same look on every device by using them too. Don't build your own frame or crop.

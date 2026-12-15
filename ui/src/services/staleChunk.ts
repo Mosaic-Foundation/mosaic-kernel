@@ -11,6 +11,16 @@
 // is really missing never loops.
 
 const KEY = "civic:stale-chunk-reload";
+
+/**
+ * The tab is already going somewhere else. Leaving a page cancels the page
+ * code it was still downloading, and Safari reports that as the same failed
+ * import; reloading then would yank the person back to the page they left
+ * (CI's WebKit runs: "navigation to /votes interrupted by another navigation
+ * to /", Dec 15 2026). Set on pagehide/beforeunload, cleared when a page is
+ * shown again from the back-forward cache.
+ */
+let leaving = false;
 const RELOAD_WINDOW_MS = 30_000;
 
 /** Is this the error a failed page-code download throws? Chrome, Firefox and Safari word it differently. */
@@ -35,6 +45,7 @@ function lastReload(): number {
  * the last 30 seconds. True when a reload has started.
  */
 export function reloadForNewBuild(now = Date.now()): boolean {
+  if (leaving) return false;
   if (now - lastReload() < RELOAD_WINDOW_MS) return false;
   try {
     window.sessionStorage.setItem(KEY, String(now));
@@ -46,10 +57,24 @@ export function reloadForNewBuild(now = Date.now()): boolean {
   return true;
 }
 
-/** Vite's own signal that a page's code or stylesheet failed to load: reload once. Call once, before render. */
+/** Track when the tab is leaving, so a cancelled download never reloads it. Call once, before render. */
 export function installStaleChunkReload(): void {
-  window.addEventListener("vite:preloadError", (event) => {
-    // preventDefault() stops Vite throwing the error; only when the reload is under way.
-    if (reloadForNewBuild()) event.preventDefault();
+  window.addEventListener("beforeunload", () => {
+    leaving = true;
+    // A "Leave anyway?" answered No keeps the page: if it is still here in a
+    // few seconds, it did not leave. (A page that left runs no more timers.)
+    window.setTimeout(() => {
+      leaving = false;
+    }, 3000);
   });
+  window.addEventListener("pagehide", () => {
+    leaving = true;
+  });
+  window.addEventListener("pageshow", () => {
+    leaving = false;
+  });
+  // No vite:preloadError listener: it fired for the background preloads too
+  // (preloadPages), whose failures are harmless, and reloaded pages nobody
+  // asked to change. Vite rethrows instead, the page the person opens fails
+  // its lazy import, and PageErrorBoundary does the reload-once.
 }
