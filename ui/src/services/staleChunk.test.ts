@@ -49,4 +49,12 @@ describe("reloadForNewBuild", () => {
       vi.useRealTimers();
     }
   });
+
+  it("a failed background preload does not reload", async () => {
+    await load();
+    const event = new Event("vite:preloadError", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
 });

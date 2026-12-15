@@ -11,7 +11,7 @@ import PageErrorBoundary from './components/PageErrorBoundary'
 
 // Uncaught errors go to the hub's /api/client-errors (operations shell).
 installErrorReporter('hub')
-// Page code from a build that a release replaced: reload once (services/staleChunk.ts).
+// Page code a release replaced reloads once (PageErrorBoundary); never while the tab is leaving (services/staleChunk.ts).
 installStaleChunkReload()
 
 // Which hub is this? Decided by the hostname, so it has to be fetched before

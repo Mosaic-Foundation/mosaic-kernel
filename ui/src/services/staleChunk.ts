@@ -57,7 +57,7 @@ export function reloadForNewBuild(now = Date.now()): boolean {
   return true;
 }
 
-/** Vite's own signal that a page's code or stylesheet failed to load: reload once. Call once, before render. */
+/** Track when the tab is leaving, so a cancelled download never reloads it. Call once, before render. */
 export function installStaleChunkReload(): void {
   window.addEventListener("beforeunload", () => {
     leaving = true;
@@ -73,8 +73,8 @@ export function installStaleChunkReload(): void {
   window.addEventListener("pageshow", () => {
     leaving = false;
   });
-  window.addEventListener("vite:preloadError", (event) => {
-    // preventDefault() stops Vite throwing the error; only when the reload is under way.
-    if (reloadForNewBuild()) event.preventDefault();
-  });
+  // No vite:preloadError listener: it fired for the background preloads too
+  // (preloadPages), whose failures are harmless, and reloaded pages nobody
+  // asked to change. Vite rethrows instead, the page the person opens fails
+  // its lazy import, and PageErrorBoundary does the reload-once.
 }
