@@ -62,6 +62,11 @@ export interface DraftDestination {
 }
 
 export interface DraftKindConfig<D extends BaseDraft> {
+  /**
+   * Where this kind's drafts live: a plugin passes its manifest's
+   * `creation.resident.drafts` path ("/petitions/drafts"). The four plugins
+   * that used the form first also have short names ("proposal").
+   */
   kind: DraftKindName;
   /** Full registry type, e.g. "civic.proposal". */
   processType: string;

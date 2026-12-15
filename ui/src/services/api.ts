@@ -276,10 +276,15 @@ export interface SubmitDraftOptions {
   note?: string;
 }
 
-/** The drafting kinds, each at its own path on the server (one router, src/routes/draftRoutes.ts). */
-export type DraftKindName = "proposal" | "vote" | "project" | "conversation";
+/**
+ * A drafting kind: one of the four plugins' short names, or (any plugin,
+ * Dec 15 2026) its own drafts path, the `creation.resident.drafts` its
+ * manifest declares, e.g. "/petitions/drafts". Every kind is served by the
+ * same router (src/routes/draftRoutes.ts), so a path is all the client needs.
+ */
+export type DraftKindName = "proposal" | "vote" | "project" | "conversation" | `/${string}`;
 
-const DRAFT_PATHS: Record<DraftKindName, string> = {
+const DRAFT_PATHS: Record<Exclude<DraftKindName, `/${string}`>, string> = {
   proposal: "/proposals/drafts",
   vote: "/votes/drafts",
   project: "/projects/drafts",
@@ -296,7 +301,7 @@ export interface DraftApi<D> {
 
 /** One drafts client for every kind (Audit 3): create, list, read, edit, submit. */
 export function draftApi<D>(kind: DraftKindName): DraftApi<D> {
-  const base = DRAFT_PATHS[kind];
+  const base = kind.startsWith("/") ? kind.replace(/\/+$/, "") : DRAFT_PATHS[kind as keyof typeof DRAFT_PATHS];
   return {
     create: (body) => request("POST", base, body),
     list: () => request("GET", base),
