@@ -86,8 +86,8 @@
   object-fit: contain;
 }
 
-/* Mobile: stack image on top with a capped height so it still gives
- * visual anchor without claiming the full card. */
+/* Mobile: stack image on top, the card's width across. A wide image shows
+ * at its own shape (no blurred bands); a taller one in 16:9, capped. */
 @media (max-width: 600px) {
   .feed-post.has-image .feed-post-link {
     flex-direction: column-reverse;
@@ -95,7 +95,9 @@
   .feed-post-image {
     flex: 0 0 auto;
     width: 100%;
-    height: var(--feed-thumb-size-phone);
+    height: auto;
+    aspect-ratio: var(--feed-thumb-phone-ratio, 1.7778);
+    max-height: var(--feed-thumb-size-phone);
     margin: 0 0 var(--space-4);
   }
 }
