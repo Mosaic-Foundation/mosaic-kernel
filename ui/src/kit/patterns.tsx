@@ -11,7 +11,10 @@
 // how the kit stands alone (scripts/check-kit-portable.ts).
 
 import type { CSSProperties, ElementType, HTMLAttributes, ReactNode } from "react";
+import { useState } from "react";
 import { dayHeading } from "./dates";
+import FeaturedFrame from "./FeaturedFrame";
+import { pageFrameRatio } from "./featuredShape";
 
 function cx(...names: Array<string | false | null | undefined>): string {
   return names.filter(Boolean).join(" ");
@@ -488,7 +491,10 @@ export function Note({ className, ...rest }: HTMLAttributes<HTMLParagraphElement
 
 /**
  * A thing's own picture, the column's width: `wide` across the top of its
- * page, `preview` smaller in a form.
+ * page, `preview` smaller in a form. `wide` is the hub's featured-image frame
+ * (kit/FeaturedFrame.tsx): the whole picture, never cut, at most
+ * --featured-image-max-height tall, a blurred copy filling beside a tall one
+ * (Adam, 2026-12-15).
  */
 export function Picture({
   src,
@@ -497,6 +503,20 @@ export function Picture({
   className,
   ...rest
 }: HTMLAttributes<HTMLImageElement> & { src: string; alt: string; size?: "wide" | "preview" }) {
+  const [natural, setNatural] = useState<number | null>(null);
+  if (size === "wide") {
+    const testId = (rest as { "data-testid"?: string })["data-testid"];
+    return (
+      <FeaturedFrame
+        className={cx("kit-picture-frame", "post-featured-image-frame", className)}
+        src={src}
+        alt={alt}
+        ratio={pageFrameRatio(natural)}
+        onNatural={setNatural}
+        testId={testId}
+      />
+    );
+  }
   return <img className={cx("kit-picture", `kit-picture--${size}`, className)} src={src} alt={alt} {...rest} />;
 }
 

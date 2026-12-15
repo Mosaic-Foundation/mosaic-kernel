@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { uploadPostImage, type UploadedImage } from "../services/api";
-import FeaturedImagePreviews from "./FeaturedImagePreviews";
+import FeaturedImagePreviews from "../kit/FeaturedImagePreviews";
 import "./PostImagePicker.css";
 
 /**

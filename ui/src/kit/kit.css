@@ -660,12 +660,6 @@
   background: var(--color-surface);
 }
 
-.kit-upload-preview {
-  width: 100%;
-  max-height: var(--media-max-height);
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-}
 
 .kit-upload-actions {
   display: flex;

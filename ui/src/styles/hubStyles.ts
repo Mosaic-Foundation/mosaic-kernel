@@ -49,7 +49,6 @@ import "../components/ProcessLinkField.css";
 import "../components/HelpButton.css";
 import "../components/PostImagePicker.css";
 import "../components/PostFeaturedImage.css";
-import "../components/FeaturedImagePreviews.css";
 import "../components/LinkPreviewCard.css";
 import "../components/AdminRail.css";
 import "../components/AdminDrawer.css";
@@ -94,6 +93,7 @@ import "../aside/aside.css";
 // The kit's page patterns (Events 3): the section page's head, groups, list
 // card, chips and filter pills, where App.css and Feed.css ranked them.
 import "../kit/patterns.css";
+import "../kit/featured.css";
 // Districts and demographics (2026-11-16): About you, and the results' breakdown tables.
 import "../components/AboutYouForm.css";
 import "../components/ResultsBreakdown.css";

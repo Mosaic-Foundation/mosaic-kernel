@@ -22,14 +22,15 @@ interface Props {
   onNatural?: (ratio: number) => void;
   lazy?: boolean;
   testId?: string;
+  imgClassName?: string;
 }
 
-export default function FeaturedFrame({ src, alt, ratio, className, onNatural, lazy, testId }: Props) {
+export default function FeaturedFrame({ src, alt, ratio, className, onNatural, lazy, testId, imgClassName }: Props) {
   return (
     <span className={className ? `featured-frame ${className}` : "featured-frame"} style={{ aspectRatio: String(ratio) } as CSSProperties}>
       <img className="featured-frame-fill" src={src} alt="" aria-hidden="true" loading={lazy ? "lazy" : undefined} decoding="async" />
       <img
-        className="featured-frame-img"
+        className={imgClassName ? `featured-frame-img ${imgClassName}` : "featured-frame-img"}
         src={src}
         alt={alt}
         data-testid={testId}

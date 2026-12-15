@@ -1,4 +1,4 @@
-// The shapes of a featured image's frames (components/FeaturedFrame.tsx).
+// The shapes of a featured image's frames (kit/FeaturedFrame.tsx).
 
 /** The narrowest an item page's frame gets: a wide image shows at its own shape, a taller one in 16:9. */
 export const PAGE_MIN_RATIO = 16 / 9;

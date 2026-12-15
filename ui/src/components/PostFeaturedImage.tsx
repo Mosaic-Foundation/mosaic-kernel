@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Modal from "./Modal";
-import FeaturedFrame from "./FeaturedFrame";
-import { pageFrameRatio } from "./featuredFrameShape";
+import FeaturedFrame from "../kit/FeaturedFrame";
+import { pageFrameRatio } from "../kit/featuredShape";
 import "./PostFeaturedImage.css";
 
 /**

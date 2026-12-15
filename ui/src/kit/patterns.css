@@ -840,8 +840,8 @@ h1.section-title {
   background: var(--color-surface-sunken);
 }
 
-.kit-picture--wide {
-  max-height: calc(4 * var(--space-20));
+/* A wide picture is the featured-image frame (Picture in patterns.tsx). */
+.kit-picture-frame {
   margin: var(--space-2) 0 var(--space-4);
 }
 

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import FeaturedFrame from "./FeaturedFrame";
-import { pageFrameRatio, SHARE_RATIO } from "./featuredFrameShape";
-import "./FeaturedImagePreviews.css";
+import { pageFrameRatio, SHARE_RATIO } from "./featuredShape";
 
 /**
  * What a featured image will look like everywhere it shows, before it is
@@ -22,9 +21,11 @@ const DESKTOP_CAP_PX = 360;
 interface Props {
   src: string;
   alt: string;
+  /** A class for the page view's image (the kit's upload names its preview). */
+  imgClassName?: string;
 }
 
-export default function FeaturedImagePreviews({ src, alt }: Props) {
+export default function FeaturedImagePreviews({ src, alt, imgClassName }: Props) {
   // The image's own shape, kept with the address it was measured from so a
   // replaced image starts again at 16:9 until it loads.
   const [measured, setMeasured] = useState<{ src: string; ratio: number } | null>(null);
@@ -34,7 +35,7 @@ export default function FeaturedImagePreviews({ src, alt }: Props) {
   return (
     <div className="featured-previews" aria-label="How your image will look">
       <figure className="featured-preview featured-preview--page">
-        <FeaturedFrame src={src} alt={alt} ratio={pageFrameRatio(natural, DESKTOP_COLUMN_PX, DESKTOP_CAP_PX)} onNatural={setNatural} />
+        <FeaturedFrame src={src} alt={alt} ratio={pageFrameRatio(natural, DESKTOP_COLUMN_PX, DESKTOP_CAP_PX)} onNatural={setNatural} imgClassName={imgClassName} />
         <figcaption>On its page, on a computer. The whole image always shows.</figcaption>
       </figure>
 
