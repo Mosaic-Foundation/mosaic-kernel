@@ -65,6 +65,7 @@ import { useMediaQuery } from "./hooks/useMediaQuery";
 import AsideColumn from "./aside/AsideColumn";
 import { THREE_COLUMN_QUERY, pageHasAside } from "./aside/asidePages";
 import AuthModal from "./components/AuthModal";
+import PageErrorBoundary from "./components/PageErrorBoundary";
 import "./App.css";
 
 // Routes that show the hub's banner photo: the masthead is on Feed and About
@@ -313,6 +314,8 @@ function AppContent() {
           <main className="page-shell">
             {inAdmin && !wide && <AdminDrawer />}
             {/* Every page but the feed loads its code when first needed (lazyPages.ts). */}
+            {/* A page that fails to draw, or whose code is gone after a release, shows Reload, not a blank tab. */}
+            <PageErrorBoundary resetKey={pathname}>
             <Suspense fallback={<p className="page-loading" aria-busy="true">Loading…</p>}>
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -350,6 +353,7 @@ function AppContent() {
                 <Route path="/admin/contact-civic-social" element={<AdminGuard><ContactCivicSocial /></AdminGuard>} />
               </Routes>
             </Suspense>
+            </PageErrorBoundary>
           </main>
 
           <SiteFooter />
