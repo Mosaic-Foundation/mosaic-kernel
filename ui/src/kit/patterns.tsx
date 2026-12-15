@@ -14,7 +14,7 @@ import type { CSSProperties, ElementType, HTMLAttributes, ReactNode } from "reac
 import { useState } from "react";
 import { dayHeading } from "./dates";
 import FeaturedFrame from "./FeaturedFrame";
-import { feedThumbRatio, pageFrameRatio } from "./featuredShape";
+import { feedPhoneRatio, feedThumbRatio, pageFrameRatio } from "./featuredShape";
 
 function cx(...names: Array<string | false | null | undefined>): string {
   return names.filter(Boolean).join(" ");
@@ -497,7 +497,10 @@ export function Note({ className, ...rest }: HTMLAttributes<HTMLParagraphElement
 function FeedThumb({ src, alt }: { src: string; alt: string }) {
   const [shape, setShape] = useState<number | null>(null);
   return (
-    <span className="feed-post-image" style={{ "--feed-thumb-ratio": String(feedThumbRatio(shape)) } as CSSProperties}>
+    <span
+      className="feed-post-image"
+      style={{ "--feed-thumb-ratio": String(feedThumbRatio(shape)), "--feed-thumb-phone-ratio": String(feedPhoneRatio(shape)) } as CSSProperties}
+    >
       <img className="feed-post-image-fill" src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <img
         className="feed-post-image-img"

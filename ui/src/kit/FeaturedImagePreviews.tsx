@@ -1,7 +1,7 @@
 import { useState } from "react";
 import FeaturedFrame from "./FeaturedFrame";
 import type { CSSProperties } from "react";
-import { feedThumbRatio, pageFrameRatio, SHARE_RATIO } from "./featuredShape";
+import { feedPhoneRatio, feedThumbRatio, pageFrameRatio, SHARE_RATIO } from "./featuredShape";
 
 /**
  * What a featured image will look like everywhere it shows, before it is
@@ -19,8 +19,6 @@ import { feedThumbRatio, pageFrameRatio, SHARE_RATIO } from "./featuredShape";
 /** A typical item page column on a computer, and the frame's height cap there (theme.css --featured-image-max-height). */
 const DESKTOP_COLUMN_PX = 820;
 const DESKTOP_CAP_PX = 360;
-/** The feed card's thumbnail on a phone: the column's width by --feed-thumb-size-phone (20rem × 11.25rem). */
-const PHONE_FEED_RATIO = 20 / 11.25;
 
 interface Props {
   src: string;
@@ -53,7 +51,7 @@ export default function FeaturedImagePreviews({ src, alt, imgClassName }: Props)
           <figcaption>The feed, on a computer</figcaption>
         </figure>
         <figure className="featured-preview featured-preview--phone">
-          <FeaturedFrame src={src} alt="" ratio={PHONE_FEED_RATIO} />
+          <FeaturedFrame src={src} alt="" ratio={feedPhoneRatio(natural)} />
           <figcaption>The feed, on a phone</figcaption>
         </figure>
       </div>

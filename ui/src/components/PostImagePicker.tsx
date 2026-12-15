@@ -146,7 +146,7 @@ export default function PostImagePicker({
 
       {previews && (
         <p className="form-hint post-image-picker-advice">
-          Photos work best. Words on an image get small in the feed, so put them in the title instead.
+          Best: a wide photo, 1600 × 900 or bigger. Words on an image get small in the feed, so put them in the title instead.
         </p>
       )}
 
