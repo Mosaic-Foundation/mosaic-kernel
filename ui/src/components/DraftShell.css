@@ -16,7 +16,8 @@
 }
 
 .draft-shell-notices .form-error,
-.draft-shell-notices .form-hint {
+.draft-shell-notices .form-hint,
+.draft-shell-notices .draft-saved-hint {
   padding: 0 var(--space-lg);
 }
 
@@ -291,4 +292,11 @@
 .back-link.back-link--button:hover {
   background: var(--color-primary-hover);
   color: var(--color-primary-text);
+}
+
+/* "Your draft saves as you type…": shown once a new draft is on the server. */
+.draft-saved-hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }

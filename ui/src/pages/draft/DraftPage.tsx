@@ -215,6 +215,7 @@ export default function DraftPage<D extends BaseDraft & { assistant_helped: bool
         onTellAdmins={ctx.editProcessId ? undefined : () => setTelling("open")}
         phoneTitle={phoneTitle}
         saveNote={saveNote}
+        showSavedHint={Boolean(draft) && !ctx.editProcessId && !ctx.reviseReviewId}
         hasUnsaved={hasUnsaved}
         onApplySuggestion={flow.handleApplySuggestion}
         canApplySuggestion={flow.canApplySuggestion}
