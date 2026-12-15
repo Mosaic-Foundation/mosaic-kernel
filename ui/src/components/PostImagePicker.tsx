@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { uploadPostImage, type UploadedImage } from "../services/api";
+import FeaturedImagePreviews from "../kit/FeaturedImagePreviews";
 import "./PostImagePicker.css";
 
 /**
@@ -60,6 +61,10 @@ interface Props {
   maxLongEdge?: number;
   /** Replaces the default "JPEG, PNG, WebP, or GIF…" line under the button. */
   formatHint?: string;
+  /** Show how the image will look on its page, in the feed and when shared
+   *  (Adam, 2026-12-15). Default true: every featured image. Off for a hub's
+   *  logo and banner and a bug report's screenshot, which go elsewhere. */
+  previews?: boolean;
 }
 
 type Status =
@@ -78,6 +83,7 @@ export default function PostImagePicker({
   format = "webp",
   maxLongEdge = MAX_LONG_EDGE_PX,
   formatHint,
+  previews = true,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -138,11 +144,21 @@ export default function PostImagePicker({
         disabled={disabled || status.kind === "uploading"}
       />
 
+      {previews && (
+        <p className="form-hint post-image-picker-advice">
+          Photos work best. Words on an image get small in the feed, so put them in the title instead.
+        </p>
+      )}
+
       {imageUrl ? (
         <div className="post-image-picker-preview">
-          <div className="post-image-picker-frame">
-            <img src={imageUrl} alt={imageAlt ?? ""} />
-          </div>
+          {previews ? (
+            <FeaturedImagePreviews src={imageUrl} alt={imageAlt ?? ""} />
+          ) : (
+            <div className="post-image-picker-frame">
+              <img src={imageUrl} alt={imageAlt ?? ""} />
+            </div>
+          )}
           <div className="post-image-picker-actions">
             <button
               type="button"

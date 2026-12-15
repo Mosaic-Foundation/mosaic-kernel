@@ -1,24 +1,29 @@
 import { useState } from "react";
 import Modal from "./Modal";
+import FeaturedFrame from "../kit/FeaturedFrame";
+import { pageFrameRatio } from "../kit/featuredShape";
 import "./PostFeaturedImage.css";
 
 /**
- * Slice 9 — public-facing featured image used on Announcement and
- * VoteResults pages. Lazy-loaded; tap/click opens a lightbox via the
- * one Modal.
+ * An item's featured image on its page (announcements, vote results,
+ * proposals, projects, events). The whole image shows, never cut: a wide image
+ * at its own shape, a taller one in a 16:9 frame on a blurred copy of itself,
+ * and never taller than --featured-image-max-height, so the title and the
+ * first lines still show without scrolling (Adam, 2026-12-15). Tap or click
+ * opens it larger in the one Modal.
  *
- * Aspect-ratio container is set to 16:9 so the image slot has a fixed
- * height before the bytes arrive, avoiding cumulative layout shift.
- * `object-fit: cover` keeps the framing predictable.
+ * Until the image loads the frame is 16:9, so the page doesn't jump much.
  */
 
 interface Props {
   src: string;
   alt: string;
+  testId?: string;
 }
 
-export default function PostFeaturedImage({ src, alt }: Props) {
+export default function PostFeaturedImage({ src, alt, testId }: Props) {
   const [open, setOpen] = useState(false);
+  const [natural, setNatural] = useState<number | null>(null);
 
   return (
     <>
@@ -28,9 +33,15 @@ export default function PostFeaturedImage({ src, alt }: Props) {
         onClick={() => setOpen(true)}
         aria-label="Open image in larger view"
       >
-        <span className="post-featured-image-frame">
-          <img src={src} alt={alt} loading="lazy" decoding="async" />
-        </span>
+        <FeaturedFrame
+          className="post-featured-image-frame"
+          src={src}
+          alt={alt}
+          ratio={pageFrameRatio(natural)}
+          onNatural={setNatural}
+          lazy
+          testId={testId}
+        />
       </button>
 
       {open && (

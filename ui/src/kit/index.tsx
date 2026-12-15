@@ -25,6 +25,7 @@ import type {
 
 
 import { Button } from "./Button";
+import FeaturedImagePreviews from "./FeaturedImagePreviews";
 
 export { Button };
 
@@ -285,7 +286,10 @@ export function ImageUpload({
         if (file && !disabled) onChange(file);
       }}
     >
-      {value ? <img className="kit-upload-preview" src={value} alt="" /> : null}
+      <p className="kit-upload-hint">Photos work best. Words on an image get small in the feed, so put them in the title instead.</p>
+      {/* How it will look on its page, in the feed and when shared, before
+          it is saved (Adam, 2026-12-15): the hub's own previews. */}
+      {value ? <FeaturedImagePreviews src={value} alt="" imgClassName="kit-upload-preview" /> : null}
       <div className="kit-upload-actions">
         <input
           ref={input}

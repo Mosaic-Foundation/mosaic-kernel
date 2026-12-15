@@ -267,6 +267,7 @@ export function ImageField({
           }}
           uploadFn={(blob) => uploadHubImage(kind, blob)}
           hideAlt={!altKey}
+          previews={false}
           addLabel={addLabel}
           disabled={f.disabled}
           // A logo stays a PNG, so its transparent background survives; it is

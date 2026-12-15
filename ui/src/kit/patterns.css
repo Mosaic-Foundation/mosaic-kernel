@@ -60,19 +60,30 @@
 
 .feed-post-image {
   display: block;
-  flex: 0 0 var(--feed-thumb-size);
-  width: var(--feed-thumb-size);
+  flex: 0 0 calc(var(--feed-thumb-size) * var(--feed-thumb-ratio, 1));
+  width: calc(var(--feed-thumb-size) * var(--feed-thumb-ratio, 1));
   height: var(--feed-thumb-size);
   background: var(--color-surface-sunken);
   border-radius: var(--radius-sm);
   overflow: hidden;
   margin: 0;
+  position: relative;
 }
+/* The whole picture on a blurred copy of itself (kit/featured.css's frame). */
 .feed-post-image img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
+}
+.feed-post-image .feed-post-image-fill {
+  object-fit: cover;
+  filter: blur(var(--featured-image-blur)) brightness(var(--featured-image-fill-brightness));
+  transform: scale(var(--featured-image-fill-scale));
+}
+.feed-post-image .feed-post-image-img {
+  object-fit: contain;
 }
 
 /* Mobile: stack image on top with a capped height so it still gives
@@ -840,8 +851,8 @@ h1.section-title {
   background: var(--color-surface-sunken);
 }
 
-.kit-picture--wide {
-  max-height: calc(4 * var(--space-20));
+/* A wide picture is the featured-image frame (Picture in patterns.tsx). */
+.kit-picture-frame {
   margin: var(--space-2) 0 var(--space-4);
 }
 

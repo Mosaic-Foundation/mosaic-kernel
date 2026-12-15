@@ -11,13 +11,6 @@
   margin: 0 0 var(--space-4);
 }
 
-.submission-preview__banner img {
-  display: block;
-  width: 100%;
-  max-height: calc(var(--media-max-height) * 1.25);
-  object-fit: cover;
-  border-radius: var(--radius-md);
-}
 
 .submission-preview__description {
   white-space: pre-wrap;

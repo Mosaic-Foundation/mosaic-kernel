@@ -265,6 +265,7 @@ export default function Feedback() {
                     imageUrl={screenshotUrl}
                     imageAlt={null}
                     hideAlt
+                    previews={false}
                     addLabel="Add screenshot"
                     onChange={(next) => setScreenshotUrl(next.image_url)}
                     disabled={submitting}

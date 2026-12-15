@@ -59,7 +59,7 @@ const PEEK_SEEN_KEY = "civic:tabs-peeked";
 const PEEK_FALLBACK_TRIGGER_PX = 120;
 
 function peekTriggerPx(): number {
-  const banner = document.querySelector(".hub-banner, .project-banner");
+  const banner = document.querySelector(".hub-banner, .project-banner, .post-featured-image-frame");
   const height = banner?.getBoundingClientRect().height ?? 0;
   return height > 0 ? height / 2 : PEEK_FALLBACK_TRIGGER_PX;
 }

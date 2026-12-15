@@ -6,6 +6,7 @@ import {
   useApi,
   useAction,
   useViewer,
+  PostFeaturedImage,
   ShareButton,
   ShareMoment,
   Creator,
@@ -168,13 +169,7 @@ export default function ProjectDetail() {
   return (
     <div className="page detail-page">
       {project.banner_image_url && (
-        <div className="project-banner">
-          <img
-            src={project.banner_image_url}
-            alt={project.banner_image_alt ?? ""}
-            className="project-banner-img"
-          />
-        </div>
+        <PostFeaturedImage src={project.banner_image_url} alt={project.banner_image_alt ?? ""} />
       )}
 
       <div className="process-share-row">

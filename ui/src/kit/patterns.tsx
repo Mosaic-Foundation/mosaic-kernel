@@ -11,7 +11,10 @@
 // how the kit stands alone (scripts/check-kit-portable.ts).
 
 import type { CSSProperties, ElementType, HTMLAttributes, ReactNode } from "react";
+import { useState } from "react";
 import { dayHeading } from "./dates";
+import FeaturedFrame from "./FeaturedFrame";
+import { feedThumbRatio, pageFrameRatio } from "./featuredShape";
 
 function cx(...names: Array<string | false | null | undefined>): string {
   return names.filter(Boolean).join(" ");
@@ -302,9 +305,7 @@ export function ListCard(props: ListCardProps) {
             {props.children}
           </div>
           {hasImage && (
-            <span className="feed-post-image">
-              <img src={props.image!.src} alt={props.image!.alt} loading="lazy" decoding="async" />
-            </span>
+            <FeedThumb src={props.image!.src} alt={props.image!.alt} />
           )}
         </L>
       </article>
@@ -487,8 +488,38 @@ export function Note({ className, ...rest }: HTMLAttributes<HTMLParagraphElement
 }
 
 /**
+ * The feed card's picture: the whole picture, never cut, fitted on a blurred
+ * copy of itself, so a banner keeps its words and its border (Adam,
+ * 2026-12-15). On a wide screen the thumbnail takes the picture's shape
+ * between square and 16:9 (a banner gets a wide thumbnail, not a sliver in a
+ * square); on a phone it runs the card's width. The picker previews the same.
+ */
+function FeedThumb({ src, alt }: { src: string; alt: string }) {
+  const [shape, setShape] = useState<number | null>(null);
+  return (
+    <span className="feed-post-image" style={{ "--feed-thumb-ratio": String(feedThumbRatio(shape)) } as CSSProperties}>
+      <img className="feed-post-image-fill" src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img
+        className="feed-post-image-img"
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        onLoad={(e) => {
+          const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+          if (w > 0 && h > 0) setShape(w / h);
+        }}
+      />
+    </span>
+  );
+}
+
+/**
  * A thing's own picture, the column's width: `wide` across the top of its
- * page, `preview` smaller in a form.
+ * page, `preview` smaller in a form. `wide` is the hub's featured-image frame
+ * (kit/FeaturedFrame.tsx): the whole picture, never cut, at most
+ * --featured-image-max-height tall, a blurred copy filling beside a tall one
+ * (Adam, 2026-12-15).
  */
 export function Picture({
   src,
@@ -497,6 +528,20 @@ export function Picture({
   className,
   ...rest
 }: HTMLAttributes<HTMLImageElement> & { src: string; alt: string; size?: "wide" | "preview" }) {
+  const [natural, setNatural] = useState<number | null>(null);
+  if (size === "wide") {
+    const testId = (rest as { "data-testid"?: string })["data-testid"];
+    return (
+      <FeaturedFrame
+        className={cx("kit-picture-frame", "post-featured-image-frame", className)}
+        src={src}
+        alt={alt}
+        ratio={pageFrameRatio(natural)}
+        onNatural={setNatural}
+        testId={testId}
+      />
+    );
+  }
   return <img className={cx("kit-picture", `kit-picture--${size}`, className)} src={src} alt={alt} {...rest} />;
 }
 
