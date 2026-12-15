@@ -87,6 +87,7 @@ export default function Projects() {
                         status="active"
                         title={p.title}
                         sample={Boolean(p.is_sample)}
+                        image={p.banner_image_url ? { src: p.banner_image_url, alt: p.banner_image_alt ?? "" } : null}
                         meta={[
                           cardDate(p.created_at),
                           `${p.support_count} supporter${p.support_count !== 1 ? "s" : ""}`,
@@ -120,6 +121,7 @@ export default function Projects() {
                         status="archived"
                         title={p.title}
                         sample={Boolean(p.is_sample)}
+                        image={p.banner_image_url ? { src: p.banner_image_url, alt: p.banner_image_alt ?? "" } : null}
                         meta={[
                           cardDate(p.created_at),
                           `${p.support_count} supporter${p.support_count !== 1 ? "s" : ""}`,

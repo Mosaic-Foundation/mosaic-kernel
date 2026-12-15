@@ -10,6 +10,7 @@ import {
   listProposals,
   getProposalSummary,
 } from "./service.js";
+import { imageOnState, type ProposalImage } from "./image.js";
 
 /** The kernel's view of this package's processes (asked for where used: the SDK binds as the hub loads). */
 const ownProcesses = () => processesOf("civic.proposal");
@@ -44,7 +45,21 @@ export const handleListProposals = route(async (req, res) => {
       : enriched.map((p) =>
           sampleIds.has((p as { id: string }).id) ? { ...p, is_sample: true } : p,
         );
-  res.json(withSample);
+  // Each one's featured image for its card (0.5.1, Adam 2026-12-15): it lives
+  // on the process row's state, and a proposal's id is its process's id.
+  const images = new Map<string, ProposalImage>();
+  for (const proc of [...(await ownProcesses().list()), ...(await ownProcesses().list({ archived: true }))]) {
+    const image = imageOnState(proc);
+    if (image) images.set(proc.id, image);
+  }
+  res.json(
+    images.size === 0
+      ? withSample
+      : withSample.map((p) => {
+          const image = images.get((p as { id: string }).id);
+          return image ? { ...p, image } : p;
+        }),
+  );
 });
 
 /**
