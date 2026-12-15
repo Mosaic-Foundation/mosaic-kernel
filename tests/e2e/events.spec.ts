@@ -454,11 +454,14 @@ for (const vp of VIEWPORTS) {
       await page.locator('input[type="file"]').setInputFiles({ name: "supper.png", mimeType: "image/png", buffer: png(640, 360) });
       // The fake store's address never loads, so the preview is checked by what
       // it shows, not by its pixels.
-      const preview = page.locator(".kit-upload-preview");
+      // The shared picker's previews (Events 0.4.8): the page view comes first.
+      const preview = page.locator(".featured-previews .featured-frame-img").first();
       await expect(preview).toBeAttached();
       // Stored by the hub's route, in this type's own folder of the hub (E1).
       await expect(preview).toHaveAttribute("src", new RegExp(`/${DEMO}/types/civic\\.event/`));
-      await page.getByRole("textbox", { name: "What the picture shows" }).fill("Long tables set for supper");
+      const alt = page.locator("#post-image-alt");
+      await alt.fill("Long tables set for supper");
+      await alt.blur();
       await page.getByRole("button", { name: "Submit" }).click();
 
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

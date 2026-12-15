@@ -14,6 +14,7 @@ import {
   formatDuration,
   type SubmissionField,
 } from "../../../src/shared/submissionPreview";
+import PostFeaturedImage from "./PostFeaturedImage";
 import "./SubmissionPreview.css";
 
 interface Props {
@@ -50,7 +51,7 @@ export default function SubmissionPreview({ fields, process, heading, showRaw }:
 
       {image && (
         <figure className="submission-preview__banner">
-          <img
+          <PostFeaturedImage
             src={String((image.value as { url: string }).url)}
             alt={String((image.value as { alt?: string }).alt ?? "")}
           />

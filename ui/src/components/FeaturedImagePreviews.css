@@ -1,0 +1,65 @@
+/* The image picker's previews (components/FeaturedImagePreviews.tsx). Sizes
+   are the real ones: the feed's thumbnail tokens, a phone's width, a link card. */
+
+.featured-previews {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.featured-previews-lead {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+
+.featured-previews-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.featured-preview {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+.featured-preview figcaption {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.featured-preview--phone {
+  width: var(--featured-preview-phone);
+}
+.featured-preview--share {
+  width: var(--featured-preview-share);
+}
+
+.featured-crop {
+  display: block;
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.featured-crop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.featured-crop--feed {
+  width: var(--feed-thumb-size);
+  height: var(--feed-thumb-size);
+}
+.featured-crop--feed-phone {
+  width: 100%;
+  height: var(--feed-thumb-size-phone);
+}
+.featured-crop--share {
+  width: 100%;
+}

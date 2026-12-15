@@ -349,6 +349,16 @@
   --grid-min-wide-stat: 14rem;
   --grid-min-card: 16rem;
   --media-max-height: 16rem;
+  /* A featured image on an item page (components/FeaturedFrame.tsx): never
+     taller than this, about a third of a laptop screen, so the title shows
+     without scrolling. The blurred copy behind fills what the image doesn't. */
+  --featured-image-max-height: 22.5rem;
+  --featured-image-blur: 1.5rem;
+  --featured-image-fill-brightness: 0.85;
+  --featured-image-fill-scale: 1.15;
+  /* The image picker's previews: a phone's content width, a link card's. */
+  --featured-preview-phone: 20rem;
+  --featured-preview-share: 26rem;
   --gutter: var(--space-4);
   --gutter-wide: var(--space-8);
 }

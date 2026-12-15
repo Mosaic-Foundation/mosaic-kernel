@@ -10,20 +10,38 @@
   overflow: hidden;
 }
 
-.post-featured-image-frame {
+/* The shared frame (components/FeaturedFrame.tsx): the whole image over a
+   blurred copy of itself, so nothing is ever cut. Used on item pages and in
+   the image picker's previews alike. */
+.featured-frame {
+  position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  overflow: hidden;
   background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  overflow: hidden;
 }
-.post-featured-image-frame img {
+.featured-frame-fill,
+.featured-frame-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
+}
+.featured-frame-fill {
+  object-fit: cover;
+  filter: blur(var(--featured-image-blur)) brightness(var(--featured-image-fill-brightness));
+  transform: scale(var(--featured-image-fill-scale));
+}
+.featured-frame-img {
+  object-fit: contain;
+}
+
+/* On an item page: never taller than the cap, so the title still shows. */
+.post-featured-image-frame {
+  max-height: var(--featured-image-max-height);
 }
 
 /* The lightbox, on the one Modal (components/Modal.tsx): a bare frame that

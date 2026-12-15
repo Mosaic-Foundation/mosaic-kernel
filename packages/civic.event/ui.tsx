@@ -25,7 +25,6 @@ import {
   Field,
   Fieldset,
   Group,
-  ImageUpload,
   ListCard,
   MenuButton,
   MonthGrid,
@@ -34,7 +33,8 @@ import {
   Page,
   PageAction,
   PageHead,
-  Picture as KitPicture,
+  PostFeaturedImage,
+  PostImagePicker,
   RadioCards,
   Select,
   StatusChip,
@@ -48,6 +48,7 @@ import {
   groupByDay,
   hubTimeZone,
   type CalendarItem,
+  type UploadedImage,
   type ProcessUi,
 } from "@civic-social/plugin-sdk/ui";
 import {
@@ -493,7 +494,7 @@ function EventPage() {
         <Note>
           <Link to="/events">‹ Events</Link>
         </Note>
-        {event.image && <KitPicture src={event.image.url} alt={event.image.alt} data-testid="event-image" />}
+        {event.image && <PostFeaturedImage src={event.image.url} alt={event.image.alt} testId="event-image" />}
       </Group>
       <PageHead
         title={event.title}
@@ -913,68 +914,38 @@ function When({
 }
 
 /**
- * Its picture (Events 2, 1): the kit's picture upload, sent through the
- * hub's route for this type, made smaller in the browser first when it is
- * large (as the hub's composers do), with what it shows for people who can't
- * see it.
+ * Its featured image (Events 2, 1; Events 0.4.8): the hub's shared image
+ * picker, as the other types use, so the form shows how the image will look on
+ * the event's page, in the feed and when shared before it is saved (Adam,
+ * 2026-12-15). Sent through the hub's route for this type; the picker makes a
+ * large image smaller in the browser first and asks what it shows.
  */
 function Picture({ image, onImage }: { image: EventImage | null; onImage(i: EventImage | null): void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function chosen(file: File | null) {
-    if (!file) return onImage(null);
-    setBusy(true);
-    setError(null);
-    try {
-      const body = new FormData();
-      body.append("file", await smaller(file), file.name);
-      const r = await fetch("/api/upload/process-image/civic.event", { method: "POST", headers: authHeaders(), body });
-      const out = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!r.ok || !out.url) throw new Error(out.error ?? "That picture couldn't be uploaded. Try another.");
-      onImage({ url: out.url, alt: image?.alt ?? "" });
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  async function upload(file: Blob): Promise<UploadedImage> {
+    const body = new FormData();
+    body.append("file", file, "event-image.webp");
+    const r = await fetch("/api/upload/process-image/civic.event", { method: "POST", headers: authHeaders(), body });
+    const out = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
+    if (!r.ok || !out.url) throw new Error(out.error ?? "That image couldn't be uploaded. Try another.");
+    return out as UploadedImage;
   }
 
   return (
     <Fieldset
       legend={
         <>
-          Picture <span className="optional">(optional)</span>
+          Featured image <span className="optional">(optional)</span>
         </>
       }
     >
-      <ImageUpload value={image?.url ?? null} onChange={(f) => void chosen(f)} accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} />
-      {image && (
-        <Field label="What the picture shows" hint="For people who can't see it." htmlFor="ev-alt">
-          <TextInput id="ev-alt" maxLength={ALT_MAX} value={image.alt} onChange={(e) => onImage({ ...image, alt: e.target.value })} />
-        </Field>
-      )}
-      {busy && <Note>Uploading…</Note>}
-      {error && (
-        <Notice tone="alert" role="alert">
-          {error}
-        </Notice>
-      )}
+      <PostImagePicker
+        imageUrl={image?.url ?? null}
+        imageAlt={image?.alt ?? null}
+        onChange={(next) => onImage(next.image_url ? { url: next.image_url, alt: (next.image_alt ?? "").slice(0, ALT_MAX) } : null)}
+        uploadFn={upload}
+      />
     </Fieldset>
   );
-}
-
-/** At most 2000 px on the long edge and re-encoded as WebP when larger; small files as they are. */
-async function smaller(file: File): Promise<Blob> {
-  if (file.type === "image/gif" || file.size < 1_500_000) return file;
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return file;
-  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), "image/webp", 0.85));
 }
 
 function WhenWhere({
