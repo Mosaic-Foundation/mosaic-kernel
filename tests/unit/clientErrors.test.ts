@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildEvent } from "../../src/utils/errorTracking.js";
 import {
   allowClientError,
+  onlyForeignFrames,
   readClientError,
   resetClientErrorLimitsForTests,
 } from "../../src/http/clientErrors.js";
@@ -41,6 +42,32 @@ describe("a browser's report", () => {
     expect(readClientError("not an object")).toBeNull();
     const r = readClientError({ message: "m", surface: "elsewhere", commit: "not-a-sha", name: "Type<script>Error" });
     expect(r).toMatchObject({ surface: "hub", commit: null, name: "TypescriptError" });
+  });
+
+  it("is dropped when its stack runs only through an injected script or an extension", () => {
+    const meta =
+      "Error: Error invoking postMessage: Java object is gone\n" +
+      "    at sendDataToNative (navigation_performance_logger_android:1:11722)\n" +
+      "    at sendJsBlockingTimeMessage (navigation_performance_logger_android:1:16303)\n" +
+      "    at navigation_performance_logger_android:1:20760";
+    expect(onlyForeignFrames(meta)).toBe(true);
+    expect(readClientError({ message: "Error invoking postMessage: Java object is gone", stack: meta })).toBeNull();
+    expect(onlyForeignFrames("TypeError: x\n    at go (chrome-extension://abcdef/content.js:3:9)")).toBe(true);
+    expect(onlyForeignFrames("TypeError: x\nfn@moz-extension://abc/inject.js:1:2")).toBe(true);
+  });
+
+  it("is kept when any frame is the page's own code, or the stack names no file", () => {
+    expect(onlyForeignFrames("TypeError: x\n    at render (https://floyd.example/assets/index-abc.js:1:2)")).toBe(false);
+    expect(onlyForeignFrames("TypeError: x\nrender@https://floyd.example/assets/index-abc.js:1:2")).toBe(false);
+    expect(
+      onlyForeignFrames(
+        "TypeError: x\n    at a (navigation_performance_logger_android:1:2)\n    at b (https://floyd.example/assets/i.js:1:2)",
+      ),
+    ).toBe(false);
+    expect(onlyForeignFrames("TypeError: x\n    at /appearance.js:1:2")).toBe(false);
+    expect(onlyForeignFrames("")).toBe(false);
+    expect(onlyForeignFrames("Error: no frames here")).toBe(false);
+    expect(readClientError({ message: "m", stack: "Error: m" })).not.toBeNull();
   });
 
   it("is capped at ten a minute per address and 120 per instance", () => {
