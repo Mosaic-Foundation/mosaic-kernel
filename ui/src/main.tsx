@@ -6,9 +6,13 @@ import App from './App.tsx'
 import { loadHubConfig, applyHubHead, getHubDeadEnd, getHubMovedTo } from './config/hubConfig'
 import { DEAD_ENDS, DEAD_END_STYLE } from '../../src/shared/deadEnd'
 import { installErrorReporter } from './services/errorReporter'
+import { installStaleChunkReload } from './services/staleChunk'
+import PageErrorBoundary from './components/PageErrorBoundary'
 
 // Uncaught errors go to the hub's /api/client-errors (operations shell).
 installErrorReporter('hub')
+// Page code from a build that a release replaced: reload once (services/staleChunk.ts).
+installStaleChunkReload()
 
 // Which hub is this? Decided by the hostname, so it has to be fetched before
 // anything renders: a first paint with the wrong hub's name and banner, then
@@ -53,7 +57,10 @@ if (deadEnd) {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      {/* Anything outside the pages (the bars, the menus) that fails to draw: Reload, not a blank tab. */}
+      <PageErrorBoundary>
+        <App />
+      </PageErrorBoundary>
     </StrictMode>,
   )
 }
