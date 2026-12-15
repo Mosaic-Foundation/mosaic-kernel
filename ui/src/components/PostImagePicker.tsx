@@ -146,7 +146,7 @@ export default function PostImagePicker({
 
       {previews && (
         <p className="form-hint post-image-picker-advice">
-          Photos work best. Words on an image can get cut off in the small views below, so put them in the title instead.
+          Photos work best. Words on an image get small in the feed, so put them in the title instead.
         </p>
       )}
 

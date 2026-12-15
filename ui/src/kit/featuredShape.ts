@@ -17,3 +17,9 @@ export function pageFrameRatio(natural: number | null, columnPx?: number, capPx?
   const capped = columnPx && capPx ? columnPx / capPx : 0;
   return Math.max(shape, PAGE_MIN_RATIO, capped);
 }
+
+/** The feed card's thumbnail on a wide screen: the picture's own shape, between square and 16:9. Square until it loads. */
+export function feedThumbRatio(natural: number | null): number {
+  if (!natural || !Number.isFinite(natural) || natural <= 0) return 1;
+  return Math.min(Math.max(natural, 1), PAGE_MIN_RATIO);
+}
