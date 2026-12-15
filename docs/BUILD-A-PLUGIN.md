@@ -353,7 +353,8 @@ None of these is required; each has a step in the suite where you use it (`docs/
 - **Class its tables for sample content** and give its Plugins panel a help note: `tables[].sample`,
   `pluginSection.help`. Nothing outside your folder names your type.
 - **Take a picture from residents** (an event's): `uploads: { images: true }` and `objectStore` in its grant; its
-  page posts the file to `/api/upload/process-image/<type>` and keeps the URL it is given.
+  page posts the file to `/api/upload/process-image/<type>` and keeps the URL it is given. For a featured image, use the
+  hub's shared parts: [A featured image](#a-featured-image).
 - **Write to the people taking part** (an announcement, or what changed): `notify(processId, accounts, { subject,
   text })` and `mail` in its grant. The hub holds the addresses and follows each person's email setting.
 - **Know the hub it is serving**: `hubContext()` (its name, the origin its pages are at, its time zone). Never write
@@ -459,6 +460,23 @@ A type can also add to the hub's own pages with `contributes`, drawn only while 
   they signed up on as a checked local path to come back to, or null.
 
 A page reads its own settings with `useSpace().setting("plugin.<your id>.…")`.
+
+### A featured image
+
+Projects, proposals, announcements, briefs and events all use the same parts from `@civic-social/plugin-sdk/ui`, so a
+new type gets the same look on every device by using them too. Don't build your own frame or crop.
+
+- **In the form:** `PostImagePicker` (`imageUrl`, `imageAlt`, `onChange`, `uploadFn`). It shrinks the file in the
+  browser, asks for alt text, and shows the author what the image will look like before they publish: the page on a
+  computer and on a phone, the feed card on a computer and on a phone, and a shared link. The kit's `ImageUpload` shows
+  the same previews when you upload the file yourself.
+- **On the item's page:** `PostFeaturedImage` (or the kit's `Picture` with `size="wide"`). It shows the whole image,
+  never cut, at most 360px tall, on a soft blurred copy of itself, and opens it full size when tapped.
+- **In the feed and lists:** pass `image={{ src, alt }}` to `ListCard`. The thumbnail keeps the image whole too.
+- **Keep** the URL and alt text in your own table or process state. Share previews (`og:image`) find it on their own
+  when the process state has a key ending in `image_url`, or an `image` object with a `url`.
+
+Words on an image get small in the feed, so the picker tells authors to put them in the title instead.
 
 ### Sample content: `samples`
 
