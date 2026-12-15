@@ -68,6 +68,13 @@ interface Props {
    */
   phoneTitle?: string;
   saveNote?: string | null;
+  /**
+   * Once a new draft has reached the server: say it saves on its own and
+   * where to find it later (Adam, 2026-12-15: there's no Save draft button,
+   * so on a computer nothing told people their draft was kept). Not for an
+   * edit or a revision, which Your drafts doesn't list.
+   */
+  showSavedHint?: boolean;
   /** Whether leaving now would lose typing that hasn't reached the server. */
   hasUnsaved?: () => boolean;
   /** Applies assistant-produced text into the form (marks assistant_helped).
@@ -107,6 +114,7 @@ export default function DraftShell({
   onTellAdmins,
   phoneTitle,
   saveNote,
+  showSavedHint = false,
   hasUnsaved,
   onApplySuggestion,
   canApplySuggestion,
@@ -353,6 +361,20 @@ export default function DraftShell({
   const notices = (
     <>
       {error && <p className="form-error">{error}</p>}
+      {showSavedHint && (
+        <p className="draft-saved-hint">
+          Your draft saves as you type. Finish it later from <Link
+            to="/my-submissions"
+            onClick={(e) => {
+              if (hasUnsaved?.() && !window.confirm("Your last changes haven't been saved yet. Leave anyway?")) {
+                e.preventDefault();
+              }
+            }}
+          >
+            My submissions
+          </Link>.
+        </p>
+      )}
     </>
   );
 
