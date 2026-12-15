@@ -10,6 +10,12 @@
 // No body, cookie, header or address is forwarded. The hub is read from the
 // hostname, never from the body.
 //
+// A report whose stack runs only through code the page never loaded is
+// dropped: scripts an app's in-app browser injects (Facebook and Instagram on
+// Android: `navigation_performance_logger_android`, "Java object is gone")
+// and browser extensions (`chrome-extension://...`). Those are not the hub's
+// errors and nothing on the hub can fix them.
+//
 // Mounted by the hub app (src/app.ts) for every hostname, ahead of hub
 // resolution, so a page that failed before its hub resolved can still
 // report. Answers 204 whatever happens: a page must not retry or show this.
@@ -51,6 +57,24 @@ export function resetClientErrorLimitsForTests(): void {
 
 const SURFACES = new Set(["hub", "console", "start"]);
 
+/**
+ * Does this stack run only through scripts the page did not load? True when
+ * it names at least one file and none of them is a web address or a path on
+ * the site. A stack with no files at all is kept (it may well be ours).
+ */
+export function onlyForeignFrames(stack: string | null): boolean {
+  if (!stack) return false;
+  const files: string[] = [];
+  for (const raw of stack.split("\n").slice(1)) {
+    const line = raw.trim();
+    // Chromium: "at fn (file:1:2)" or "at file:1:2"; Firefox / Safari: "fn@file:1:2".
+    const m = /^at (?:.+? \()?(.+?):\d+:\d+\)?$/.exec(line) ?? /^.*?@(.+?):\d+:\d+$/.exec(line);
+    if (m?.[1]) files.push(m[1]);
+  }
+  if (files.length === 0) return false;
+  return !files.some((f) => /^https?:\/\//i.test(f) || f.startsWith("/"));
+}
+
 function str(v: unknown, max: number): string | null {
   return typeof v === "string" && v.trim() !== "" ? v.slice(0, max) : null;
 }
@@ -68,12 +92,14 @@ export function readClientError(body: unknown): {
   const b = body as Record<string, unknown>;
   const message = str(b.message, 1000);
   if (!message) return null;
+  const stack = str(b.stack, 8000);
+  if (onlyForeignFrames(stack)) return null;
   const surface = str(b.surface, 16) ?? "hub";
   const commit = str(b.commit, 64);
   return {
     name: (str(b.name, 64) ?? "Error").replace(/[^A-Za-z0-9_.$]/g, ""),
     message: scrub(message),
-    stack: str(b.stack, 8000) ?? undefined,
+    stack: stack ?? undefined,
     path: scrubPath(str(b.path, 500) ?? "/"),
     surface: SURFACES.has(surface) ? surface : "hub",
     commit: commit && /^[0-9a-f]{7,40}$/.test(commit) ? commit : null,
