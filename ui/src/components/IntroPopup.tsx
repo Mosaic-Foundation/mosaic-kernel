@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { currentPlace, withReturn } from "../utils/returnPlace";
 import { theName } from "../../../src/shared/hubCopy";
 import { useHub } from "../config/hub";
 import Modal from "./Modal";
@@ -29,7 +30,9 @@ export default function IntroPopup({ onDismiss }: Props) {
 
   function handleLearnMore() {
     handleDismiss();
-    navigate(hub.has_welcome ? "/welcome" : "/about");
+    // Carries the page they arrived on (a shared conversation, a vote), so the
+    // page they read has a way back to it, not only to Home (Adam, 2026-12-15).
+    navigate(withReturn(hub.has_welcome ? "/welcome" : "/about", currentPlace()));
   }
 
   // "Watch the intro video" swaps this dialog for the video's, so only one

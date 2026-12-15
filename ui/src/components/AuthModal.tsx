@@ -6,6 +6,7 @@ import { useHub } from "../config/hub";
 import { useHumanCheck } from "./HumanCheck";
 import { afterSignUpStop } from "./packageContributions";
 import { holdAboutYouForSignup } from "../services/aboutYou";
+import { currentPlace } from "../utils/returnPlace";
 import { NEXT_STEPS_PATH } from "../pages/settings/nextSteps";
 import {
   requestCode,
@@ -49,9 +50,16 @@ interface Props {
    * its answer here, and the modal opens at the join step (sign-in slice).
    */
   pending?: PendingAuth;
+  /**
+   * The page the person started on, when that is not this page: the email
+   * link's page (/sign-in) passes the page the code was asked for on, so a
+   * new member's first stop (the onboarding word cloud) brings them back
+   * there and not to /sign-in.
+   */
+  returnTo?: string | null;
 }
 
-export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
+export default function AuthModal({ onComplete, onDismiss, pending, returnTo }: Props) {
   const hub = useHub();
   // Turnstile, when the hub has it (./HumanCheck.tsx): a fresh token for
   // each code asked for, the first and every resend.
@@ -117,7 +125,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
       // digits" and emails nothing; an ordinary hub answers with the usual
       // "we sent a code". The client holds no demo flag and no bypass code —
       // there is nothing to hold, since a demo hub accepts any six digits.
-      const { no_email } = await requestCode(email.trim(), await humanCheck.takeToken());
+      const { no_email } = await requestCode(email.trim(), await humanCheck.takeToken(), returnTo ?? currentPlace());
       setNoEmail(no_email === true);
       // On a demo hub the code is filled in and Verify is ready (Adam,
       // 2026-10-11): people skim past "no email is sent" and go looking for
@@ -145,7 +153,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
     setNotice(null);
     setLoading(true);
     try {
-      await requestCode(email.trim(), await humanCheck.takeToken());
+      await requestCode(email.trim(), await humanCheck.takeToken(), returnTo ?? currentPlace());
       setCode("");
       setNotice("We sent another code. Any code we sent in the last ten minutes works.");
     } catch (err) {
@@ -281,7 +289,7 @@ export default function AuthModal({ onComplete, onDismiss, pending }: Props) {
       if (pendingAuth) {
         // Where a package sends a new member first (Word clouds: the hub's
         // word cloud), worked out before login() so About you can wait.
-        const here = `${window.location.pathname}${window.location.search}`;
+        const here = returnTo ?? currentPlace();
         const stop = needsResidency && pendingAuth.role !== "admin" ? afterSignUpStop(hub, here) : null;
         // A new account is not asked About you while it signs up: not on the
         // action waiting on this sign-in, nor on that first stop

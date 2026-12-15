@@ -71,8 +71,20 @@ export type AuthRole = "admin" | "author" | null;
 
 // --- API calls ---
 
-export function requestCode(email: string, turnstileToken?: string): Promise<{ message: string; no_email?: boolean }> {
-  return request("POST", "/auth/request-code", { email, turnstile_token: turnstileToken });
+/**
+ * `returnPath`: the page the person is on, so the email's "Sign in" link
+ * brings them back to it instead of to the home page (Adam, 2026-12-15).
+ */
+export function requestCode(
+  email: string,
+  turnstileToken?: string,
+  returnPath?: string | null,
+): Promise<{ message: string; no_email?: boolean }> {
+  return request("POST", "/auth/request-code", {
+    email,
+    turnstile_token: turnstileToken,
+    ...(returnPath ? { return_path: returnPath } : {}),
+  });
 }
 
 export interface SignedIn {

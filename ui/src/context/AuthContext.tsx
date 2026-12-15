@@ -8,7 +8,7 @@ import {
   exchangeHandoff,
   takeHandoffFromLocation,
 } from "../services/auth";
-import { clearToken, getStoredToken, storeToken } from "../services/tokenStore";
+import { clearToken, getStoredToken, storeToken, tokenStoredElsewhere } from "../services/tokenStore";
 import { markHubJustCreated } from "../utils/hubJustCreated";
 import { AuthContext } from "./authState";
 import { applyAppearance, forgetAppearance } from "../config/appearance";
@@ -90,6 +90,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("civic:auth-expired", onExpired);
     return () => window.removeEventListener("civic:auth-expired", onExpired);
   }, []);
+
+  // Signed in in another tab (the email's "Sign in" link opens one): this tab
+  // signs in too, so a sign-in box still open here closes by itself and the
+  // vote, comment or draft waiting behind it goes on, on the page the person
+  // was on (Adam, 2026-12-15). Only while this tab is signed out: another
+  // tab's sign-in never swaps the account in use here.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      const stored = tokenStoredElsewhere(e);
+      if (!stored || user) return;
+      getMe(stored)
+        .then(({ user: u, role: r, author_label, official_type, official_title }) => {
+          if (getStoredToken() !== stored) return;
+          setRole(r ?? null);
+          setAuthorLabel(author_label ?? null);
+          setOfficial(official_type && official_title ? { type: official_type, title: official_title } : null);
+          setToken(stored);
+          setUser(u);
+        })
+        .catch(() => undefined); // this tab stays signed out; the next load reads the token
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [user]);
 
   const login = useCallback(
     (

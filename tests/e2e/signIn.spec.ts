@@ -8,6 +8,8 @@
  *   6. Joining has no terms checkbox: the button says "I agree" (legal 1.6),
  *      and a line above it links the three documents, each of which opens
  *      with "In short".
+ *   7. The link brings them back to the page they asked for the code on, and
+ *      the tab they asked in signs in too (Adam, 2026-12-15).
  *
  * On whichever hub `localhost` resolves to (Athens, a demo, on the local
  * stack with CI's env); codes and links are planted in the LOCAL stack only.
@@ -185,5 +187,47 @@ test.describe("Sign in on a phone", () => {
     await again.goto(`/sign-in#t=${token}`);
     await again.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(again.getByRole("alert")).toHaveText("This sign-in link has expired or has already been used. Ask for a new code.");
+  });
+  test("the email's Sign in link comes back to the page they were on, and the tab they asked in signs in too", async ({ page, request }) => {
+    const hub = await hubId(request);
+    const email = `back-${run}@example.test`;
+    const token = `e2eback${run}${"k".repeat(36)}`;
+    await plantHubCode(hub, email, "772277", { linkToken: token });
+
+    // The tab they asked for the code in: still on the About page, sign-in box open.
+    await freshVisitor(page);
+    await page.goto("/about");
+    await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    // The email's link, in a new tab, made on the About page (?return=/about).
+    const link = await page.context().newPage();
+    await freshVisitor(link);
+    await link.goto(`/sign-in?return=${encodeURIComponent("/about")}#t=${token}`);
+    await link.getByRole("button", { name: "Confirm", exact: true }).click();
+    await link.getByPlaceholder("Jane Doe").fill("Back Person");
+    await link.locator(".auth-legal-checkbox input[type=checkbox]").check();
+    await link.getByRole("button", { name: "I agree", exact: true }).click();
+    await expect(link).toHaveURL(/\/about$/);
+
+    // The first tab heard of it: the sign-in box closed by itself, signed in, still on About.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/about$/);
+  });
+
+  test("a ?return= to another site is ignored: the link lands on the home page", async ({ page, request }) => {
+    const hub = await hubId(request);
+    const email = `away-${run}@example.test`;
+    const token = `e2eaway${run}${"k".repeat(36)}`;
+    await plantHubCode(hub, email, "773377", { linkToken: token });
+
+    await freshVisitor(page);
+    await page.goto(`/sign-in?return=${encodeURIComponent("//evil.example/x")}#t=${token}`);
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page.getByPlaceholder("Jane Doe").fill("Away Person");
+    await page.locator(".auth-legal-checkbox input[type=checkbox]").check();
+    await page.getByRole("button", { name: "I agree", exact: true }).click();
+    await expect(page).toHaveURL(/^http:\/\/[^/]+\/$/);
   });
 });

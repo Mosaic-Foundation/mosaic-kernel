@@ -5,6 +5,7 @@ import AuthModal, { type PendingAuth } from "../components/AuthModal";
 import { officialFrom } from "../components/authOfficial";
 import { rememberKeepSignedIn, rememberedKeepSignedIn, verifyInvite, verifyLink } from "../services/auth";
 import { useHub } from "../config/hub";
+import { returnFromLink } from "../utils/returnPlace";
 
 /**
  * Where the code email's "Sign in" link lands (sign-in slice, Adam
@@ -55,6 +56,8 @@ export default function SignInLink() {
   const [error, setError] = useState<string | null>(null);
   // A new member still joins: the modal opens at its join step.
   const [pending, setPending] = useState<PendingAuth | null>(null);
+  // Read once: the address bar is tidied as the page opens.
+  const [back] = useState(() => returnFromLink(window.location.search));
 
   // A second link opened while this page is showing changes only the hash.
   useEffect(() => {
@@ -71,8 +74,8 @@ export default function SignInLink() {
 
   // Already signed in (a second tap on an old link): nothing to confirm.
   useEffect(() => {
-    if (user && !pending && !busy) navigate("/", { replace: true });
-  }, [user, pending, busy, navigate]);
+    if (user && !pending && !busy) navigate(back, { replace: true });
+  }, [user, pending, busy, navigate, back]);
 
   async function confirm() {
     if (!token) return;
@@ -84,7 +87,7 @@ export default function SignInLink() {
         token.kind === "invite" ? await verifyInvite(token.value, keepSignedIn) : await verifyLink(token.value, keepSignedIn);
       if (result.user.is_resident && result.user.full_name) {
         login(result.token, result.user, result.role, result.author_label, officialFrom(result));
-        navigate("/", { replace: true });
+        navigate(back, { replace: true });
       } else {
         setPending({
           token: result.token,
@@ -141,8 +144,9 @@ export default function SignInLink() {
       {pending && (
         <AuthModal
           pending={pending}
-          onComplete={() => navigate("/", { replace: true })}
-          onDismiss={() => navigate("/", { replace: true })}
+          returnTo={back}
+          onComplete={() => navigate(back, { replace: true })}
+          onDismiss={() => navigate(back, { replace: true })}
         />
       )}
     </article>
