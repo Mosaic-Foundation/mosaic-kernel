@@ -28,7 +28,7 @@ import {
   summarizeMeeting,
   channelFeedUrl,
   isConfigured,
-  isValidChannelId,
+  resolveChannelId,
   resolveMeetingSummaryConfig,
   type MeetingEntry,
 } from "../packages/civic.meeting_summary/api.js";
@@ -110,13 +110,16 @@ async function diagnose(): Promise<void> {
   if (admins.length > 0) ok(`people.admin_emails has ${admins.length} recipient(s) — failures will be emailed`);
   else bad("people.admin_emails is empty — nobody receives the failure alert. This cron would fail silently.");
 
-  const channelId = cfg.channel_id ?? "";
-  if (connectorId === "youtube-channel" || (connectorId === "auto" && channelId)) {
-    if (!isValidChannelId(channelId)) {
-      bad(`plugin.meeting_summary.youtube_channel_id="${channelId}" is not a UC… channel id (an @handle will not work)`);
+  const configuredChannel = cfg.channel_id ?? "";
+  if (connectorId === "youtube-channel" || (connectorId === "auto" && configuredChannel)) {
+    let channelId: string;
+    try {
+      channelId = await resolveChannelId(configuredChannel, fetchHtml);
+    } catch (err) {
+      bad(err instanceof Error ? err.message : String(err));
       process.exit(1);
     }
-    ok(`channel ${channelId}`);
+    ok(`channel ${channelId}` + (channelId === configuredChannel.trim() ? "" : ` (from ${configuredChannel.trim()})`));
     console.log(`     feed: ${channelFeedUrl(channelId)}`);
     if (cfg.title_filter) ok(`title filter: "${cfg.title_filter}"`);
     else warn("plugin.meeting_summary.title_filter is empty — every video on the channel counts as a meeting");

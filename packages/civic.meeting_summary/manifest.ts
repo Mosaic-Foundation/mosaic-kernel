@@ -72,7 +72,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       },
       {
         key: "plugin.meeting_summary.youtube_channel_id", kind: "text", maxLength: 64,
-        help: { text: "For meetings published as videos: the channel's ID, which starts with UC. Used when the source is a YouTube channel.", page: "/reference/plugins", anchor: "plugin-meeting-summary-youtube-channel-id" },
+        help: { text: "For meetings published as videos: the channel's link, such as https://www.youtube.com/@CityName, or its ID, which starts with UC. Used when the source is a YouTube channel.", page: "/reference/plugins", anchor: "plugin-meeting-summary-youtube-channel-id" },
       },
       {
         key: "plugin.meeting_summary.title_filter", kind: "text", maxLength: 300,
@@ -124,7 +124,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
     search: {
       "plugin.meeting_summary.connector_id": { label: "Where meetings come from", words: ["source", "connector", "wix", "youtube", "agenda site"] },
       "plugin.meeting_summary.source_url": { label: "Meetings page", words: ["agenda page", "minutes page", "url", "website"] },
-      "plugin.meeting_summary.youtube_channel_id": { label: "YouTube channel ID", words: ["youtube", "video", "recordings", "channel"] },
+      "plugin.meeting_summary.youtube_channel_id": { label: "YouTube channel ID", words: ["youtube", "video", "recordings", "channel", "channel link"] },
       "plugin.meeting_summary.title_filter": { label: "Only meetings whose title contains", words: ["filter", "include meetings"] },
       "plugin.meeting_summary.type_exclude": { label: "Skip meetings whose title contains", words: ["exclude", "skip", "ignore meetings"] },
       "plugin.meeting_summary.cutoff_date": { label: "Ignore meetings before", words: ["start date", "cutoff", "older meetings"] },

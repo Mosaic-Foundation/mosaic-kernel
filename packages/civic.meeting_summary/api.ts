@@ -121,12 +121,15 @@ export {
 
 export {
   channelFeedUrl,
+  channelIdFromPage,
   cleanMeetingTitle,
   groupVideosIntoMeetings,
   isValidChannelId,
   matchesTitleFilter,
   parseChannelFeed,
+  parseChannelSetting,
   parseMeetingDateFromTitle,
+  resolveChannelId,
   youtubeChannelConnector,
 } from "./connectors/youtubeChannel.js";
 export type { FeedVideo } from "./connectors/youtubeChannel.js";
