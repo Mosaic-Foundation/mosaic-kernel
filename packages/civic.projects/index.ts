@@ -12,7 +12,7 @@ import { projectSamples } from "./samples.js";
 
 const projectPackage: PluginPackage = {
   name: "@civic-social/plugin-project",
-  version: "0.3.1",
+  version: "0.3.2",
   displayName: "Projects",
   manifest,
   server(host) {

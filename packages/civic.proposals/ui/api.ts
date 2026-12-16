@@ -50,6 +50,8 @@ export interface CivicProposalSummary {
   created_at: string;
   /** Seeded sample content (Phase 7): present and true for planted rows. */
   is_sample?: boolean;
+  /** Its featured image, for the list's card (0.5.1). */
+  image?: ProposalImage | null;
 }
 
 /** Proposal detail (from GET /proposals/:id) */

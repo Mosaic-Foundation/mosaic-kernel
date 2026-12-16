@@ -391,6 +391,7 @@ function EventCard({ event, when }: { event: CalendarEvent; when: string }) {
       title={event.title}
       status={event.cancelled ? <StatusChip tone="alert">Cancelled</StatusChip> : undefined}
       meta={[<strong key="when">{when}</strong>, whereWords(event.location)]}
+      image={event.image_url ? { src: event.image_url, alt: event.image_alt ?? "" } : null}
     />
   );
 }

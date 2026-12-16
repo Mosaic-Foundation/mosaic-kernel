@@ -247,7 +247,7 @@ export interface ListCardProps {
   /** The kind's name on its chip ("Vote", "Event"). */
   kindLabel: ReactNode;
   title: ReactNode;
-  /** A `StatusChip`, at the right of the chip row. */
+  /** A `StatusChip`, at the right of the chip row (left of the picture when there is one). */
   status?: ReactNode;
   /** Small marks after the kind's chip (the Sample badge). */
   badges?: ReactNode;
@@ -255,7 +255,7 @@ export interface ListCardProps {
   meta?: ReactNode[];
   /** A line or two under the title (the feed's summary). */
   summary?: ReactNode;
-  /** A picture: on the right on a wide screen, above on a phone (the feed's form). */
+  /** A picture: on the right on a wide screen, above on a phone (the feed's thumbnail, in either form). */
   image?: { src: string; alt: string } | null;
   /** Where the card goes. */
   href?: string;
@@ -312,11 +312,9 @@ export function ListCard(props: ListCardProps) {
     );
   }
 
-  const card = (
-    <div
-      className={cx("process-card", props.className)}
-      style={{ "--card-accent": `var(--type-${kind}-fg)` } as CSSProperties}
-    >
+  const hasImage = Boolean(props.image?.src);
+  const body = (
+    <>
       {props.status !== undefined ? (
         <>
           <div className="process-card-chips">
@@ -336,6 +334,23 @@ export function ListCard(props: ListCardProps) {
       {props.summary && <p className="kit-card-summary">{props.summary}</p>}
       {props.children}
       {props.meta && <InlineMeta items={props.meta} />}
+    </>
+  );
+  // A section page's card with a picture: the feed's thumbnail beside the
+  // words on a wide screen, above them on a phone (Adam, 2026-12-15).
+  const card = (
+    <div
+      className={cx("process-card", hasImage && "has-image", props.className)}
+      style={{ "--card-accent": `var(--type-${kind}-fg)` } as CSSProperties}
+    >
+      {hasImage ? (
+        <div className="process-card-row">
+          <div className="process-card-body">{body}</div>
+          <FeedThumb src={props.image!.src} alt={props.image!.alt} />
+        </div>
+      ) : (
+        body
+      )}
     </div>
   );
   if (!href) return card;

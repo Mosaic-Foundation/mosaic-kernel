@@ -514,7 +514,7 @@ h1.section-title {
   --card-accent: var(--type-conversation-fg);
 }
 
-/* Row 1 of every process card: type pill hard left, status pill hard right.
+/* Row 1 of every process card: type pill hard left, status pill at the right of the words.
    The title then takes the full width beneath, rather than competing with a
    pill for the same line — beside a long type word ("CONVERSATION") it was
    wrapping to four lines on a phone (Adam, 2026-09-04). */
@@ -530,8 +530,30 @@ h1.section-title {
   margin-left: 0;
 }
 
+/* The status sits at the right of the words: the card's right edge, or just
+   left of the picture when there is one (Adam, 2026-12-15). */
 .process-card-chips > .status-badge {
   margin-left: auto;
+}
+
+/* A card with a picture: the words, and the feed's thumbnail at the right. */
+.process-card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.process-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .process-card-row {
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+  .process-card-body {
+    width: 100%;
+  }
 }
 
 .process-card-title {

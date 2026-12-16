@@ -7,9 +7,9 @@
 // The shape, fixed for every type present and future (Adam, 2026-09-04):
 //
 //   ┌──────────────────────────────────────┐ ← 4px bar in the type's colour
-//   │ [TYPE]                     [STATUS]  │   type left, status right
-//   │ Title, full width                    │
-//   │ meta · meta · meta                   │
+//   │ [TYPE]          [STATUS]  ┌───────┐  │   status left of the image, or
+//   │ Title                     │ image │  │   at the right edge without one;
+//   │ meta · meta · meta        └───────┘  │   image above the words on a phone
 //   └──────────────────────────────────────┘
 //
 // A new process type gets this by passing its `processType` — the pill label
@@ -37,6 +37,8 @@ interface Props {
   meta?: ReactNode[];
   /** Seeded sample content (Phase 7): adds the Sample badge. */
   sample?: boolean;
+  /** Its featured image, shown as the feed shows it (Adam, 2026-12-15). */
+  image?: { src: string; alt: string } | null;
 }
 
 /**
@@ -45,7 +47,7 @@ interface Props {
  * turns a process type and a raw status into the kit's colour key, labels and
  * tone.
  */
-export default function ProcessListCard({ processType, status, title, meta = [], sample = false }: Props) {
+export default function ProcessListCard({ processType, status, title, meta = [], sample = false, image }: Props) {
   const shown = statusDisplay(status);
   return (
     <ListCard
@@ -55,6 +57,7 @@ export default function ProcessListCard({ processType, status, title, meta = [],
       badges={sample ? <SampleBadge /> : undefined}
       status={<StatusChip tone={shown.tone ?? "done"}>{shown.label}</StatusChip>}
       meta={meta}
+      image={image}
     />
   );
 }

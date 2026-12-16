@@ -100,6 +100,7 @@ export default function Propose() {
                         status="open"
                         title={p.title}
                         sample={Boolean(p.is_sample)}
+                        image={p.image?.url ? { src: p.image.url, alt: p.image.alt } : null}
                         meta={[
                           cardDate(p.created_at),
                           `${p.support_count} supporter${p.support_count !== 1 ? "s" : ""}`,
@@ -124,6 +125,7 @@ export default function Propose() {
                         status={p.status}
                         title={p.title}
                         sample={Boolean(p.is_sample)}
+                        image={p.image?.url ? { src: p.image.url, alt: p.image.alt } : null}
                         meta={[
                           cardDate(p.created_at),
                           `${p.support_count} supporter${p.support_count !== 1 ? "s" : ""}`,
