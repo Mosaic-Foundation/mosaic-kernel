@@ -80,8 +80,7 @@ describe("MarkdownTextarea, edited as it will look", () => {
   it("can't be edited while disabled", async () => {
     render(<MarkdownTextarea id="draft-description" defaultValue="x" disabled />);
     const el = await field();
-    await waitFor(() => expect(el.getAttribute("contenteditable")).toBe("false"));
-    expect(el.getAttribute("aria-disabled")).toBe("true");
+    await waitFor(() => expect(el.getAttribute("aria-disabled")).toBe("true"));
     expect((screen.getByRole("button", { name: "Bold" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

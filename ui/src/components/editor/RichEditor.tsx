@@ -52,6 +52,32 @@ const SectionEnter = Extension.create({
   },
 });
 
+/**
+ * While the form is busy (disabled), no edit gets in. The text stays
+ * contenteditable: switching that off and on again left the browser's
+ * selection and the editor's out of step, so a select-all-and-type after a
+ * refused Submit added to the text instead of replacing it. Text written in
+ * from outside (Apply, a controlled value) still gets through.
+ */
+const Lock = Extension.create({
+  name: "lock",
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [
+      new Plugin({
+        filterTransaction: (tr) => {
+          if (!tr.docChanged || tr.getMeta("preventUpdate")) return true;
+          try {
+            return editor.view.dom.getAttribute("aria-disabled") !== "true";
+          } catch {
+            return true;
+          }
+        },
+      }),
+    ];
+  },
+});
+
 /** A field's character limit: typing stops at it (text written in by Apply or the form is let through). */
 function maxLength(max: number | undefined) {
   return Extension.create({
@@ -122,34 +148,40 @@ export default function RichEditor(props: Props) {
   const [href, setHref] = useState("https://");
   const { docked, bottom, shown } = useKeyboardDock(focused, field);
 
+  // The label the form gives it (<label for>) names it by this id.
+  const labelId = id ? `${id}-label` : null;
+
+  // Made once: the editor reads its extensions when it is created.
+  const [extensions] = useState(() => [
+    StarterKit.configure({
+      heading: false,
+      code: false,
+      codeBlock: false,
+      horizontalRule: false,
+      underline: false,
+      trailingNode: false,
+      link: {
+        openOnClick: false,
+        autolink: false,
+        linkOnPaste: true,
+        defaultProtocol: "https",
+        HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
+      },
+    }),
+    Markdown,
+    // The words come from the element's aria-placeholder, which follows the
+    // prop (a proposal's kind changes its placeholder).
+    Placeholder.configure({ placeholder: ({ editor: ed }) => ed.view.dom.getAttribute("aria-placeholder") ?? "" }),
+    SectionEnter,
+    PasteRules,
+    Lock,
+    maxLength(max),
+  ]);
+
   const editor = useEditor({
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
-    editable: !disabled,
-    extensions: [
-      StarterKit.configure({
-        heading: false,
-        code: false,
-        codeBlock: false,
-        horizontalRule: false,
-        underline: false,
-        trailingNode: false,
-        link: {
-          openOnClick: false,
-          autolink: false,
-          linkOnPaste: true,
-          defaultProtocol: "https",
-          HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
-        },
-      }),
-      Markdown,
-      // The words come from the element's aria-placeholder, which follows the
-      // prop (a proposal's kind changes its placeholder).
-      Placeholder.configure({ placeholder: ({ editor: ed }) => ed.view.dom.getAttribute("aria-placeholder") ?? "" }),
-      SectionEnter,
-      PasteRules,
-      maxLength(max),
-    ],
+    extensions,
     content: markdownToEditorHtml(initial),
     editorProps: {
       attributes: {
@@ -157,6 +189,12 @@ export default function RichEditor(props: Props) {
         class: `${className ?? ""} md-surface`.trim(),
         role: "textbox",
         "aria-multiline": "true",
+        ...(labelId ? { "aria-labelledby": labelId } : {}),
+        ...(props["aria-label"] ? { "aria-label": props["aria-label"] } : {}),
+        ...(props["aria-describedby"] ? { "aria-describedby": props["aria-describedby"] } : {}),
+        ...(props["aria-invalid"] !== undefined ? { "aria-invalid": String(props["aria-invalid"]) } : {}),
+        ...(placeholder ? { "aria-placeholder": placeholder } : {}),
+        ...(disabled ? { "aria-disabled": "true" } : {}),
         autocapitalize: "sentences",
         style: `min-height: ${Math.max(2, Number(rows) || 5) * 1.5 + 1.25}em`,
       },
@@ -217,37 +255,28 @@ export default function RichEditor(props: Props) {
     if (v !== current.current) setFromMarkdown(v);
   }, [el, value, setFromMarkdown]);
 
-  useEffect(() => {
-    if (!el) return;
-    editor.setEditable(!disabled, false);
-    if (disabled) el.setAttribute("aria-disabled", "true");
-    else el.removeAttribute("aria-disabled");
-  }, [editor, el, disabled]);
 
   // Accessible name and description: the form's <label for> can't name a
   // div, so the label names it by id, and a click on the label focuses it.
+  // The form's <label for> can't name a div: the label names it by id
+  // instead (aria-labelledby, below), and a click on the label focuses it.
   useEffect(() => {
-    if (!el) return;
-    const describedBy = props["aria-describedby"];
-    if (describedBy) el.setAttribute("aria-describedby", describedBy);
-    if (props["aria-label"]) el.setAttribute("aria-label", props["aria-label"]);
-    if (props["aria-invalid"] !== undefined) el.setAttribute("aria-invalid", String(props["aria-invalid"]));
-    if (placeholder) el.setAttribute("aria-placeholder", placeholder);
-    else el.removeAttribute("aria-placeholder");
-    // Redraw the placeholder with the new words (no change to the text).
-    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
-    if (!id) return;
+    if (!el || !id) return;
     const label = document.querySelector<HTMLLabelElement>(`label[for="${id}"]`);
     if (!label) return;
     if (!label.id) label.id = `${id}-label`;
-    el.setAttribute("aria-labelledby", label.id);
     const focusField = (e: MouseEvent) => {
       e.preventDefault();
       editor.commands.focus();
     };
     label.addEventListener("click", focusField);
     return () => label.removeEventListener("click", focusField);
-  }, [editor, el, id, placeholder, props]);
+  }, [editor, el, id]);
+
+  // A new placeholder is drawn on the next change; make one that changes nothing.
+  useEffect(() => {
+    if (el && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
+  }, [editor, el, placeholder]);
 
   const state = useEditorState({
     editor,
