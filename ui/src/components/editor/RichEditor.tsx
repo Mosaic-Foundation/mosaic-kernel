@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FocusEvent, type TextareaHTMLAttributes } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FocusEvent, type TextareaHTMLAttributes } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
@@ -178,27 +178,38 @@ export default function RichEditor(props: Props) {
     maxLength(max),
   ]);
 
-  const editor = useEditor({
-    immediatelyRender: true,
-    shouldRerenderOnTransaction: false,
-    extensions,
-    content: markdownToEditorHtml(initial),
-    editorProps: {
+  // The element's attributes, made again only when a prop they show changes:
+  // a new set makes the editor re-apply its own selection to the page, which
+  // overwrote a selection made just as the field took focus.
+  const ariaLabel = props["aria-label"];
+  const describedBy = props["aria-describedby"];
+  const invalid = props["aria-invalid"];
+  const editorProps = useMemo(
+    () => ({
       attributes: {
         ...(id ? { id } : {}),
         class: `${className ?? ""} md-surface`.trim(),
         role: "textbox",
         "aria-multiline": "true",
         ...(labelId ? { "aria-labelledby": labelId } : {}),
-        ...(props["aria-label"] ? { "aria-label": props["aria-label"] } : {}),
-        ...(props["aria-describedby"] ? { "aria-describedby": props["aria-describedby"] } : {}),
-        ...(props["aria-invalid"] !== undefined ? { "aria-invalid": String(props["aria-invalid"]) } : {}),
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+        ...(describedBy ? { "aria-describedby": describedBy } : {}),
+        ...(invalid !== undefined ? { "aria-invalid": String(invalid) } : {}),
         ...(placeholder ? { "aria-placeholder": placeholder } : {}),
         ...(disabled ? { "aria-disabled": "true" } : {}),
         autocapitalize: "sentences",
         style: `min-height: ${Math.max(2, Number(rows) || 5) * 1.5 + 1.25}em`,
       },
-    },
+    }),
+    [id, className, rows, labelId, ariaLabel, describedBy, invalid, placeholder, disabled],
+  );
+
+  const editor = useEditor({
+    immediatelyRender: true,
+    shouldRerenderOnTransaction: false,
+    extensions,
+    content: markdownToEditorHtml(initial),
+    editorProps,
     onUpdate: ({ editor: ed }) => {
       const md = editorMarkdownToStored(ed.getMarkdown());
       current.current = md;
