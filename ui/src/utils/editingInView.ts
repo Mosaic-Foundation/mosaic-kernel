@@ -23,6 +23,11 @@ export function onScreen(el: Element, margin = 48): boolean {
 export function editingInView(): Element | null {
   const el = document.activeElement;
   if (!el?.matches?.(TYPING_FIELDS) || !el.closest(".drafting-form")) return null;
+  // The description editor's toolbar stays docked above the keyboard while
+  // the cursor is in it, scrolled away or not (Adam, 2026-12-16), so the bar
+  // stays aside too rather than land on top of it. Closing the keyboard
+  // brings Submit back.
+  if (el.closest(".md-editor")) return el;
   return onScreen(el) ? el : null;
 }
 

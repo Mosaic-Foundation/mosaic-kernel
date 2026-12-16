@@ -86,15 +86,22 @@ test.describe("Drafting on a phone", () => {
       ).toBe(true);
       await expect(submit).toBeHidden();
 
-      // Scrolled away from the field, cursor still in it: the toolbar goes and
-      // the bar, with Submit, is back. Scrolled back: the toolbar again.
+      // Scrolled away from the field, cursor still in it: the toolbar stays
+      // docked and in view, and the bar stays aside (Adam, 2026-12-16).
       await page.mouse.wheel(0, 2000);
-      await expect(submit).toBeInViewport();
-      await expect(docked).toHaveClass(/is-moving/);
       await expect(page.locator("#draft-description")).toBeFocused();
-      await page.locator("#draft-description").evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expect(docked).toBeInViewport();
       await expect(docked).not.toHaveClass(/is-moving/);
       await expect(submit).toBeHidden();
+      await page.locator("#draft-description").evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expect(docked).toBeInViewport();
+
+      // The link address box is left by tapping back in the text.
+      await docked.getByRole("button", { name: "Link" }).click();
+      await expect(docked.getByLabel("Link address")).toBeFocused();
+      await page.locator("#draft-description").click();
+      await expect(docked.getByLabel("Link address")).toHaveCount(0);
+      await expect(docked.getByRole("button", { name: "Bold" })).toBeVisible();
 
       // Focus leaves: the bar is back, the toolbar out of the way.
       await page.locator("#draft-description").blur();

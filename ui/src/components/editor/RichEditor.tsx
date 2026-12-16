@@ -140,13 +140,12 @@ export default function RichEditor(props: Props) {
   });
 
   const wrap = useRef<HTMLDivElement>(null);
-  const field = useRef<HTMLElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [toolbarHeight, setToolbarHeight] = useState(0);
   const [linking, setLinking] = useState(false);
   const [href, setHref] = useState("https://");
-  const { docked, bottom, shown } = useKeyboardDock(focused, field);
+  const { docked, bottom, shown } = useKeyboardDock(focused);
 
   // The label the form gives it (<label for>) names it by this id.
   const labelId = id ? `${id}-label` : null;
@@ -252,7 +251,6 @@ export default function RichEditor(props: Props) {
 
   useEffect(() => {
     if (!el) return;
-    field.current = el;
     Object.defineProperty(el, "value", {
       configurable: true,
       get: () => current.current,
@@ -341,6 +339,9 @@ export default function RichEditor(props: Props) {
   function onFocusIn(e: FocusEvent<HTMLDivElement>) {
     if (!focused) setToolbarHeight(toolbarRef.current?.offsetHeight ?? 0);
     setFocused(true);
+    // A tap back in the text leaves the link address without adding one
+    // (Adam, 2026-12-16: he felt stuck in it until a link went in).
+    if (linking && (e.target as Element) === el) setLinking(false);
     if ((e.target as Element) === el) handlers.current.onFocus?.(e as unknown as FocusEvent<HTMLTextAreaElement>);
   }
   function onFocusOut(e: FocusEvent<HTMLDivElement>) {

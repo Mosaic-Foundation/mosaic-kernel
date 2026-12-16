@@ -159,9 +159,9 @@
    as one row the width of the screen directly above the keyboard (in the
    form's column the tools didn't fit and were cut off). It fits the screen (the tools shrink;
    nothing scrolls sideways, so no scroll indicator). It docks
-   (MarkdownTextarea, useKeyboardDock), one row, not a second bar. While the
-   page is moving it fades out rather than chase the keyboard's edge, which
-   iOS reports late (it jittered), and comes back in place when it stops. */
+   (MarkdownTextarea, useKeyboardDock), one row, not a second bar, and stays
+   while the cursor is in the field, scrolling included. It fades only while
+   the keyboard opens or closes, whose edge iOS reports late. */
 @media (max-width: 768px) {
   .md-toolbar:not(.md-toolbar--docked) {
     display: none;
