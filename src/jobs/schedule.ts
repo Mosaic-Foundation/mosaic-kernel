@@ -97,6 +97,48 @@ export function previousRun(schedule: string, at: Date): Date | null {
   return null;
 }
 
+/**
+ * For a job that spreads its hubs over a day's runs (registry.ts
+ * spreadHubs): which of the day's runs (UTC) `at` belongs to, and how many
+ * runs the day has. A run belongs from its due time until the next run's, the
+ * last one for as long as the gap before it. Null outside them (a run started
+ * by hand at another hour), or for a malformed schedule.
+ */
+export function spreadSlot(schedule: string, at: Date): { index: number; count: number } | null {
+  const c = parseCron(schedule);
+  if (!c) return null;
+  const dayStart = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate());
+  const fires: number[] = [];
+  for (let t = dayStart; t < dayStart + 24 * 60 * MINUTE_MS; t += MINUTE_MS) {
+    if (matches(c, new Date(t))) fires.push(t);
+  }
+  if (fires.length === 0) return null;
+  const now = at.getTime();
+  for (let i = fires.length - 1; i >= 0; i--) {
+    if (fires[i] > now) continue;
+    const end =
+      i + 1 < fires.length
+        ? fires[i + 1]
+        : fires[i] + (fires.length > 1 ? fires[i] - fires[i - 1] : 10 * MINUTE_MS);
+    return now < end ? { index: i, count: fires.length } : null;
+  }
+  return null;
+}
+
+/**
+ * The run of the day a hub takes, among `count`: fixed by its id, so a hub
+ * keeps its time from day to day and new hubs spread over the runs by
+ * themselves (FNV-1a).
+ */
+export function hubSlot(hubId: string, count: number): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < hubId.length; i++) {
+    h ^= hubId.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h % count;
+}
+
 /** How late a run may be before it counts as missed, in seconds: a third of the gap, within bounds. */
 export function graceFor(schedule: string): number {
   const [minute = "", hour = ""] = schedule.trim().split(/\s+/);

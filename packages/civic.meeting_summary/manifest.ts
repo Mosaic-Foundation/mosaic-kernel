@@ -53,8 +53,11 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       id: "meeting_summary",
       plugin: "meeting_summary",
       path: "/meeting-summary/run",
-      schedule: "30 11 * * *",
-      description: "Meeting discovery and summarization, per hub that configured a source",
+      // Every 10 minutes, 11:00 to 12:50 UTC (6:00 to 7:50 AM ET); each hub
+      // runs in one of those twelve, its own (spreadHubs).
+      schedule: "*/10 11-12 * * *",
+      spreadHubs: true,
+      description: "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning",
     },
   ],
   pluginSection: {

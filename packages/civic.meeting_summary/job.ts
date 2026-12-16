@@ -471,7 +471,7 @@ export const meetingSummaryJob: JobRunner = async () => {
       // describes what is PLANNED. Summarizing it produces a document that
       // reads like a record of the meeting while predating it — and until the
       // upgrade fix below, nothing ever corrected it. Wait for the meeting.
-      // Strictly before today: on the meeting day itself the 11:30 UTC run is
+      // Strictly before today: on the meeting day itself the 11:00-12:50 UTC runs are
       // the morning, US time, and the meeting may not have been held yet (the
       // 2026-09-22 summary was written that way).
       if (!meetingHasHappened(entry.meeting_date, today)) {
