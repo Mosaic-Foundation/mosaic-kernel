@@ -125,8 +125,7 @@ for (const [name, viewport] of [["phone", PHONE], ["desktop", DESKTOP]] as const
     await visit(signedIn, memberToken);
     await signedIn.goto(`${HUB}/`);
     // The account menu offers Share this hub, not Members (Adam, 2026-10-14),
-    // on a phone and on a new hub's desktop, which has top navigation
-    // (design pass, decision 6).
+    // on a phone and on a new hub's desktop (Three columns since 2026-12-15).
     await signedIn.getByRole("button", { name: /^Account menu/ }).click();
     await expect(signedIn.getByRole("menuitem", { name: "Share this hub" })).toBeVisible();
     await expect(signedIn.getByRole("menuitem", { name: "Members" })).toHaveCount(0);
