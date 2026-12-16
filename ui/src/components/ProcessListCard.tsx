@@ -7,9 +7,9 @@
 // The shape, fixed for every type present and future (Adam, 2026-09-04):
 //
 //   ┌──────────────────────────────────────┐ ← 4px bar in the type's colour
-//   │ [TYPE] [STATUS]           ┌───────┐  │   status beside type (2026-12-15)
-//   │ Title                     │ image │  │   image only when it has one,
-//   │ meta · meta · meta        └───────┘  │   above the words on a phone
+//   │ [TYPE]          [STATUS]  ┌───────┐  │   status left of the image, or
+//   │ Title                     │ image │  │   at the right edge without one;
+//   │ meta · meta · meta        └───────┘  │   image above the words on a phone
 //   └──────────────────────────────────────┘
 //
 // A new process type gets this by passing its `processType` — the pill label

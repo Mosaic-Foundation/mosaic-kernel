@@ -247,7 +247,7 @@ export interface ListCardProps {
   /** The kind's name on its chip ("Vote", "Event"). */
   kindLabel: ReactNode;
   title: ReactNode;
-  /** A `StatusChip`, beside the kind's chip. */
+  /** A `StatusChip`, at the right of the chip row (left of the picture when there is one). */
   status?: ReactNode;
   /** Small marks after the kind's chip (the Sample badge). */
   badges?: ReactNode;
