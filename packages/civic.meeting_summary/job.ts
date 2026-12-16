@@ -64,10 +64,14 @@ import {
   type MeetingSummaryProcessState,
 } from "./api.js";
 import { meetingSummaryHost } from "./host.js";
+import { paced, TRANSCRIPT_GAP_MS } from "./pacing.js";
 /** The meeting summary's model calls, through the ai adapter's gate, as a job. */
 const callClaude = (input: AiSingleTurnInput) => meetingSummaryHost.get().adapter("ai").complete("job.meeting_summary", input);
-/** A recording's transcript, through the video adapter. */
-const fetchYouTubeTranscript = (url: string) => meetingSummaryHost.get().adapter("video").transcript(url);
+/** A recording's transcript, through the video adapter: one at a time, spaced (./pacing.ts). */
+const fetchYouTubeTranscript = paced(
+  (url: string) => meetingSummaryHost.get().adapter("video").transcript(url),
+  TRANSCRIPT_GAP_MS,
+);
 // The meeting pages, through the hub's fetchers (the grant's `web`), and the
 // admins told, through its mail (the grant's `mail`).
 const web = () => meetingSummaryHost.get().adapter("web");
