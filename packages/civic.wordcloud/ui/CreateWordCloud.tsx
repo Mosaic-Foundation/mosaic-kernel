@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useViewer } from "@civic-social/plugin-sdk/ui";
+import { MarkdownTextarea, useViewer } from "@civic-social/plugin-sdk/ui";
 import { createWordcloudProcess } from "./api";
 import "./CreateWordCloud.css";
 
@@ -92,9 +92,8 @@ export default function CreateWordCloud() {
           <label className="form-label" htmlFor="wc-description">
             Description <span className="optional">(optional)</span>
           </label>
-          <textarea
+          <MarkdownTextarea
             id="wc-description"
-            className="form-textarea form-textarea-small"
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, DESC_MAX))}
             maxLength={DESC_MAX}

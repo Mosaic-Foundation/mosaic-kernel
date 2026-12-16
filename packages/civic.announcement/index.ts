@@ -11,7 +11,7 @@ import { announcementSamples } from "./samples.js";
 
 const announcementPackage: PluginPackage = {
   name: "@civic-social/plugin-announcement",
-  version: "0.4.1",
+  version: "0.4.2",
   displayName: "Announcements",
   manifest,
   server(host) {

@@ -51,14 +51,7 @@
   color: var(--color-text);
 }
 
-.announcement-paragraph {
-  margin: 0 0 var(--space-md);
-  white-space: pre-wrap;
-}
 
-.announcement-paragraph:last-child {
-  margin-bottom: 0;
-}
 
 .announcement-links {
   padding: var(--space-md) var(--space-lg);

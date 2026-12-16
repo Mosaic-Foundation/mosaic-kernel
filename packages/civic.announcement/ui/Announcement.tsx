@@ -8,6 +8,7 @@ import {
   PostFeaturedImage,
   RelatedProcesses,
   relativeTime,
+  RichText,
   SampleBadge,
   ShareButton,
   useApi,
@@ -246,18 +247,7 @@ export default function AnnouncementPage() {
             />
           )}
 
-          <div className="announcement-body">
-            {announcement.body.split(/\n\n+/).map((para, i) => (
-              <p key={i} className="announcement-paragraph">
-                {para.split(/\n/).map((line, j, arr) => (
-                  <span key={j}>
-                    {line}
-                    {j < arr.length - 1 && <br />}
-                  </span>
-                ))}
-              </p>
-            ))}
-          </div>
+          <RichText text={announcement.body} className="announcement-body" />
 
           {(() => {
             // Render preview cards for any unique URL found in the body.

@@ -10,13 +10,14 @@ import type {
   AnnouncementProcessState,
 } from "./models.js";
 import { BODY_PREVIEW_LEN } from "./models.js";
+import { stripMarkdown } from "@civic-social/plugin-sdk";
 
 function announcementPath(process_id: string): string {
   return `/announcement/${process_id}`;
 }
 
 function bodyPreview(body: string): string {
-  return body.trim().slice(0, BODY_PREVIEW_LEN);
+  return stripMarkdown(body).trim().slice(0, BODY_PREVIEW_LEN);
 }
 
 /**
