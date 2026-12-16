@@ -788,8 +788,9 @@
       "id": "meeting_summary",
       "plugin": "meeting_summary",
       "path": "/meeting-summary/run",
-      "schedule": "30 11 * * *",
-      "description": "Meeting discovery and summarization, per hub that configured a source"
+      "schedule": "*/10 11-12 * * *",
+      "spreadHubs": true,
+      "description": "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning"
     },
     {
       "id": "vote_close",

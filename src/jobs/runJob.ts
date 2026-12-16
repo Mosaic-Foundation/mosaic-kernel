@@ -16,6 +16,7 @@ import { forEachActiveHub } from "../services/cronHubs.js";
 import { isPluginEnabledSync } from "../services/hubSettings.js";
 import { recordJobRun } from "../services/jobRuns.js";
 import { describeJobRun } from "./describe.js";
+import { hubSlot, spreadSlot } from "./schedule.js";
 
 export interface JobRunReport {
   /** The worst hub's status: 500 if any hub failed, else the highest. */
@@ -32,8 +33,17 @@ export async function runJobAcrossHubs(
     manual?: boolean;
   },
 ): Promise<JobRunReport | { status: 404; error: string }> {
+  // A job that spreads its hubs runs each in one of the day's runs only, when
+  // this is a scheduled run (registry.ts spreadHubs).
+  const slot = job.spreadHubs && !input.onlyHub && !input.force ? spreadSlot(job.schedule, input.now) : null;
   const runs = await forEachActiveHub<JobOutcome>(
-    async () => {
+    async (hub) => {
+      if (slot && hubSlot(hub.id, slot.count) !== slot.index) {
+        return {
+          status: 200,
+          body: { skipped: true, reason: `runs in run ${hubSlot(hub.id, slot.count) + 1} of ${slot.count} today` },
+        };
+      }
       if (job.plugin && !isPluginEnabledSync(job.plugin)) {
         return {
           status: 200,

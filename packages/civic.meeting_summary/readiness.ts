@@ -23,7 +23,7 @@ import { ConflictError, resolveTimeZone } from "@civic-social/plugin-sdk";
 import type { SummaryBlock, TranscriptSegment } from "./models.js";
 
 // The thresholds' defaults live in src/shared/, where the hub's job reports read them (engine 2, B10).
-export { RECORD_GRACE_DAYS, SOURCE_QUIET_DAYS } from "./rules.js";
+export { RECORD_GRACE_DAYS, SOURCE_QUIET_DAYS, DEFAULT_CUTOFF_MONTHS, defaultCutoffDate } from "./rules.js";
 
 /**
  * A whole-number days setting, or its default when unset or not a whole
@@ -96,6 +96,24 @@ export class MeetingNotReadyError extends ConflictError {
 
 export function isMeetingNotReady(err: unknown): err is MeetingNotReadyError {
   return err instanceof MeetingNotReadyError;
+}
+
+/**
+ * When a transcript could not be had because the service that provides it
+ * refused on a limit (its plan's quota or its request rate), the line the
+ * run reports, else null. Not the meeting's fault and not fixed by waiting:
+ * every meeting waits until someone raises the limit, and a run that only
+ * said "waiting for the transcript" hid it for days (Supadata, Dec 2026).
+ */
+export function serviceLimitProblem(detail: string | undefined): string | null {
+  if (!detail) return null;
+  const quota = /plan usage limit|quota|credits? (exhausted|exceeded)|insufficient credits/i.test(detail);
+  const rate = /\b429\b|limit[- ]exceeded|rate limit|too many requests/i.test(detail);
+  if (!quota && !rate) return null;
+  const service = /supadata/i.test(detail) ? "Supadata" : /searchapi/i.test(detail) ? "SearchAPI" : "The transcript service";
+  return quota
+    ? `${service} refused to fetch transcripts: its plan's usage limit is used up. Raise the plan, and meetings waiting on a transcript are summarized on the next run.`
+    : `${service} refused to fetch transcripts: too many requests at once. The meetings are tried again on the next run.`;
 }
 
 /**

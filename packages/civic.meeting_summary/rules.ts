@@ -23,6 +23,29 @@ export const RECORD_GRACE_DAYS = 14;
 export const SOURCE_QUIET_DAYS = 45;
 
 /**
+ * With no `plugin.meeting_summary.cutoff_date` of its own, a hub summarizes
+ * meetings from the last this-many months only (Adam, 2026-12-16), so a new
+ * hub, above all a demo hub, does not summarize a channel's years of
+ * recordings. Counted back from each run's day; the settings page shows that
+ * date in the "Ignore meetings before" field, and an admin may pick another.
+ */
+export const DEFAULT_CUTOFF_MONTHS = 3;
+
+/**
+ * DEFAULT_CUTOFF_MONTHS before `today` (YYYY-MM-DD), as YYYY-MM-DD. A day the
+ * earlier month lacks becomes its last day (May 31 → Feb 28 or 29).
+ */
+export function defaultCutoffDate(today: string): string {
+  const [y, m, d] = today.split("-").map(Number);
+  const monthIndex = y * 12 + (m - 1) - DEFAULT_CUTOFF_MONTHS;
+  const year = Math.floor(monthIndex / 12);
+  const month = (monthIndex % 12) + 1;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const day = Math.min(d, lastDay);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
  * Low-level Claude call used by both the extraction and the summarization
  * legs, and by the news sync's paraphrase. `system` is optional;
  * `documentBase64` is provided for the summarization leg to pass the PDF as a

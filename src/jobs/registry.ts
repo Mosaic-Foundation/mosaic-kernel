@@ -63,6 +63,14 @@ export interface HubJobSpec extends JobSpecBase {
    * sample refresh, which decides for itself which hubs it applies to).
    */
   readonly plugin: PluginId | null;
+  /**
+   * Each hub runs in only one of the day's scheduled runs, the one its id
+   * picks (schedule.ts hubSlot), so each gets a run's whole time to itself
+   * and a slow hub cannot leave the next one unrun (Meeting summaries,
+   * 2026-12-16: one run for every hub hit the 300-second limit). A run by
+   * hand (?hub=, ?force=true) or outside the schedule's hours runs every hub.
+   */
+  readonly spreadHubs?: boolean;
 }
 
 /**

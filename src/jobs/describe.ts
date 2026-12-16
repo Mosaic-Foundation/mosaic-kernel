@@ -47,6 +47,11 @@ function status(problemsFailed: string[], problemsFlagged: string[]): JobRunStat
 /** Anything a runner reports as an error, whatever the job. */
 function genericFailure(outcome: JobOutcome): JobRunDescription | null {
   const error = typeof outcome.body.error === "string" ? outcome.body.error : null;
+  // A run that finished but failed on what its job's describer reads (a
+  // service refusing on a limit) is described by the job, not as unfinished.
+  if (!error && Array.isArray(outcome.body.service_problems) && outcome.body.service_problems.length > 0) {
+    return null;
+  }
   if (outcome.status >= 500 || error) {
     return {
       status: "failed",
@@ -63,6 +68,9 @@ function describeMeetingSummary(b: Body): JobRunDescription {
 
   for (const f of arr<{ source_id?: string; error?: string }>(b.failures)) {
     failed.push(`Could not summarize ${f.source_id ?? "a meeting"}: ${f.error ?? "unknown error"}`);
+  }
+  for (const line of arr<string>(b.service_problems)) {
+    if (typeof line === "string") failed.push(line);
   }
   for (const f of arr<{ meeting_date?: string; meeting_title?: string; message?: string }>(b.flagged)) {
     flagged.push(`${f.meeting_date} ${f.meeting_title}: ${f.message}. Held for review.`);

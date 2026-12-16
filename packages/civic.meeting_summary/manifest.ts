@@ -53,8 +53,11 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       id: "meeting_summary",
       plugin: "meeting_summary",
       path: "/meeting-summary/run",
-      schedule: "30 11 * * *",
-      description: "Meeting discovery and summarization, per hub that configured a source",
+      // Every 10 minutes, 11:00 to 12:50 UTC (6:00 to 7:50 AM ET); each hub
+      // runs in one of those twelve, its own (spreadHubs).
+      schedule: "*/10 11-12 * * *",
+      spreadHubs: true,
+      description: "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning",
     },
   ],
   pluginSection: {
@@ -84,7 +87,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       },
       {
         key: "plugin.meeting_summary.cutoff_date", kind: "date",
-        help: { text: "Meetings before this date are ignored. Left empty, every meeting found is summarized.", page: "/reference/plugins", anchor: "plugin-meeting-summary-cutoff-date" },
+        help: { text: "Meetings before this date are ignored. Unless you pick a date, meetings more than three months old are ignored.", page: "/reference/plugins", anchor: "plugin-meeting-summary-cutoff-date" },
       },
       {
         key: "plugin.meeting_summary.auto_publish", kind: "boolean",

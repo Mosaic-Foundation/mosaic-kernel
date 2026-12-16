@@ -20,6 +20,7 @@ import { adminGetSettingTemplate, type HubSettings } from "../../services/api";
 import { useBriefMessage, useHubSettings, useUnsavedChangesGuard } from "./hubSettingsState";
 import { HANDOVER_KEYS, SETTING_LABELS } from "../../../../src/shared/settingOwners";
 import { pluginDefaultOn } from "../../../../src/shared/hubFeatures";
+import { defaultCutoffDate } from "../../../../src/shared/meetingSummaryRules";
 
 /** Values in the form for keys the hub has not set: what the site uses today. */
 const FORM_DEFAULTS: Readonly<Record<string, string>> = {
@@ -35,7 +36,16 @@ const FORM_DEFAULTS: Readonly<Record<string, string>> = {
   "about.ask_district": "true",
   "about.ask_birth_year": "true",
   "about.ask_race": "false",
+  // DEFAULT_CUTOFF_MONTHS in src/shared/meetingSummaryRules.ts: unset ignores
+  // meetings older than three months, so the field shows that date.
+  "plugin.meeting_summary.cutoff_date": defaultCutoffDate(localToday()),
 };
+
+/** Today on this device's calendar, as YYYY-MM-DD. */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 /** What a field component needs from its form. */
 export interface FormApi {

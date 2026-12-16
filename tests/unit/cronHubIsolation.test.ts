@@ -143,9 +143,9 @@ const JOB_RUNNERS = jobRunners();
 const { runJobAcrossHubs } = await import("../../src/jobs/runJob.js");
 
 /** One pass of a registry job, as its route would run it. */
-async function runJob(id: string, onlyHub: string | null = null) {
+async function runJob(id: string, onlyHub: string | null = null, now: Date = new Date()) {
   const report = await runJobAcrossHubs((jobById(id) as HubJobSpec), JOB_RUNNERS[id], {
-    now: new Date(),
+    now,
     force: false,
     onlyHub,
   });
@@ -309,7 +309,8 @@ describe("meeting summaries — one pass, each hub its own source and admins", (
   });
 
   it("gives each hub its own run in a full pass", async () => {
-    const out = await runJob("meeting_summary");
+    // Outside the morning's runs, as when started by hand: every hub runs.
+    const out = await runJob("meeting_summary", null, new Date("2026-12-17T15:00:00Z"));
     await new Promise((r) => setTimeout(r, 0));
 
     const floydFetches = fetched.filter((u) => u.startsWith(new URL(FLOYD_MEETINGS_URL).origin));
@@ -322,5 +323,20 @@ describe("meeting summaries — one pass, each hub its own source and admins", (
     // alone; Floyd's finds nothing new and has nothing to tell.
     const recipients = mail.map((m) => [m.to].flat().join(","));
     expect(recipients).toEqual([ATHENS_ADMIN]);
+  });
+  it("runs each hub only in its own run of the morning", async () => {
+    const { hubSlot } = await import("../../src/jobs/schedule.js");
+    // The morning is "*/10 11-12 * * *": run n starts at 11:00 + 10n minutes UTC.
+    const runAt = (n: number) => new Date(Date.UTC(2026, 11, 17, 11, n * 10));
+    const ran = async (n: number) =>
+      Object.entries((await runJob("meeting_summary", null, runAt(n))).body.hubs)
+        .filter(([, body]) => (body as { skipped?: boolean }).skipped !== true)
+        .map(([hub]) => hub)
+        .sort();
+    const floyd = hubSlot("floyd", 12);
+    const athens = hubSlot("athens", 12);
+    expect(await ran(floyd)).toEqual(floyd === athens ? ["athens", "floyd"] : ["floyd"]);
+    const other = Array.from({ length: 12 }, (_, n) => n).find((n) => n !== floyd && n !== athens)!;
+    expect(await ran(other)).toEqual([]);
   });
 });

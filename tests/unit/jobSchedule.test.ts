@@ -1,7 +1,7 @@
 // The cron reading behind the Dashboard's "next run" and "late" (src/jobs/schedule.ts).
 
 import { describe, expect, it } from "vitest";
-import { graceFor, isLate, nextRun, previousRun } from "../../src/jobs/schedule.js";
+import { graceFor, hubSlot, isLate, nextRun, previousRun, spreadSlot } from "../../src/jobs/schedule.js";
 import { JOBS } from "../../src/jobs/registry.js";
 
 const at = (iso: string) => new Date(iso);
@@ -54,5 +54,36 @@ describe("job schedule, day-of-week", () => {
   it("treats a stepped star as unrestricted when combining the day fields", () => {
     // Day-of-month */2 with day-of-week Monday: Monday only, as cron does.
     expect(nextRun("0 9 */2 * 1", new Date("2026-10-17T12:00:00Z"))?.toISOString()).toBe("2026-10-19T09:00:00.000Z");
+  });
+});
+
+describe("spreadSlot and hubSlot — each hub in its own run of the morning", () => {
+  const MORNING = "*/10 11-12 * * *";
+  const utc = (hhmm: string) => new Date(`2026-12-17T${hhmm}:00Z`);
+
+  it("names which of the day's twelve runs a time belongs to", () => {
+    expect(spreadSlot(MORNING, utc("11:00"))).toEqual({ index: 0, count: 12 });
+    expect(spreadSlot(MORNING, utc("11:09"))).toEqual({ index: 0, count: 12 });
+    expect(spreadSlot(MORNING, utc("11:10"))).toEqual({ index: 1, count: 12 });
+    expect(spreadSlot(MORNING, utc("12:50"))).toEqual({ index: 11, count: 12 });
+    expect(spreadSlot(MORNING, utc("12:59"))).toEqual({ index: 11, count: 12 });
+  });
+  it("is null outside the morning, so a run by hand then runs every hub", () => {
+    expect(spreadSlot(MORNING, utc("10:59"))).toBeNull();
+    expect(spreadSlot(MORNING, utc("13:00"))).toBeNull();
+    expect(spreadSlot(MORNING, utc("19:48"))).toBeNull();
+    expect(spreadSlot("not a schedule", utc("11:00"))).toBeNull();
+  });
+  it("gives a hub the same run every day, within the count", () => {
+    for (const id of ["floyd", "longmont", "santaquin", "vallejo", "athens"]) {
+      const s = hubSlot(id, 12);
+      expect(s).toBe(hubSlot(id, 12));
+      expect(s).toBeGreaterThanOrEqual(0);
+      expect(s).toBeLessThan(12);
+    }
+  });
+  it("spreads many hubs over the runs", () => {
+    const used = new Set(Array.from({ length: 120 }, (_, i) => hubSlot(`hub-${i}`, 12)));
+    expect(used.size).toBe(12);
   });
 });

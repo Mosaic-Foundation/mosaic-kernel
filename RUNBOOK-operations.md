@@ -42,7 +42,7 @@ passed without one. A `/fail` ping alerts at once. Made by `npm run heartbeats:s
 | `digest` | `0 * * * *` | 20 min | the hourly resident digest |
 | `hub-exports-sweep` | `15 * * * *` | 20 min | the export sweep |
 | `admin-digest` | `30 13 * * *` | 2 h | the admin digest |
-| `meeting-summary` | `30 11 * * *` | 2 h | meeting summaries |
+| `meeting-summary` | `*/10 11-12 * * *` | 2 h | meeting summaries, each hub in one of the twelve runs (its own) |
 | `news-sync` | `0 12 * * *` | 2 h | the news sync |
 | `sample-refresh` | `45 6 * * *` | 2 h | demo hubs' sample refresh |
 | `backup-dump` | every 12 hours (period, not cron) | 6 h | civic-hub-backups `dump.yml` (prod target only). Scheduled `17 */6 * * *`, but GitHub starts it 2–4 hours late and skips about half the runs, so about two dumps a day arrive (accepted 2026-11-13). The check alerts only after 18 hours with no dump. |

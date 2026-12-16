@@ -51,9 +51,12 @@ import {
   daysSinceMeeting,
   newestMeetingDate,
   isMeetingNotReady,
+  serviceLimitProblem,
   meetingHasHappened,
   RECORD_GRACE_DAYS,
   SOURCE_QUIET_DAYS,
+  DEFAULT_CUTOFF_MONTHS,
+  defaultCutoffDate,
   daysSetting,
   summaryPredatesMeeting,
   todayIso,
@@ -63,10 +66,14 @@ import {
   type MeetingSummaryProcessState,
 } from "./api.js";
 import { meetingSummaryHost } from "./host.js";
+import { paced, TRANSCRIPT_GAP_MS } from "./pacing.js";
 /** The meeting summary's model calls, through the ai adapter's gate, as a job. */
 const callClaude = (input: AiSingleTurnInput) => meetingSummaryHost.get().adapter("ai").complete("job.meeting_summary", input);
-/** A recording's transcript, through the video adapter. */
-const fetchYouTubeTranscript = (url: string) => meetingSummaryHost.get().adapter("video").transcript(url);
+/** A recording's transcript, through the video adapter: one at a time, spaced (./pacing.ts). */
+const fetchYouTubeTranscript = paced(
+  (url: string) => meetingSummaryHost.get().adapter("video").transcript(url),
+  TRANSCRIPT_GAP_MS,
+);
 // The meeting pages, through the hub's fetchers (the grant's `web`), and the
 // admins told, through its mail (the grant's `mail`).
 const web = () => meetingSummaryHost.get().adapter("web");
@@ -163,10 +170,11 @@ function autoPublish(): boolean {
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function cutoffDate(): string | null {
+/** The hub's "Ignore meetings before", or DEFAULT_CUTOFF_MONTHS before `today`. */
+function cutoffDate(today: string): string {
   const v = setting("cutoff_date")?.trim();
-  if (!v || !ISO_DATE_RE.test(v)) return null;
-  return v;
+  if (v && ISO_DATE_RE.test(v)) return v;
+  return defaultCutoffDate(today);
 }
 
 /**
@@ -329,14 +337,11 @@ export const meetingSummaryJob: JobRunner = async () => {
 
     // Apply date cutoff to skip old meetings (e.g. pre-2026 backlog with
     // oversized PDFs that fail every run).
-    const cutoff = cutoffDate();
-    let filteredEntries = entries;
-    if (cutoff) {
-      filteredEntries = entries.filter((e) => e.meeting_date >= cutoff);
-      console.log(
-        `[meeting-summary] date cutoff=${cutoff} filtered ${entries.length}→${filteredEntries.length}`,
-      );
-    }
+    const cutoff = cutoffDate(todayIso(new Date(), settingsOf("meeting_summary").public("identity.timezone")));
+    const filteredEntries = entries.filter((e) => e.meeting_date >= cutoff);
+    console.log(
+      `[meeting-summary] date cutoff=${cutoff} filtered ${entries.length}→${filteredEntries.length}`,
+    );
 
     // Process newest meetings first so the per-run cap prioritizes recent ones.
     filteredEntries.sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));
@@ -448,6 +453,9 @@ export const meetingSummaryJob: JobRunner = async () => {
     const graceDays = recordGraceDays();
     const flagged: FlaggedSummary[] = [];
     const waiting: WaitingMeeting[] = [];
+    // Transcript services refusing on a limit: one line per kind, however
+    // many meetings it hit (serviceLimitProblem).
+    const serviceProblems = new Set<string>();
     console.log(
       `[meeting-summary] processing with per_run_cap=${perRunCap} auto_publish=${willAutoPublish}`,
     );
@@ -463,7 +471,7 @@ export const meetingSummaryJob: JobRunner = async () => {
       // describes what is PLANNED. Summarizing it produces a document that
       // reads like a record of the meeting while predating it — and until the
       // upgrade fix below, nothing ever corrected it. Wait for the meeting.
-      // Strictly before today: on the meeting day itself the 11:30 UTC run is
+      // Strictly before today: on the meeting day itself the 11:00-12:50 UTC runs are
       // the morning, US time, and the meeting may not have been held yet (the
       // 2026-09-22 summary was written that way).
       if (!meetingHasHappened(entry.meeting_date, today)) {
@@ -558,6 +566,9 @@ export const meetingSummaryJob: JobRunner = async () => {
         if (isMeetingNotReady(err)) {
           // Not a failure: there is no record to summarize yet. Retried on
           // every run; reported once it has waited past the grace period.
+          // Unless a service refused on a limit: that is reported now.
+          const limit = serviceLimitProblem(err.detail);
+          if (limit) serviceProblems.add(limit);
           waiting.push({
             meeting_date: entry.meeting_date,
             meeting_title: entry.meeting_title,
@@ -768,6 +779,8 @@ export const meetingSummaryJob: JobRunner = async () => {
           if (isMeetingNotReady(err)) {
             // The existing summary keeps serving; the stale-summary check
             // below still reports it if it predates its meeting.
+            const limit = serviceLimitProblem(err.detail);
+            if (limit) serviceProblems.add(limit);
             console.log(
               `[meeting-summary] upgrade waiting source_id=${entry.source_id}: ${err.message}`,
             );
@@ -881,6 +894,7 @@ export const meetingSummaryJob: JobRunner = async () => {
       flagged,
       waiting,
       failures,
+      service_problems: [...serviceProblems],
       newest_meeting_date: newestMeeting,
       days_since_newest_meeting: daysSinceNewestMeeting,
       // The hub's thresholds, so describe.ts judges the run by them (2026-10-16).
@@ -910,7 +924,10 @@ export const meetingSummaryJob: JobRunner = async () => {
       );
     });
 
-    return { status: 200, body: resultBody };
+    // A service refusing on a limit fails the run (503), so the job's
+    // heartbeat reports it to the operator, who is the one who can raise the
+    // limit; describe.ts names it as the hub's problem too.
+    return { status: serviceProblems.size > 0 ? 503 : 200, body: resultBody };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     const duration_ms = Date.now() - started;
