@@ -11,9 +11,10 @@ It is off until you switch it on.
 - **The handle** is the first part of the hub's address, then the address: `@floyd@floyd.civic.social`. The panel shows
   it, with how many accounts follow the hub and how many posts it has made.
 - **What it posts:** something opening (a vote, proposal, project, word cloud, conversation, event or announcement)
-  and something decided (a vote's results, a conversation's outcome, a brief). Each post names the item, links to its
+  and something decided (a vote's results, a conversation's outcome, a brief, a published meeting summary). Each post names the item, links to its
   page here, and carries hashtags. It never names who started it or who took part, and never shows numbers. Sample
-  content is never posted. Posting starts from when you switched the feature on; nothing from before is posted.
+  content is never posted, nor is anything backdated by more than two days (old meetings summarized in a batch,
+  a news feed catching up). Posting starts from when you switched the feature on; nothing from before is posted.
 - **How often to post** {#plugin-fediverse-post-mode}: each item as it happens, or a daily roundup (at 8 in the
   morning, on days with something new) or a weekly one (Mondays). A roundup lists the first five items and links to a
   page here with all of them.

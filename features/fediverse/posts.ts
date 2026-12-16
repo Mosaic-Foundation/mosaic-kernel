@@ -2,7 +2,7 @@
 //
 // WHICH ITEMS. Something opening (a vote, a proposal, a project, a word cloud,
 // a conversation, an event, an announcement) and something decided (a vote's
-// results, a conversation's outcome, a brief). From the public feed's own
+// results, a conversation's outcome, a brief, a published meeting summary). From the public feed's own
 // items (the host's publicActivity: no sample content, nothing that is not
 // public), so a post never says more than the hub's own front page.
 //
@@ -46,6 +46,9 @@ const DECIDED: Readonly<Record<string, string>> = {
   "vote-results": "Results",
   "conversation-results": "Outcome",
   brief: "Outcome",
+  // Meeting summaries' card kind (its manifest's feed card), on its
+  // result_published: only once an admin approves it, or it auto-publishes.
+  meeting: "Meeting summary",
 };
 
 /** The feed kinds the hub posts. */
