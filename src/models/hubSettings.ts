@@ -56,8 +56,8 @@ export const KEYS = {
   // 2026-10-14, Adam). `nav.layout` is "sidebar", "top_tabs" or (layout
   // session, 2026-11-07) "three_columns"; unset is
   // top_tabs, so a hub made before the slice is unchanged until its admin
-  // chooses, and a new hub is created with "top_tabs" (design pass, 2026-10-29)
-  // (src/operator/hubs.ts). Phones get the bottom bar under either.
+  // chooses, and a new hub is created with "three_columns" (Adam, 2026-12-15;
+  // "top_tabs" from 2026-10-29) (src/operator/hubs.ts). Phones get the bottom bar under either.
   // `nav.section_order` is a JSON array of section ids (Feed is always
   // first and never listed); unset is the registry's default order. One
   // order drives every layout. Both public: every visitor's page draws them.

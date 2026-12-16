@@ -211,7 +211,14 @@ for (const [name, viewport] of [["phone", PHONE], ["desktop", DESKTOP]] as const
       await page.getByRole("navigation", { name: "Sections", exact: true }).locator('[data-nav-id="more"]').click();
       await page.getByTestId("more-sheet").getByRole("link", { name: "Contact Civic.Social" }).click();
     } else {
-      // A new hub's desktop has top navigation (design pass, decision 6): the Admin menu.
+      // The Admin menu is Top navigation's; a new hub starts on Three columns
+      // (Adam, 2026-12-15), so this hub is switched to Top navigation first.
+      const saved = await page.request.put(`${HUB}/api/admin/hub/settings`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        data: { section: "theme", values: { "nav.layout": "top_tabs" } },
+      });
+      expect(saved.status()).toBe(200);
+      await page.reload();
       await page.getByRole("button", { name: "Admin", exact: true }).click();
       await page.getByRole("menuitem", { name: "Contact Civic.Social" }).click();
     }

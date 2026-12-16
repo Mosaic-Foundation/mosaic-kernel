@@ -525,10 +525,11 @@ export async function planCreateHub(input: CreateHubInput, allowedModes: readonl
     // one to make their own.
     [KEYS.IDENTITY_BANNER_URL]: DEFAULT_HUB_BANNER.url,
     [KEYS.IDENTITY_BANNER_ALT]: DEFAULT_HUB_BANNER.alt,
-    // New hubs get top navigation, as a setting of their own (design pass,
-    // decision 6, Adam, 2026-10-29; it was the left sidebar from 2026-10-14).
-    // A hub that stored either keeps it; unset still reads as top tabs.
-    [KEYS.NAV_LAYOUT]: "top_tabs",
+    // New hubs get Three columns, as a setting of their own (Adam, 2026-12-15;
+    // top navigation from 2026-10-29, the left sidebar from 2026-10-14), so the
+    // Pinned card and the right column show from the start. A hub that stored
+    // a layout keeps it; unset still reads as top tabs.
+    [KEYS.NAV_LAYOUT]: "three_columns",
     // What each hub feature starts a new space with (FeatureManifest.newSpaceSettings).
     ...Object.assign({}, ...FEATURE_MANIFEST_LIST.map((m) => m.newSpaceSettings ?? {})),
   };
