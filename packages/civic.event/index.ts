@@ -10,7 +10,7 @@ import { createEventStore, eventStore } from "./store.js";
 
 const eventsPackage: PluginPackage = {
   name: "@civic-social/plugin-events",
-  version: "0.4.8",
+  version: "0.4.9",
   displayName: "Events",
   manifest,
   server(host) {

@@ -7,6 +7,8 @@
 //
 // Pure: the page passes its own origin and the event's place in words.
 
+import { descriptionAsPlainText } from "./plainText.js";
+
 export interface CalendarLink {
   /** Which calendar, in words ("Google Calendar"). */
   label: string;
@@ -49,7 +51,7 @@ function query(params: Record<string, string>): string {
 export function addToCalendarLinks(event: LinkableEvent, origin: string): CalendarLink[] {
   const page = `${origin}/events/${encodeURIComponent(event.id)}`;
   const ics = `${origin}/api/calendar/events/${encodeURIComponent(event.id)}.ics`;
-  const details = [event.description.trim(), page].filter(Boolean).join("\n\n");
+  const details = [descriptionAsPlainText(event.description).trim(), page].filter(Boolean).join("\n\n");
   const place = event.place;
   const outlook = query({
     path: "/calendar/action/compose",

@@ -1,6 +1,7 @@
 // The hub's calendar as iCalendar (RFC 5545), for any calendar app to
 // subscribe to. Pure: the route hands it the calendar's rows.
 
+import { descriptionAsPlainText } from "./plainText.js";
 import { locationLine, whenText } from "./event.js";
 import type { CalendarRow } from "./store.js";
 
@@ -77,7 +78,7 @@ export function toIcs(rows: readonly CalendarRow[], opts: IcsOptions): string {
     // RFC 7986's IMAGE, which calendar apps that show one read.
     if (row.image_url) lines.push(`IMAGE;VALUE=URI;DISPLAY=BADGE:${row.image_url}`);
     const when = whenText(row.start_time, row.end_time, row.time_zone ?? opts.defaultTimeZone);
-    const description = [when, row.description.trim(), url].filter(Boolean).join("\n\n");
+    const description = [when, descriptionAsPlainText(row.description).trim(), url].filter(Boolean).join("\n\n");
     lines.push(`DESCRIPTION:${escapeText(description)}`, "END:VEVENT");
   }
   lines.push("END:VCALENDAR");

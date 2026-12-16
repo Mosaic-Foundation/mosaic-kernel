@@ -37,6 +37,11 @@ describe("addToCalendarLinks", () => {
     expect(url.searchParams.get("details")).toBe("Bring a plate.\n\nhttps://hub.example/events/proc_1");
   });
 
+  it("gives the details as plain words, a link with its address (the description is Markdown)", () => {
+    const url = new URL(addToCalendarLinks({ ...EVENT, description: "**Bring** a [plate](https://x.org/p)." }, ORIGIN)[0]!.href);
+    expect(url.searchParams.get("details")).toBe("Bring a plate (https://x.org/p).\n\nhttps://hub.example/events/proc_1");
+  });
+
   it("leaves the zone out when the event has none", () => {
     const url = new URL(addToCalendarLinks({ ...EVENT, time_zone: null }, ORIGIN)[0]!.href);
     expect(url.searchParams.has("ctz")).toBe(false);

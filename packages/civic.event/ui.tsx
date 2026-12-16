@@ -39,6 +39,8 @@ import {
   Select,
   StatusChip,
   TextArea,
+  MarkdownTextarea,
+  RichText,
   TextInput,
   TimeZoneSelect,
   ViewToggle,
@@ -535,7 +537,7 @@ function EventPage() {
             },
           ]}
         />
-        {event.description && <p className="ev-description">{event.description}</p>}
+        {event.description && <RichText text={event.description} className="ev-description" />}
 
         {upcoming && !signedIn() && <Note>Sign in to say you're going.</Note>}
         {justWent && event.is_going && id && (
@@ -1187,7 +1189,7 @@ function EventFormPage() {
         <TextInput id="ev-title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label="What it is" htmlFor="ev-description">
-        <TextArea id="ev-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <MarkdownTextarea id="ev-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
       <When
         start={start}

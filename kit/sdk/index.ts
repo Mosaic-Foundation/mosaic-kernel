@@ -125,6 +125,10 @@ export { enrichCreator, enrichCreators, PUBLIC_ADMIN_NAME } from "../../src/sdk/
 // of the first reader, in the background ------------------------------------------------------
 export { extractUrls, warmLinkPreviews } from "../../src/sdk/index.js";
 
+// --- Descriptions are the hub's Markdown subset; these give plain words for places that
+// show no formatting (calendar files, email previews) ---------------------------------------
+export { stripMarkdown, markdownToPlainText } from "../../src/sdk/index.js";
+
 // --- Moderation of instant posts: the space's word list (slurs and strong profanity);
 // a refusal is a ValidationError the hub answers with its message ---------------------------
 export { assertPassesWordlist } from "../../src/sdk/index.js";

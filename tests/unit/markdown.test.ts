@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { stripMarkdown } from "../../src/shared/markdown.js";
+import { markdownToPlainText, stripMarkdown } from "../../src/shared/markdown.js";
 
 describe("stripMarkdown — plain-text surfaces never see markers", () => {
   it("leaves plain text alone", () => {
@@ -21,5 +21,15 @@ describe("stripMarkdown — plain-text surfaces never see markers", () => {
   });
   it("shows an escaped mark as the character, never as formatting", () => {
     expect(stripMarkdown("\\*not italic\\* and 1\\. not a list")).toBe("*not italic* and 1. not a list");
+  });
+});
+
+describe("markdownToPlainText", () => {
+  it("drops marks but keeps a link's address", () => {
+    expect(markdownToPlainText("**Bring** a [form](https://x.org/f) and *water*")).toBe("Bring a form (https://x.org/f) and water");
+    expect(markdownToPlainText("[https://x.org](https://x.org)")).toBe("https://x.org");
+    expect(markdownToPlainText("Mail [me](mailto:a@b.co)")).toBe("Mail me (a@b.co)");
+    expect(markdownToPlainText("- one\n- two")).toBe("one\ntwo");
+    expect(markdownToPlainText("Plain https://x.org stays")).toBe("Plain https://x.org stays");
   });
 });
