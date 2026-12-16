@@ -1,8 +1,9 @@
 // The navigation slice (2026-10-14), against a running hub: the registry's
 // display for every type in GET /hub-config, the two Theme settings (public,
 // validated), and a plugin switched off leaving the stored Section order in
-// the same save, so it comes back at the end. New hubs are created with Top
-// tabs (design pass, 2026-10-29; the sidebar before); unset reads as Top tabs.
+// the same save, so it comes back at the end. New hubs are created with Three
+// columns (Adam, 2026-12-15; Top tabs from 2026-10-29, the sidebar before);
+// unset reads as Top tabs.
 //
 // Athens's settings are put back as they were (afterAll). Needs the local
 // stack seeded as in CI and a server (CIVIC_API_BASE).
@@ -10,6 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call } from "../fixtures/hostCall.js";
 import { mintSession, storedSetting } from "../fixtures/adminSession.js";
+import { createHub, archiveHub } from "../fixtures/operator.js";
 
 const ATHENS = "athens.localhost";
 const KEYS = ["nav.layout", "nav.section_order", "plugin.conversation.enabled"];
@@ -85,5 +87,18 @@ describe("Hub settings → Theme: Navigation and Section order", () => {
     // Switched on again, it is not in the order: it is drawn at the end.
     expect((await put("plugins", { "plugin.conversation.enabled": "true" })).status).toBe(200);
     expect(await storedSetting("athens", "nav.section_order")).toBe('["votes","proposals"]');
+  });
+});
+
+describe("a new hub's layout", () => {
+  it("is Three columns, stored as its own setting (Adam, 2026-12-15)", async () => {
+    const slug = `nav-new-${Date.now().toString(36)}`;
+    const res = await createHub({ slug, name: "Nav new", hostname: `${slug}.localhost`, admin_email: `${slug}@example.test` });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    try {
+      expect(await storedSetting(slug, "nav.layout")).toBe("three_columns");
+    } finally {
+      await archiveHub(slug);
+    }
   });
 });
