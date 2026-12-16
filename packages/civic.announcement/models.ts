@@ -30,7 +30,7 @@ export interface AnnouncementLink {
 
 export interface AnnouncementContent {
   title: string;           // required, <= TITLE_MAX
-  body: string;            // required, plain text, <= BODY_MAX
+  body: string;            // required, the hub's Markdown subset (editor, 0.4.2), <= BODY_MAX
   links: AnnouncementLink[]; // optional, <= LINKS_MAX
   /**
    * Optional featured image (Slice 9). Public Supabase Storage URL

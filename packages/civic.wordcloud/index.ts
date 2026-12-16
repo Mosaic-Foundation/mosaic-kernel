@@ -11,7 +11,7 @@ import { seedWordcloudSample } from "./samples.js";
 
 const wordcloudPackage: PluginPackage = {
   name: "@civic-social/plugin-wordcloud",
-  version: "0.3.0",
+  version: "0.3.1",
   displayName: "Word clouds",
   manifest,
   server(host) {
