@@ -55,6 +55,8 @@ import {
   meetingHasHappened,
   RECORD_GRACE_DAYS,
   SOURCE_QUIET_DAYS,
+  DEFAULT_CUTOFF_MONTHS,
+  defaultCutoffDate,
   daysSetting,
   summaryPredatesMeeting,
   todayIso,
@@ -168,10 +170,11 @@ function autoPublish(): boolean {
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function cutoffDate(): string | null {
+/** The hub's "Ignore meetings before", or DEFAULT_CUTOFF_MONTHS before `today`. */
+function cutoffDate(today: string): string {
   const v = setting("cutoff_date")?.trim();
-  if (!v || !ISO_DATE_RE.test(v)) return null;
-  return v;
+  if (v && ISO_DATE_RE.test(v)) return v;
+  return defaultCutoffDate(today);
 }
 
 /**
@@ -334,14 +337,11 @@ export const meetingSummaryJob: JobRunner = async () => {
 
     // Apply date cutoff to skip old meetings (e.g. pre-2026 backlog with
     // oversized PDFs that fail every run).
-    const cutoff = cutoffDate();
-    let filteredEntries = entries;
-    if (cutoff) {
-      filteredEntries = entries.filter((e) => e.meeting_date >= cutoff);
-      console.log(
-        `[meeting-summary] date cutoff=${cutoff} filtered ${entries.length}→${filteredEntries.length}`,
-      );
-    }
+    const cutoff = cutoffDate(todayIso(new Date(), settingsOf("meeting_summary").public("identity.timezone")));
+    const filteredEntries = entries.filter((e) => e.meeting_date >= cutoff);
+    console.log(
+      `[meeting-summary] date cutoff=${cutoff} filtered ${entries.length}→${filteredEntries.length}`,
+    );
 
     // Process newest meetings first so the per-run cap prioritizes recent ones.
     filteredEntries.sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));

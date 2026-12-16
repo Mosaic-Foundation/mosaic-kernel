@@ -71,6 +71,8 @@ export {
   qualityFlag,
   RECORD_GRACE_DAYS,
   SOURCE_QUIET_DAYS,
+  DEFAULT_CUTOFF_MONTHS,
+  defaultCutoffDate,
   daysSetting,
   summaryPredatesMeeting,
   todayIso,

@@ -84,7 +84,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       },
       {
         key: "plugin.meeting_summary.cutoff_date", kind: "date",
-        help: { text: "Meetings before this date are ignored. Left empty, every meeting found is summarized.", page: "/reference/plugins", anchor: "plugin-meeting-summary-cutoff-date" },
+        help: { text: "Meetings before this date are ignored. Unless you pick a date, meetings more than three months old are ignored.", page: "/reference/plugins", anchor: "plugin-meeting-summary-cutoff-date" },
       },
       {
         key: "plugin.meeting_summary.auto_publish", kind: "boolean",
