@@ -51,6 +51,7 @@ import {
   daysSinceMeeting,
   newestMeetingDate,
   isMeetingNotReady,
+  serviceLimitProblem,
   meetingHasHappened,
   RECORD_GRACE_DAYS,
   SOURCE_QUIET_DAYS,
@@ -448,6 +449,9 @@ export const meetingSummaryJob: JobRunner = async () => {
     const graceDays = recordGraceDays();
     const flagged: FlaggedSummary[] = [];
     const waiting: WaitingMeeting[] = [];
+    // Transcript services refusing on a limit: one line per kind, however
+    // many meetings it hit (serviceLimitProblem).
+    const serviceProblems = new Set<string>();
     console.log(
       `[meeting-summary] processing with per_run_cap=${perRunCap} auto_publish=${willAutoPublish}`,
     );
@@ -558,6 +562,9 @@ export const meetingSummaryJob: JobRunner = async () => {
         if (isMeetingNotReady(err)) {
           // Not a failure: there is no record to summarize yet. Retried on
           // every run; reported once it has waited past the grace period.
+          // Unless a service refused on a limit: that is reported now.
+          const limit = serviceLimitProblem(err.detail);
+          if (limit) serviceProblems.add(limit);
           waiting.push({
             meeting_date: entry.meeting_date,
             meeting_title: entry.meeting_title,
@@ -768,6 +775,8 @@ export const meetingSummaryJob: JobRunner = async () => {
           if (isMeetingNotReady(err)) {
             // The existing summary keeps serving; the stale-summary check
             // below still reports it if it predates its meeting.
+            const limit = serviceLimitProblem(err.detail);
+            if (limit) serviceProblems.add(limit);
             console.log(
               `[meeting-summary] upgrade waiting source_id=${entry.source_id}: ${err.message}`,
             );
@@ -881,6 +890,7 @@ export const meetingSummaryJob: JobRunner = async () => {
       flagged,
       waiting,
       failures,
+      service_problems: [...serviceProblems],
       newest_meeting_date: newestMeeting,
       days_since_newest_meeting: daysSinceNewestMeeting,
       // The hub's thresholds, so describe.ts judges the run by them (2026-10-16).
@@ -910,7 +920,10 @@ export const meetingSummaryJob: JobRunner = async () => {
       );
     });
 
-    return { status: 200, body: resultBody };
+    // A service refusing on a limit fails the run (503), so the job's
+    // heartbeat reports it to the operator, who is the one who can raise the
+    // limit; describe.ts names it as the hub's problem too.
+    return { status: serviceProblems.size > 0 ? 503 : 200, body: resultBody };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     const duration_ms = Date.now() - started;

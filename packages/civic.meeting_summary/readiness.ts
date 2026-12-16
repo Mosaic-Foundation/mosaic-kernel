@@ -99,6 +99,24 @@ export function isMeetingNotReady(err: unknown): err is MeetingNotReadyError {
 }
 
 /**
+ * When a transcript could not be had because the service that provides it
+ * refused on a limit (its plan's quota or its request rate), the line the
+ * run reports, else null. Not the meeting's fault and not fixed by waiting:
+ * every meeting waits until someone raises the limit, and a run that only
+ * said "waiting for the transcript" hid it for days (Supadata, Dec 2026).
+ */
+export function serviceLimitProblem(detail: string | undefined): string | null {
+  if (!detail) return null;
+  const quota = /plan usage limit|quota|credits? (exhausted|exceeded)|insufficient credits/i.test(detail);
+  const rate = /\b429\b|limit[- ]exceeded|rate limit|too many requests/i.test(detail);
+  if (!quota && !rate) return null;
+  const service = /supadata/i.test(detail) ? "Supadata" : /searchapi/i.test(detail) ? "SearchAPI" : "The transcript service";
+  return quota
+    ? `${service} refused to fetch transcripts: its plan's usage limit is used up. Raise the plan, and meetings waiting on a transcript are summarized on the next run.`
+    : `${service} refused to fetch transcripts: too many requests at once. The meetings are tried again on the next run.`;
+}
+
+/**
  * Today's calendar date in the hub's time zone (`identity.timezone`; UTC when
  * unset or unknown). Meeting dates carry no zone and are the hub's own dates.
  * Until 2026-10-16 this was always UTC, which turns over to tomorrow in the

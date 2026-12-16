@@ -235,3 +235,33 @@ describe("newestMeetingDate", () => {
     expect(newestMeetingDate([])).toBeNull();
   });
 });
+
+// Supadata's plan ran out in Dec 2026 and every run only said "waiting for
+// the video's transcript" for days.
+describe("describeJobRun — a transcript service refusing on a limit", () => {
+  it("fails the run and names the service, not as an unfinished run", async () => {
+    const { serviceLimitProblem } = await import("../../packages/civic.meeting_summary/readiness.js");
+    const line = serviceLimitProblem(
+      'Supadata 429: {"error":"limit-exceeded","message":"Limit Exceeded","details":"Plan usage limit was exceeded."}',
+    )!;
+    expect(line).toMatch(/^Supadata .*usage limit is used up/);
+    const r = describeJobRun("meeting_summary", {
+      status: 503,
+      body: {
+        discovered: 4,
+        created: 0,
+        waiting: [{ meeting_date: "2026-12-08", meeting_title: "City Council Regular Meeting", reason: "Waiting for the video's transcript to be available.", days_since_meeting: 8 }],
+        service_problems: [line],
+      },
+    });
+    expect(r?.status).toBe("failed");
+    expect(r?.problems).toEqual([line]);
+    expect(r?.summary).toBe("0 summaries written, 1 waiting for a recording or minutes");
+  });
+  it("tells a rate limit from a used-up plan, and ignores a meeting that simply has no captions", async () => {
+    const { serviceLimitProblem } = await import("../../packages/civic.meeting_summary/readiness.js");
+    expect(serviceLimitProblem('Supadata 429: {"details":"Request rate limit on current plan was exceeded."}')).toMatch(/too many requests/);
+    expect(serviceLimitProblem("the transcript came back empty (no captions yet)")).toBeNull();
+    expect(serviceLimitProblem(undefined)).toBeNull();
+  });
+});
