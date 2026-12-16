@@ -20,10 +20,20 @@ export const DESCRIPTION_MARKDOWN_RULE =
   "description, put a bold label on its own line — for example " +
   "**What we need right now** — followed by a list. No # headings, no HTML, no tables.";
 
+/**
+ * A backslash-escaped mark (\* or 1\.) is the character itself: the
+ * description editor writes them where a mark must not format (Adam,
+ * 2026-12-16). They are set aside before the marks are stripped, so a pair of
+ * escaped stars is never read as italic, and come back as the bare character.
+ */
+const ESCAPED = /\\([\\`*_{}[\]()#+\-.!~>|])/g;
+const HELD = /\uE000(\d+)\uE001/g;
+
 export function stripMarkdown(text: string): string {
   if (!text) return "";
   return (
     text
+      .replace(ESCAPED, (_m, ch: string) => `\uE000${ch.charCodeAt(0)}\uE001`)
       // images → alt text; links → link text
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -42,5 +52,6 @@ export function stripMarkdown(text: string): string {
       .replace(/^[ \t]{0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/gm, "")
       // trailing two-space hard breaks
       .replace(/[ \t]{2,}\n/g, "\n")
+      .replace(HELD, (_m, code: string) => String.fromCharCode(Number(code)))
   );
 }

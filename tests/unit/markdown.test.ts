@@ -19,4 +19,7 @@ describe("stripMarkdown — plain-text surfaces never see markers", () => {
   it("keeps a lone asterisk or underscore that is not a marker", () => {
     expect(stripMarkdown("5 * 3 = 15 and snake_case stays")).toBe("5 * 3 = 15 and snake_case stays");
   });
+  it("shows an escaped mark as the character, never as formatting", () => {
+    expect(stripMarkdown("\\*not italic\\* and 1\\. not a list")).toBe("*not italic* and 1. not a list");
+  });
 });

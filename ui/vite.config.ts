@@ -48,6 +48,9 @@ export default defineConfig({
               priority: 4,
             },
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/, priority: 3 },
+            // The description editor (MarkdownTextarea, 2026-12-16): loads with
+            // the first form that shows one, never with the feed.
+            { name: 'editor', test: /node_modules[\\/](@tiptap|prosemirror-|orderedmap|rope-sequence|w3c-keyname|linkifyjs|marked|@remirror)[\\/]/, priority: 2 },
             { name: 'markdown', test: /node_modules[\\/](react-markdown|remark-|micromark|mdast-|hast-|unist-|unified|vfile|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|devlop|bail|trough|is-plain-obj|ccount|markdown-table|longest-streak|zwitch|html-url-attributes|estree-util|style-to-|inline-style-parser|trim-lines|escape-string-regexp)/, priority: 2 },
           ],
         },

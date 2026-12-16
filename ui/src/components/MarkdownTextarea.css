@@ -1,4 +1,4 @@
-/* MarkdownTextarea — toolbar + textarea + optional preview. */
+/* MarkdownTextarea — toolbar + the description edited as it will look. */
 
 .md-editor {
   display: flex;
@@ -37,51 +37,127 @@
 .md-tool--bold { font-weight: 700; }
 .md-tool--italic { font-style: italic; }
 
-.md-tool--preview {
-  margin-left: auto;
-}
-
-.md-tool--preview.is-on {
+.md-tool[aria-pressed="true"] {
   background: var(--color-primary);
   color: var(--color-primary-text);
   border-color: var(--color-primary);
 }
 
-/* Keep the textarea mounted (the form's handlers and the assistant's
-   Apply-by-id depend on it) — just out of sight while previewing. */
-.md-textarea--hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
+.md-tool:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.md-tool--primary {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+/* The link address, in the toolbar's place while it is being typed. */
+.md-link-row {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+
+.md-link-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* The text box itself: a contenteditable dressed as the kit's textarea
+   (kit.css baseline), the text styled as the page shows it (RichText.css). */
+.md-surface {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-body-size);
+  line-height: 1.6;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  transition: border-color var(--duration-fast) var(--ease-default), box-shadow var(--duration-fast) var(--ease-default);
+  cursor: text;
+}
+
+.md-surface:hover:not(:focus) {
+  border-color: var(--color-border-hover);
+}
+
+.md-surface:focus,
+.md-surface:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.md-surface[aria-disabled="true"] {
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.md-surface p {
+  margin: 0 0 var(--space-3);
+}
+
+.md-surface ul,
+.md-surface ol {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-6);
+}
+
+.md-surface li {
+  margin: 0 0 var(--space-1);
+}
+
+.md-surface li > p {
+  margin: 0;
+}
+
+.md-surface blockquote {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: var(--card-accent-width) solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.md-surface > :last-child {
+  margin-bottom: 0;
+}
+
+.md-surface a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: var(--space-0-5);
+}
+
+/* The placeholder, shown in the empty first line (the editor marks it). */
+.md-surface p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-subtle);
   pointer-events: none;
 }
 
-.md-preview {
-  min-height: calc(var(--space-12) * 2);
-  padding: var(--space-2-5) var(--space-3);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: var(--font-size-md);
-}
-
-.md-preview-empty {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.md-hint {
-  margin: 0;
-  font-size: var(--text-caption-size);
-  color: var(--color-text-muted);
+.md-surface--loading {
+  color: var(--color-text-subtle);
+  cursor: progress;
 }
 
 /* A phone: the toolbar shows only while its field is being edited, docked
    as one row the width of the screen directly above the keyboard (in the
-   form's column the tools didn't fit and were cut off); in Preview it stays
-   in place so "Edit" is reachable. It fits the screen (the tools shrink;
+   form's column the tools didn't fit and were cut off). It fits the screen (the tools shrink;
    nothing scrolls sideways, so no scroll indicator). It docks
    (MarkdownTextarea, useKeyboardDock), one row, not a second bar. While the
    page is moving it fades out rather than chase the keyboard's edge, which
@@ -89,10 +165,6 @@
 @media (max-width: 768px) {
   .md-toolbar:not(.md-toolbar--docked) {
     display: none;
-  }
-
-  .md-editor--preview .md-toolbar {
-    display: flex;
   }
 
   .md-toolbar {
@@ -110,6 +182,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .md-link-row .md-tool {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   .md-tool--bold,
