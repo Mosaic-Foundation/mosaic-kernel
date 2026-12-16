@@ -28,6 +28,8 @@ describe("the editor keeps the hub's Markdown as it was written", () => {
     ["a quote", "> quoted words"],
     ["strikethrough", "~~gone~~ now"],
     ["stars and underscores that aren't formatting", "3 * 4 = 12 and snake_case_name"],
+    ["square brackets", "Two benches. [coc-flag] and [maybe]"],
+    ["ampersands, quotes and comparisons", "Parks & Rec said \"yes\", Tom's 5 > 3"],
   ])("%s", (_name, text) => {
     expect(roundTrip(text)).toBe(text);
   });
@@ -60,6 +62,14 @@ describe("editorMarkdownToStored", () => {
   it("keeps escapes that matter", () => {
     expect(editorMarkdownToStored("\\*not italic\\*")).toBe("\\*not italic\\*");
     expect(editorMarkdownToStored("1\\. not a list")).toBe("1\\. not a list");
+  });
+
+  it("writes &, < and > as characters, keeping a quote mark escaped at the start of a line", () => {
+    expect(editorMarkdownToStored("A &amp; B &lt;3\n&gt; not a quote")).toBe("A & B <3\n\\> not a quote");
+  });
+
+  it("keeps a typed [text](url) from becoming a link", () => {
+    expect(editorMarkdownToStored("\\[a\\](b)")).toBe("[a\\](b)");
   });
 
   it("drops escapes that don't", () => {

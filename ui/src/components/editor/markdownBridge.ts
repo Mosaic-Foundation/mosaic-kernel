@@ -37,12 +37,31 @@ export function markdownToEditorHtml(text: string): string {
 const WORD = /[\p{L}\p{N}]/u;
 const SPACE = /\s/;
 
-/** Drop a backslash the editor put before * or _ where neither could start or end formatting. */
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * The editor writes &, < and > as HTML entities; the hub has always stored
+ * the characters themselves (plain-text surfaces would show "&amp;"). A ">"
+ * that starts a line stays escaped, or it would read back as a quote.
+ */
+function decodeEntities(line: string): string {
+  return line
+    .replace(/^(\s*)&gt;/, "$1\\>")
+    .replace(/&(amp|lt|gt|quot|#39);/g, (_m, name: string) => ENTITIES[name]);
+}
+
+/**
+ * Drop a backslash the editor put where the mark could not format anyway:
+ * before * or _ with space on both sides or inside a word, before "[", and
+ * before a "]" that no "(" or ":" follows (so it can't close a link).
+ */
 function unescapeHarmless(line: string): string {
   let out = "";
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     const next = line[i + 1];
+    if (ch === "\\" && next === "[") continue;
+    if (ch === "\\" && next === "]" && line[i + 2] !== "(" && line[i + 2] !== ":") continue;
     if (ch === "\\" && (next === "*" || next === "_")) {
       const before = out[out.length - 1];
       const after = line[i + 2];
@@ -58,7 +77,7 @@ function unescapeHarmless(line: string): string {
 export function editorMarkdownToStored(markdown: string): string {
   return markdown
     .split("\n")
-    .map((line) => unescapeHarmless(line.replace(/ {2,}$/, "")))
+    .map((line) => unescapeHarmless(decodeEntities(line.replace(/ {2,}$/, ""))))
     .join("\n")
     .replace(/\s+$/, "");
 }
