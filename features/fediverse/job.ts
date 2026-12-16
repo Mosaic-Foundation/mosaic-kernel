@@ -68,13 +68,26 @@ export interface JobResult {
   profile_updates?: number;
 }
 
+/**
+ * How much older than its record an item may say it is and still post. A
+ * backdated record (Meeting summaries publishing a run of old meetings, News
+ * Sync catching up on a feed) is the hub catching up, not news: its followers
+ * would get a burst of old items, so it is left to the hub's own pages.
+ */
+export const BACKDATED_MS = 2 * 86_400_000;
+
+function backdated(item: PublicActivityItem): boolean {
+  const occurred = Date.parse(item.occurred_at);
+  return Number.isFinite(occurred) && Date.parse(item.recorded_at) - occurred > BACKDATED_MS;
+}
+
 async function newItems(deps: JobDeps, since: string): Promise<{ items: PublicActivityItem[]; cursor: string | null }> {
   const items: PublicActivityItem[] = [];
   let cursor: string | null = null;
   let from = since;
   for (let page = 0; page < 10; page++) {
     const got = await deps.host.publicActivity(from, { kinds: POSTED_KINDS, limit: 500 });
-    items.push(...got.items);
+    items.push(...got.items.filter((item) => !backdated(item)));
     if (!got.cursor) break;
     cursor = got.cursor;
     from = got.cursor;

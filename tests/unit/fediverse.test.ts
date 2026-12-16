@@ -209,6 +209,7 @@ function item(n: number, kind = "vote-open", pill = "Vote"): PublicActivityItem 
   return {
     event_id: `evt_${n}`,
     recorded_at: new Date(Date.UTC(2026, 10, 14, 12, n)).toISOString(),
+    occurred_at: new Date(Date.UTC(2026, 10, 14, 12, n)).toISOString(),
     event_type: "civic.process.started",
     kind,
     pill,
@@ -271,7 +272,7 @@ describe("the hub's posts", () => {
   });
 
   it("posts each new item that opens or is decided, once, and nothing else", async () => {
-    const feed = [item(40), item(41, "brief", "Brief"), item(42, "meeting", "Meeting summary")];
+    const feed = [item(40), item(41, "brief", "Brief"), item(42, "comment", "Comment")];
     const now = new Date("2026-11-14T13:00:00Z");
     expect((await postNew(deps(feed), now)).posted).toBe(2);
     expect((await postNew(deps(feed), now)).posted).toBe(0);
@@ -289,6 +290,18 @@ describe("the hub's posts", () => {
     expect(post.content).toContain("#<span>Floyd</span>");
     // Queued once, to alice's server's shared inbox.
     expect([...store.deliveries.values()].filter((d) => d.post_id === post.id).map((d) => d.inbox_url)).toEqual([`${SOCIAL}/inbox`]);
+  });
+
+  it("posts a meeting summary as it is published, but not a backdated one (a run of old meetings)", async () => {
+    const fresh = memoryStore();
+    const old = { ...item(44, "meeting", "Meeting summary"), occurred_at: "2026-09-02T12:00:00.000Z" };
+    const feed = [old, item(45, "meeting", "Meeting summary")];
+    const now = new Date("2026-11-14T13:00:00Z");
+    expect((await postNew(deps(feed, { store: fresh, host: hostWith(feed) }), now)).posted).toBe(1);
+    expect(fresh.allPosts.map((p) => p.event_id)).toEqual(["evt_45"]);
+    expect(fresh.allPosts[0]!.content).toContain("<strong>Meeting summary:</strong>");
+    // The cursor still moves past the backdated one, so it is never posted later.
+    expect(await fresh.getState("cursor")).toBe(item(45).recorded_at);
   });
 
   it("delivers a post signed, and the follower's server reads it as the hub's", async () => {
@@ -371,7 +384,15 @@ describe("the hub's posts", () => {
     expect(hashtag("!!")).toBeNull();
     expect(hubHashtags("Floyd Civic Hub", "#FloydVA, floyd county")).toEqual(["CivicHub", "Floyd", "FloydVA", "FloydCounty"]);
     expect(POSTED_KINDS.has("vote-open")).toBe(true);
-    expect(POSTED_KINDS.has("meeting")).toBe(false);
+    expect(POSTED_KINDS.has("meeting")).toBe(true);
+    expect(POSTED_KINDS.has("comment")).toBe(false);
+  });
+
+  it("posts a published meeting summary, headed as one, linking to its page", () => {
+    const meeting = { ...item(70, "meeting", "Meeting summary"), process_type: "civic.meeting_summary", title: "Town Council, December 1" };
+    const html = itemContent(meeting, ["CivicHub"], HUB);
+    expect(html).toContain("<strong>Meeting summary:</strong> Town Council, December 1");
+    expect(html).toContain(`${HUB}/process/proc_70`);
   });
 
   it("never names anyone, and escapes the title", () => {

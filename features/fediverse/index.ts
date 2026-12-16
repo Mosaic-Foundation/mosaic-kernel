@@ -227,7 +227,7 @@ function adminRouter(host: FeatureHost, store: FediverseStore, kv: KvStore): Rou
 
 const fediverse: FeaturePackage = {
   name: "@civic-social/feature-fediverse",
-  version: "0.2.0",
+  version: "0.2.1",
   displayName: "Fediverse",
   manifest: FEDIVERSE_MANIFEST,
   server(host: FeatureHost) {

@@ -42,6 +42,12 @@ export interface PublicActivityItem {
   event_id: string;
   /** When the event was recorded (the cursor), ISO. */
   recorded_at: string;
+  /**
+   * When the event says it happened, ISO: the same as recorded_at, give or
+   * take, except for a backdated record (a meeting summary published for an
+   * old meeting, a news item synced with its feed's date).
+   */
+  occurred_at: string;
   event_type: string;
   /** The feed's kind ("vote-open", "brief") and pill ("Vote"). */
   kind: ActivityKind;
@@ -101,6 +107,7 @@ export async function publicActivitySince(
     items.push({
       event_id: e.id,
       recorded_at: e.recorded_at,
+      occurred_at: e.timestamp ?? e.recorded_at,
       event_type: e.event_type,
       kind: activity.kind,
       pill: activity.pill,
