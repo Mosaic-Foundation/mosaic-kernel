@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  MarkdownTextarea,
   PostImagePicker,
   useViewer,
 } from "@civic-social/plugin-sdk/ui";
@@ -223,14 +224,13 @@ export default function PostAnnouncement() {
           <label className="form-label" htmlFor="announcement-body">
             Body <span className="required">*</span>
           </label>
-          <textarea
+          <MarkdownTextarea
             id="announcement-body"
-            className="form-textarea"
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
             maxLength={BODY_MAX}
             rows={10}
-            placeholder="Plain text. Line breaks are preserved. Add links below as separate label + URL rows."
+            placeholder="What do people need to know?"
             disabled={submitting}
           />
           <span className="form-counter">

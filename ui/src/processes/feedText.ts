@@ -1,10 +1,15 @@
 // Small text helpers the feed kinds share (formerly private to Feed.tsx and
 // FeedPost.tsx). Pure.
 
-/** The first non-empty line of a description, trimmed ("" when none). */
+import { stripMarkdown } from "../../../src/shared/markdown";
+
+/**
+ * The first non-empty line of a description, trimmed, as plain words ("" when
+ * none): descriptions are the hub's Markdown, and a card shows no asterisks.
+ */
 export function summaryFromDescription(description: string | undefined): string {
   if (!description) return "";
-  const firstLine = description.split(/\r?\n/).find((l) => l.trim().length > 0);
+  const firstLine = stripMarkdown(description).split(/\r?\n/).find((l) => l.trim().length > 0);
   return firstLine?.trim() ?? "";
 }
 

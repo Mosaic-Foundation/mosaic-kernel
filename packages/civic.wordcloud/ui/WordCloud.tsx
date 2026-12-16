@@ -5,6 +5,7 @@ import {
   AuthModal,
   ProcessHeader,
   ResultsBreakdown,
+  RichText,
   formatDate,
   safeReturnPath,
   statusDisplay,
@@ -582,9 +583,7 @@ export default function WordCloud() {
           status={statusDisplay(wc.status)}
           sample={Boolean(wc.is_sample)}
         />
-        {wc.description && (
-          <p className="wordcloud-description">{wc.description}</p>
-        )}
+        {wc.description && <RichText text={wc.description} className="wordcloud-description" />}
         <div className="wordcloud-meta">
           <span>Created {formatDate(wc.created_at)}</span>
           <span>

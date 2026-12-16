@@ -222,6 +222,9 @@ export { uiBaseUrl } from "../utils/baseUrl.js";
 // --- src/modules/civic.link_preview/ -----------------------------------------------------
 export { extractUrls } from "../modules/civic.link_preview/index.js";
 
+// --- src/shared/markdown.ts -----------------------------------------------------------
+export { stripMarkdown, markdownToPlainText } from "../shared/markdown.js";
+
 // --- src/services/linkPreviewCache.ts ----------------------------------------------------
 export { warmPreviewsInBackground } from "../services/linkPreviewCache.js";
 

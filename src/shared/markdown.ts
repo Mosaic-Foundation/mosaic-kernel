@@ -55,3 +55,18 @@ export function stripMarkdown(text: string): string {
       .replace(HELD, (_m, code: string) => String.fromCharCode(Number(code)))
   );
 }
+
+/**
+ * The hub's Markdown as plain text for places that can't show formatting
+ * (calendar files, a calendar app's details box): marks dropped like
+ * stripMarkdown, but a link keeps its address, "text (https://…)", since
+ * there is nothing to click. A bare address stays as it is.
+ */
+export function markdownToPlainText(text: string): string {
+  if (!text) return "";
+  const withUrls = text.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) => {
+    const bare = href.replace(/^mailto:/, "");
+    return label.trim() === bare || label.trim() === href ? href : `${label} (${bare})`;
+  });
+  return stripMarkdown(withUrls);
+}
