@@ -93,7 +93,7 @@ describe("Hub settings → Theme: Navigation and Section order", () => {
 describe("a new hub's layout", () => {
   it("is Three columns, stored as its own setting (Adam, 2026-12-15)", async () => {
     const slug = `nav-new-${Date.now().toString(36)}`;
-    const res = await createHub({ slug, name: "Nav new", hostname: `${slug}.localhost`, admin_email: `${slug}@example.test` });
+    const res = await createHub({ slug, name: "Nav new", hostname: `${slug}.localhost`, admin_email: `${slug}@example.test`, hub_kind: "organization" });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     try {
       expect(await storedSetting(slug, "nav.layout")).toBe("three_columns");
