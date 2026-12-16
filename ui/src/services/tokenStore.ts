@@ -32,3 +32,12 @@ export function clearToken(): void {
     // Nothing stored, or nothing reachable: either way no token remains here.
   }
 }
+
+/**
+ * The token another tab of this hub just stored (a storage event), or null.
+ * The email's "Sign in" link opens a new tab; the tab the person asked for the
+ * code in hears of it here and signs in too (Adam, 2026-12-15).
+ */
+export function tokenStoredElsewhere(e: StorageEvent): string | null {
+  return e.key === TOKEN_KEY && e.newValue ? e.newValue : null;
+}

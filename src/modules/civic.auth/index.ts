@@ -193,9 +193,31 @@ async function assertMayEnterBeta(normalizedEmail: string): Promise<void> {
   }
 }
 
-/** Where the email's "Sign in" link goes: the hub's page, the token after `#`. */
-export function signInLink(linkToken: string): string {
-  return `${uiBaseUrl()}/sign-in#t=${linkToken}`;
+/**
+ * Where the email's "Sign in" link goes: the hub's page, the token after `#`.
+ * `returnPath`: the page they asked for the code on (signInReturnPath), so the
+ * link brings them back there and not to the home page (Adam, 2026-12-15).
+ */
+export function signInLink(linkToken: string, returnPath?: string | null): string {
+  const back = signInReturnPath(returnPath);
+  const query = back ? `?return=${encodeURIComponent(back)}` : "";
+  return `${uiBaseUrl()}/sign-in${query}#t=${linkToken}`;
+}
+
+/**
+ * A page on this hub to come back to after the email's link, or null: a local
+ * path only (never another site), of sane length, not the sign-in page
+ * itself, and not the home page (where the link goes anyway).
+ */
+export function signInReturnPath(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const p = raw.trim();
+  if (!p || p.length > 500) return null;
+  if (!p.startsWith("/") || p.startsWith("//") || p.startsWith("/\\")) return null;
+  // No control characters or spaces: a path the app made, nothing hand-written.
+  if (/[\s\u0000-\u001f\u007f]/.test(p)) return null;
+  if (p === "/" || p.startsWith("/sign-in")) return null;
+  return p.split("#")[0] || null;
 }
 
 /**
@@ -212,6 +234,8 @@ export async function requestVerification(
   ip: string,
   // "step_up" is a fresh code to confirm a change (adminStepUp.ts), not a sign-in.
   purpose: "sign_in" | "step_up" = "sign_in",
+  // The page the code was asked for on; the email's link comes back to it.
+  returnPath: string | null = null,
 ): Promise<{ message: string; no_email?: true }> {
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -273,7 +297,7 @@ export async function requestVerification(
   // Send the OTP via email. If Resend is not configured (dev), fall back
   // to logging so local development still works.
   const hubDisplayName = hubDisplayNameSync();
-  const link = purpose === "sign_in" && issued.linkToken ? signInLink(issued.linkToken) : null;
+  const link = purpose === "sign_in" && issued.linkToken ? signInLink(issued.linkToken, returnPath) : null;
   const rendered = renderOtpEmail(code, hubDisplayName, purpose, link);
   const result = await sendEmail({
     to: normalizedEmail,

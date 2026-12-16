@@ -15,7 +15,8 @@
 // The welcome-reset control stays in the page: it is a button, not prose.
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { returnFrom } from "../utils/returnPlace";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useHub } from "../config/hub";
@@ -32,6 +33,8 @@ export default function About() {
   const [introCleared, setIntroCleared] = useState(false);
   const doc = useHubDocument("copy.about");
   const { isAdmin } = useAuth();
+  // Opened from the first-visit welcome on another page: the way back is to that page.
+  const back = returnFrom(useLocation().search);
   // A demo hub still showing the standard text says it can be rewritten
   // (Adam, 2026-10-08): it is written for every hub, so it reads generic.
   const standardOnDemo = hub.demo_mode && doc.status === "ready" && doc.isDefault;
@@ -48,7 +51,7 @@ export default function About() {
     <div className="page about-page">
       {/* The hub's masthead: here and on Feed only (navigation polish, 2026-10-14). */}
       <HubInfo />
-      <Link to="/" className="back-link">&larr; Home</Link>
+      <Link to={back ?? "/"} className="back-link">&larr; {back ? "Back to where you were" : "Home"}</Link>
 
       {standardOnDemo && (
         <p className="about-demo-note" role="note">

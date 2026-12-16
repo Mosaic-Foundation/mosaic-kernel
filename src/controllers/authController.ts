@@ -35,10 +35,10 @@ import { requireHumanCheck } from "../services/botDefense.js";
 
 /**
  * POST /auth/request-code
- * Body: { email: string }
+ * Body: { email: string, return_path?: string }
  */
 export const handleRequestCode = route(async (req, res) => {
-  const { email } = req.body ?? {};
+  const { email, return_path } = req.body ?? {};
 
   if (!email) throw new ValidationError("Missing required field: email");
 
@@ -46,7 +46,9 @@ export const handleRequestCode = route(async (req, res) => {
   // counted or sent. Only here, on the public form: an admin's step-up code
   // is asked for while signed in, and does not come this way.
   await requireHumanCheck((req.body ?? {}).turnstile_token, clientIp(req));
-  const result = await requestVerification(String(email), clientIp(req));
+  // return_path: the page they were on, for the email's Sign in link (checked in signInReturnPath).
+  const returnPath = typeof return_path === "string" ? return_path : null;
+  const result = await requestVerification(String(email), clientIp(req), "sign_in", returnPath);
   res.json(result);
 });
 

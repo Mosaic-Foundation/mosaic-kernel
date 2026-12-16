@@ -12,7 +12,8 @@
 // hub or it does not exist, and a hub without one says so.
 
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { returnFrom } from "../utils/returnPlace";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useHub } from "../config/hub";
@@ -44,6 +45,8 @@ function CustomLink({
 export default function Welcome() {
   const hub = useHub();
   const doc = useHubDocument("copy.welcome");
+  // Opened from the first-visit welcome on another page: the way back is to that page.
+  const back = returnFrom(useLocation().search);
 
   useEffect(() => {
     document.title = `Welcome · ${hub.name}`;
@@ -51,8 +54,8 @@ export default function Welcome() {
 
   return (
     <article className="page legal-page welcome-page">
-      <Link to="/" className="back-link">
-        &larr; Home
+      <Link to={back ?? "/"} className="back-link">
+        &larr; {back ? "Back to where you were" : "Home"}
       </Link>
 
       <div className="legal-prose">
@@ -70,7 +73,7 @@ export default function Welcome() {
             <h1>Welcome to {hub.name}</h1>
             <p className="legal-page-status">
               This hub has not published an introduction yet.{" "}
-              <Link to="/">Have a look around instead.</Link>
+              <Link to={back ?? "/"}>{back ? "Go back to where you were." : "Have a look around instead."}</Link>
             </p>
           </>
         )}
