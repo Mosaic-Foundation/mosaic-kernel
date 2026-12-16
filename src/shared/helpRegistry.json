@@ -453,7 +453,7 @@
     "anchor": "plugin-meeting-summary-source-url"
   },
   "plugin.meeting_summary.youtube_channel_id": {
-    "text": "For meetings published as videos: the channel's ID, which starts with UC. Used when the source is a YouTube channel.",
+    "text": "For meetings published as videos: the channel's link, such as https://www.youtube.com/@CityName, or its ID, which starts with UC. Used when the source is a YouTube channel.",
     "page": "/reference/plugins",
     "anchor": "plugin-meeting-summary-youtube-channel-id"
   },

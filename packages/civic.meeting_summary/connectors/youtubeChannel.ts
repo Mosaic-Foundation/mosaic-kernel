@@ -58,6 +58,95 @@ export function isValidChannelId(channelId: string): boolean {
   return CHANNEL_ID_PATTERN.test(channelId.trim());
 }
 
+/**
+ * What an admin typed in the channel setting, read without any network:
+ * the channel id itself, or the channel page to look the id up on.
+ *
+ *   UC6jR-uhpD99znuuMZuCfRDg                              → id
+ *   https://www.youtube.com/channel/UC6jR-uhpD99znuuMZuCfRDg → id
+ *   https://www.youtube.com/@CityofVallejo, @CityofVallejo,
+ *   youtube.com/c/Name, youtube.com/user/Name             → page
+ *
+ * Anything else is null: not a YouTube channel.
+ */
+export function parseChannelSetting(
+  raw: string,
+): { kind: "id"; id: string } | { kind: "page"; url: string } | null {
+  const value = raw.trim();
+  if (!value) return null;
+  if (isValidChannelId(value)) return { kind: "id", id: value };
+  if (/^@[\w.-]{3,100}$/.test(value)) {
+    return { kind: "page", url: `https://www.youtube.com/${value}` };
+  }
+
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "");
+  if (host !== "youtube.com") return null;
+
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts[0] === "channel" && parts[1] && isValidChannelId(parts[1])) {
+    return { kind: "id", id: parts[1] };
+  }
+  if (parts[0]?.startsWith("@") && parts[0].length > 1) {
+    return { kind: "page", url: `https://www.youtube.com/${parts[0]}` };
+  }
+  if ((parts[0] === "c" || parts[0] === "user") && parts[1]) {
+    return { kind: "page", url: `https://www.youtube.com/${parts[0]}/${parts[1]}` };
+  }
+  return null;
+}
+
+/**
+ * The channel id a channel page names for itself. The page's canonical
+ * link is the channel's own address (/channel/UC…); the page data repeats
+ * it as "externalId". Null when neither is there.
+ */
+export function channelIdFromPage(html: string): string | null {
+  const patterns = [
+    /<link[^>]+rel="canonical"[^>]+href="https:\/\/www\.youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})"/,
+    /"externalId"\s*:\s*"(UC[A-Za-z0-9_-]{22})"/,
+    /<meta[^>]+itemprop="identifier"[^>]+content="(UC[A-Za-z0-9_-]{22})"/,
+  ];
+  for (const re of patterns) {
+    const m = re.exec(html);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/**
+ * The channel id for the setting as typed: the id itself, an id read out of
+ * a /channel/ link, or one looked up on the channel's page for an @handle
+ * link. Throws an error naming the setting when none can be had.
+ */
+export async function resolveChannelId(raw: string, fetchHtml: FetchHtmlFn): Promise<string> {
+  const parsed = parseChannelSetting(raw);
+  if (!parsed) {
+    throw new Error(
+      `plugin.meeting_summary.youtube_channel_id="${raw.trim()}" is not a YouTube channel. ` +
+        `Paste the channel's link (such as https://www.youtube.com/@CityName) or its id, ` +
+        `which starts with "UC".`,
+    );
+  }
+  if (parsed.kind === "id") return parsed.id;
+
+  const html = await fetchHtml(parsed.url);
+  const id = channelIdFromPage(html);
+  if (!id) {
+    throw new Error(
+      `plugin.meeting_summary.youtube_channel_id: the page ${parsed.url} did not name a channel id. ` +
+        `Check the link opens the channel, or paste the channel's id, which starts with "UC".`,
+    );
+  }
+  console.log(`[meeting-summary] channel ${parsed.url} is ${id}`);
+  return id;
+}
+
 /** One video as it appears in the channel feed, before grouping. */
 export interface FeedVideo {
   video_id: string;
@@ -100,6 +189,55 @@ export function parseChannelFeed(rawXml: string): FeedVideo[] {
   return videos;
 }
 
+/** A date found in a video title: the ISO date and where it sits in the title. */
+interface TitleDate {
+  iso: string;
+  index: number;
+  length: number;
+}
+
+const MONTH_NAME = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
+
+/**
+ * The date forms a meeting title carries, tried in order. Each returns the
+ * ISO date for its match, or null when the numbers are not a real date.
+ */
+const TITLE_DATE_FORMS: ReadonlyArray<{ re: RegExp; iso: (m: RegExpExecArray) => string | null }> = [
+  // MM/DD/YYYY (also M/D/YYYY)
+  { re: /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/, iso: (m) => isoDate(+m[3], +m[1], +m[2]) },
+  // YYYY-MM-DD
+  { re: /\b(\d{4})-(\d{2})-(\d{2})\b/, iso: (m) => isoDate(+m[1], +m[2], +m[3]) },
+  // MM-DD-YYYY (also M-D-YYYY): Vallejo's "City Council Regular Meeting - 12-08-2026"
+  { re: /\b(\d{1,2})-(\d{1,2})-(\d{4})\b/, iso: (m) => isoDate(+m[3], +m[1], +m[2]) },
+  // "August 11, 2026" / "Aug 11 2026"
+  {
+    re: new RegExp(`\\b${MONTH_NAME}\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`, "i"),
+    iso: (m) => {
+      const month = MONTHS[m[1].toLowerCase().slice(0, 3)];
+      return month ? isoDate(+m[3], month, +m[2]) : null;
+    },
+  },
+  // "21 October 2026": Longmont's "City Council Joint Meeting ... - 21 October 2026"
+  {
+    re: new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_NAME},?\\s+(\\d{4})\\b`, "i"),
+    iso: (m) => {
+      const month = MONTHS[m[2].toLowerCase().slice(0, 3)];
+      return month ? isoDate(+m[3], month, +m[1]) : null;
+    },
+  },
+];
+
+/** The first date in a title that carries an explicit year, or null. */
+function findTitleDate(title: string): TitleDate | null {
+  for (const form of TITLE_DATE_FORMS) {
+    const m = form.re.exec(title);
+    if (!m) continue;
+    const iso = form.iso(m);
+    if (iso) return { iso, index: m.index, length: m[0].length };
+  }
+  return null;
+}
+
 /**
  * Extract the meeting's own date from the video title.
  *
@@ -110,34 +248,15 @@ export function parseChannelFeed(rawXml: string): FeedVideo[] {
  * Recognized forms:
  *   "... Regular Meeting 08/11/2026"        → 2026-08-11
  *   "... Meeting 2026-08-11"                → 2026-08-11
+ *   "... Regular Meeting - 12-08-2026"      → 2026-12-08
  *   "... Meeting August 11, 2026"           → 2026-08-11
+ *   "... Joint Meeting - 21 October 2026"   → 2026-10-21
  *
  * Returns null when no date carrying an explicit year can be read; the
  * caller then falls back to the publish date.
  */
 export function parseMeetingDateFromTitle(title: string): string | null {
-  // MM/DD/YYYY (also M/D/YYYY)
-  const slash = title.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
-  if (slash) {
-    return isoDate(Number(slash[3]), Number(slash[1]), Number(slash[2]));
-  }
-
-  // YYYY-MM-DD
-  const iso = title.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-  if (iso) {
-    return isoDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-  }
-
-  // "August 11, 2026" / "Aug 11 2026"
-  const named = title.match(
-    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i,
-  );
-  if (named) {
-    const month = MONTHS[named[1].toLowerCase().slice(0, 3)];
-    if (month) return isoDate(Number(named[3]), month, Number(named[2]));
-  }
-
-  return null;
+  return findTitleDate(title)?.iso ?? null;
 }
 
 const MONTHS: Record<string, number> = {
@@ -157,26 +276,36 @@ function isoDate(year: number, month: number, day: number): string | null {
  * Strip the date and any multi-part marker out of a video title to get a
  * stable meeting name.
  *
- *   "Floyd County BOS Meeting 04/14/2026 - 3" → "Floyd County BOS Meeting"
+ *   "Floyd County BOS Meeting 04/14/2026 - 3"                     → "Floyd County BOS Meeting"
+ *   "City Council Regular Meeting - 12-08-2026 - City of Vallejo" → "City Council Regular Meeting"
+ *
+ * When the date follows the meeting's name, the name is what comes before
+ * it: whatever a channel appends after the date (a part number, its own
+ * name) is not part of the meeting's name.
  *
  * The result is both the display title and (slugified) half of the dedupe
  * key, so it must not vary between the parts of one meeting.
  */
 export function cleanMeetingTitle(title: string): string {
-  return title
-    // the date, in any of the forms parseMeetingDateFromTitle recognizes
-    .replace(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, " ")
-    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
-    .replace(
-      /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi,
-      " ",
-    )
-    // trailing part markers: "- 2", "-2", "Part 2", "(2)"
-    .replace(/[\s\-–—]*\bpart\s*\d+\b/gi, " ")
-    .replace(/[\s]*[-–—][\s]*\d+\s*$/g, " ")
-    .replace(/\(\s*\d+\s*\)\s*$/g, " ")
+  const date = findTitleDate(title);
+  if (date) {
+    const before = title.slice(0, date.index);
+    title = tidyTitle(before) ? before : title.slice(date.index + date.length);
+  }
+  return tidyTitle(
+    title
+      // trailing part markers: "- 2", "-2", "Part 2", "(2)"
+      .replace(/[\s\-–—]*\bpart\s*\d+\b/gi, " ")
+      .replace(/[\s]*[-–—][\s]*\d+\s*$/g, " ")
+      .replace(/\(\s*\d+\s*\)\s*$/g, " "),
+  );
+}
+
+/** Collapse spaces and trim the separators a title's pieces leave behind. */
+function tidyTitle(s: string): string {
+  return s
     .replace(/\s{2,}/g, " ")
-    .replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g, "")
+    .replace(/^[\s\-–—:,|]+|[\s\-–—:,|]+$/g, "")
     .trim();
 }
 
@@ -294,20 +423,14 @@ export const youtubeChannelConnector: MeetingSourceConnector = {
     cfg: MeetingSummaryConfig,
     deps: { fetchHtml: FetchHtmlFn; fetchXml: FetchXmlFn; callClaude: CallClaudeFn },
   ): Promise<MeetingEntry[]> {
-    const channelId = (cfg.channel_id ?? "").trim();
-    if (!channelId) {
+    const configured = (cfg.channel_id ?? "").trim();
+    if (!configured) {
       throw new Error(
         "plugin.meeting_summary.youtube_channel_id must be set for the youtube-channel connector " +
-          "(the channel's UC… id, 24 characters, not its @handle).",
+          "(the channel's link or its UC… id).",
       );
     }
-    if (!isValidChannelId(channelId)) {
-      throw new Error(
-        `plugin.meeting_summary.youtube_channel_id="${channelId}" is not a YouTube channel id. ` +
-          `Expected a 24-character id starting with "UC". Open the channel, view ` +
-          `source, and read the "channelId" value — an @handle will not work here.`,
-      );
-    }
+    const channelId = await resolveChannelId(configured, deps.fetchHtml);
 
     const feedUrl = channelFeedUrl(channelId);
     const xml = await deps.fetchXml(feedUrl);

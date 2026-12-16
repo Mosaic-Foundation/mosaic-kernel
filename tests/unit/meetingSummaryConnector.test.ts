@@ -17,6 +17,9 @@ import {
   parseChannelFeed,
   parseMeetingDateFromTitle,
   channelFeedUrl,
+  channelIdFromPage,
+  parseChannelSetting,
+  resolveChannelId,
   type FeedVideo,
 } from "../../packages/civic.meeting_summary/connectors/youtubeChannel.js";
 
@@ -233,5 +236,87 @@ describe("youtubeChannel — channel id validation", () => {
     expect(channelFeedUrl(CHANNEL)).toBe(
       `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL}`,
     );
+  });
+});
+
+// Vallejo's channel, as its feed read on 2026-12-16: the date between dashes,
+// in month-day-year order, and the city's name after it.
+describe("youtubeChannel — month-day-year titles (Vallejo)", () => {
+  const VALLEJO = "UC6jR-uhpD99znuuMZuCfRDg";
+  const videos: FeedVideo[] = [
+    { video_id: "aaaaaaaaaa1", title: "City Council Regular Meeting - 12-15-2026 - City of Vallejo", published: "2026-12-16T10:10:01+00:00", feed_index: 0 },
+    { video_id: "aaaaaaaaaa2", title: "City Council Special Meeting - 12-15-2026 - City of Vallejo", published: "2026-12-16T00:35:23+00:00", feed_index: 1 },
+    { video_id: "aaaaaaaaaa3", title: "Surveillance Advisory Board | 12-17-2026 | City of Vallejo", published: "2026-12-16T00:44:10+00:00", feed_index: 2 },
+    { video_id: "aaaaaaaaaa4", title: "City Council Regular Meeting - 12-08-2026 - City of Vallejo", published: "2026-12-09T19:02:53+00:00", feed_index: 3 },
+  ];
+
+  it("reads a date written 12-08-2026", () => {
+    expect(parseMeetingDateFromTitle("City Council Regular Meeting - 12-08-2026 - City of Vallejo")).toBe("2026-12-08");
+    expect(parseMeetingDateFromTitle("Meeting 1-5-2026")).toBe("2026-01-05");
+  });
+  it("still reads 2026-12-08 as year first", () => {
+    expect(parseMeetingDateFromTitle("Meeting 2026-12-08")).toBe("2026-12-08");
+  });
+  it("reads a day written before its month", () => {
+    expect(parseMeetingDateFromTitle("City Council Joint Meeting - 21 October 2026")).toBe("2026-10-21");
+  });
+  it("takes the meeting's name from before the date", () => {
+    expect(cleanMeetingTitle("City Council Regular Meeting - 12-08-2026 - City of Vallejo")).toBe("City Council Regular Meeting");
+    expect(cleanMeetingTitle("Surveillance Advisory Board | 12-17-2026 | City of Vallejo")).toBe("Surveillance Advisory Board");
+    expect(cleanMeetingTitle("City Council Joint Meeting - 21 October 2026")).toBe("City Council Joint Meeting");
+  });
+  it("still takes the name from after a leading date", () => {
+    expect(cleanMeetingTitle("04/14/2026 BOS Meeting - 2")).toBe("BOS Meeting");
+  });
+  it("dates each meeting by its title, not by its upload", () => {
+    const meetings = groupVideosIntoMeetings(videos, { channel_id: VALLEJO, title_filter: "City Council" });
+    expect(meetings.map((m) => [m.meeting_date, m.meeting_title]).sort()).toEqual([
+      ["2026-12-08", "City Council Regular Meeting"],
+      ["2026-12-15", "City Council Regular Meeting"],
+      ["2026-12-15", "City Council Special Meeting"],
+    ]);
+  });
+});
+
+describe("youtubeChannel — channel setting", () => {
+  const VALLEJO = "UC6jR-uhpD99znuuMZuCfRDg";
+
+  it("takes the id as it is", () => {
+    expect(parseChannelSetting(` ${VALLEJO} `)).toEqual({ kind: "id", id: VALLEJO });
+  });
+  it("reads the id out of a /channel/ link", () => {
+    expect(parseChannelSetting(`https://www.youtube.com/channel/${VALLEJO}/videos`)).toEqual({ kind: "id", id: VALLEJO });
+    expect(parseChannelSetting(`youtube.com/channel/${VALLEJO}`)).toEqual({ kind: "id", id: VALLEJO });
+  });
+  it("turns an @handle link or handle into the channel page", () => {
+    const page = { kind: "page", url: "https://www.youtube.com/@CityofVallejo" };
+    expect(parseChannelSetting("https://www.youtube.com/@CityofVallejo")).toEqual(page);
+    expect(parseChannelSetting("https://m.youtube.com/@CityofVallejo/videos?x=1")).toEqual(page);
+    expect(parseChannelSetting("@CityofVallejo")).toEqual(page);
+    expect(parseChannelSetting("youtube.com/c/SomeCity")).toEqual({ kind: "page", url: "https://www.youtube.com/c/SomeCity" });
+  });
+  it("refuses what is not a YouTube channel", () => {
+    expect(parseChannelSetting("")).toBeNull();
+    expect(parseChannelSetting("https://vimeo.com/@CityofVallejo")).toBeNull();
+    expect(parseChannelSetting("https://www.youtube.com/watch?v=abc")).toBeNull();
+    expect(parseChannelSetting("City of Vallejo")).toBeNull();
+  });
+  it("finds the id a channel page names for itself", () => {
+    expect(channelIdFromPage(`<link rel="canonical" href="https://www.youtube.com/channel/${VALLEJO}">`)).toBe(VALLEJO);
+    expect(channelIdFromPage(`{"metadata":{"externalId":"${VALLEJO}"}}`)).toBe(VALLEJO);
+    expect(channelIdFromPage("<html></html>")).toBeNull();
+  });
+  it("looks an @handle up on its page, and needs no fetch for an id", async () => {
+    const fetched: string[] = [];
+    const fetchHtml = async (url: string) => {
+      fetched.push(url);
+      return `<link rel="canonical" href="https://www.youtube.com/channel/${VALLEJO}">`;
+    };
+    expect(await resolveChannelId("https://www.youtube.com/@CityofVallejo", fetchHtml)).toBe(VALLEJO);
+    expect(await resolveChannelId(VALLEJO, fetchHtml)).toBe(VALLEJO);
+    expect(fetched).toEqual(["https://www.youtube.com/@CityofVallejo"]);
+  });
+  it("names the setting when the page has no id", async () => {
+    await expect(resolveChannelId("@Nobody", async () => "<html></html>")).rejects.toThrow(/youtube_channel_id/);
   });
 });
