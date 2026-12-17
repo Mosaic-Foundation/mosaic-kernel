@@ -15,7 +15,7 @@ import "./MeetingSummary.css";
 
 /** Meetings and moments shown here; the rest are a click away. */
 const SHOW_MEETINGS = 3;
-const SHOW_MOMENTS = 3;
+const SHOW_MOMENTS = 2;
 
 export default function MeetingSearchSection({ query }: { query: string }) {
   const phrase = searchPhrase(query);

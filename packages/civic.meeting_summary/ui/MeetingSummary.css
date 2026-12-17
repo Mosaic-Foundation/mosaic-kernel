@@ -610,3 +610,13 @@ button.meeting-block-timestamp--sample {
     padding-inline: var(--space-md);
   }
 }
+
+/* A time stays white on its pill when pointed at (Adam, 2026-12-17: the
+   site's link hover turned the words the pill's own blue). It lifts with a
+   shadow instead, and shows no underline. */
+.meeting-block-timestamp:hover,
+.meeting-block-timestamp:focus-visible {
+  color: var(--color-primary-text);
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+}

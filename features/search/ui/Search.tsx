@@ -299,6 +299,7 @@ export default function SearchPage() {
         page={page ?? null}
         offset={offset}
         onResetFilters={resetFilters}
+        filtered={types.length > 0 || !!from || sort !== "relevance"}
         onGoToOffset={goToOffset}
       />
     </div>
@@ -321,6 +322,8 @@ interface BodyProps {
   page: SearchResultPage | null;
   offset: number;
   onResetFilters: () => void;
+  /** A type, date or sort is set: only then does "Reset filters" do anything. */
+  filtered: boolean;
   onGoToOffset: (o: number) => void;
 }
 
@@ -331,6 +334,7 @@ function SearchBody({
   page,
   offset,
   onResetFilters,
+  filtered,
   onGoToOffset,
 }: BodyProps) {
   if (q.trim().length === 0) {
@@ -361,16 +365,18 @@ function SearchBody({
         <p>
           {/* "posts": what a plugin shows above (moments said in a meeting)
               is not counted here, so this must not read as "nothing at all". */}
-          No posts match <em>{q}</em>. Try a broader search, or remove some
-          filters.
+          No posts match <em>{q}</em>.
+          {filtered ? " Try a broader search, or remove some filters." : " Try a broader search."}
         </p>
-        <button
-          type="button"
-          className="search-page-reset"
-          onClick={onResetFilters}
-        >
-          Reset filters
-        </button>
+        {filtered && (
+          <button
+            type="button"
+            className="search-page-reset"
+            onClick={onResetFilters}
+          >
+            Reset filters
+          </button>
+        )}
       </div>
     );
   }
