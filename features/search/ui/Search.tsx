@@ -13,6 +13,7 @@ import { relativeTime, absoluteTime } from "../../../ui/src/utils/dates";
 import { useHub } from "../../../ui/src/config/hub";
 import { searchChipsShown } from "../../../ui/src/config/pluginRules";
 import { feedColorSlug, manifestOf, typeName } from "../../../ui/src/processes/display";
+import { SearchResultsSlot } from "../../../ui/src/components/PackageSlots";
 // FeedFilter.css carries the .feed-filter-pill--<kind> rules we
 // reuse for the post-type filter row on this page. Imported here
 // since Search doesn't render <FeedFilter> directly.
@@ -287,6 +288,10 @@ export default function SearchPage() {
         </div>
       </section>
 
+      {/* What plugins add for this query (Meeting summaries: where it was
+          said in a meeting), on the first page only. */}
+      {q.trim() && offset === 0 && <SearchResultsSlot query={q.trim()} />}
+
       <SearchBody
         q={q}
         loading={loading}
@@ -354,7 +359,9 @@ function SearchBody({
     return (
       <div className="search-page-empty">
         <p>
-          No results for <em>{q}</em>. Try a broader search, or remove some
+          {/* "posts": what a plugin shows above (moments said in a meeting)
+              is not counted here, so this must not read as "nothing at all". */}
+          No posts match <em>{q}</em>. Try a broader search, or remove some
           filters.
         </p>
         <button
