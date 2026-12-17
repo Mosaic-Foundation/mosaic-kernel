@@ -2,7 +2,7 @@
 // (manifest: ./manifest.ts). Its pages are its own (./ui/), built from the
 // SDK's UI entry alone, and load when first opened.
 
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import {
   BooleanField,
   ChoiceField,
@@ -20,7 +20,8 @@ import { getMeetingSummary } from "./ui/api";
 
 const MeetingSummary = lazy(() => import("./ui/MeetingSummary"));
 const AdminMeetingSummaries = lazy(() => import("./ui/AdminMeetingSummaries"));
-const MeetingSearch = lazy(() => import("./ui/MeetingSearch"));
+const MeetingFeedSearch = lazy(() => import("./ui/MeetingFeedSearch"));
+const MeetingSearchSection = lazy(() => import("./ui/MeetingSearchSection"));
 
 const MEETING_CONNECTOR_LABELS: Record<string, string> = {
   auto: "Automatic (try each source below)",
@@ -38,16 +39,26 @@ const meetingSummaryUi: ProcessUi = {
     surface: "meeting_summary",
     label: (space) => (space.governingBodyShort ? `${space.governingBodyShort} meeting summaries` : "Meeting summaries"),
     pillClass: "meeting",
+    // While the feed shows only meetings: a search of what was said in every one (0.4.0).
+    top: () => (
+      <Suspense fallback={null}>
+        <MeetingFeedSearch />
+      </Suspense>
+    ),
   },
   // Its review queue in the admin rail (the kernel counts what is new).
   contributes: {
     adminQueue: { queue: "meeting_summaries", label: "Meeting summaries", icon: "meeting", path: "/admin/meeting-summaries" },
+    // "Said in meetings" on the Search page: where the phrase was said, to the second (0.4.0).
+    searchResults: ({ query }) => (
+      <Suspense fallback={null}>
+        <MeetingSearchSection query={query} />
+      </Suspense>
+    ),
   },
   routes: [
     { path: "/admin/meeting-summaries", element: <AdminMeetingSummaries />, admin: true },
     { path: "/admin/meeting-summaries/:id", element: <AdminMeetingSummaries />, admin: true },
-    // Search every meeting's transcript (0.4.0). A fixed path, so it wins over :id.
-    { path: "/meeting-summary/search", element: <MeetingSearch /> },
     { path: "/meeting-summary/:id", element: <MeetingSummary /> },
   ],
   feed: {

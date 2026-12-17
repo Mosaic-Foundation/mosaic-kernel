@@ -40,3 +40,15 @@ export function WelcomeStripSlot() {
     </>
   );
 }
+
+/** What packages add to the Search page above its results, for one query. */
+export function SearchResultsSlot({ query }: { query: string }) {
+  const hub = useHub();
+  return (
+    <>
+      {contributionsOn(hub).map(({ type, contributes: { searchResults: Section } }) =>
+        Section ? <Section key={type} query={query} /> : null,
+      )}
+    </>
+  );
+}

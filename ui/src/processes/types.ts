@@ -123,6 +123,11 @@ export interface ProcessUi {
      * Sync shows one per feed label (2026-12-01). Fewer than two: the one pill.
      */
     groups?: (space: SpaceView) => ReadonlyArray<{ label: string; groups: readonly string[] }>;
+    /**
+     * Drawn between the pills and the feed while this type's pill is active
+     * (Meeting summaries: a search of every meeting's transcript, 2026-12-17).
+     */
+    top?: ComponentType;
   };
   /** Its plugin's panel on the Plugins page; only on the type whose manifest carries pluginSection. */
   settingsPanel?: (f: FormApi) => ReactNode;
@@ -163,6 +168,12 @@ export interface PackageContributions {
    * package with somewhere to send them wins.
    */
   afterSignUp?: (back: string | null) => string | null;
+  /**
+   * Drawn on the Search page above its results, for a query on the first
+   * page (Meeting summaries: the moments a phrase was said in a meeting,
+   * 2026-12-17). Draws nothing where it has nothing to show.
+   */
+  searchResults?: ComponentType<{ query: string }>;
 }
 
 /**

@@ -11,7 +11,8 @@ import { useRequireAuth } from "../hooks/useRequireAuth";
 import Feed from "../components/Feed";
 import FeedFilter from "../components/FeedFilter";
 import { useHub } from "../config/hub";
-import { feedFilterRequest, useFeedFilter } from "../components/feedFilterState";
+import { feedFilterRequest, surfaceOfKey, useFeedFilter } from "../components/feedFilterState";
+import { feedFilters } from "../processes";
 import { featureFeedTops } from "../features";
 import { useRightColumn } from "../aside/useRightColumn";
 
@@ -31,6 +32,8 @@ export default function Home() {
   // feed instead (Pinning's Pinned card on a phone; Adam, 2026-12-09).
   const rightColumn = useRightColumn(useLocation().pathname);
   const feedTops = rightColumn ? [] : featureFeedTops(hub.plugins.enabled);
+  // What the active pill's type draws above its feed (Meeting summaries' search).
+  const FilterTop = active === "all" ? undefined : feedFilters().find((f) => f.surface === surfaceOfKey(active))?.top;
 
   return (
     <div className="page page-home">
@@ -66,6 +69,7 @@ export default function Home() {
         <Top key={feature} />
       ))}
       <FeedFilter active={active} onChange={setActive} />
+      {FilterTop && <FilterTop />}
       <Feed
         surface={filter.surface}
         groups={filter.groups}

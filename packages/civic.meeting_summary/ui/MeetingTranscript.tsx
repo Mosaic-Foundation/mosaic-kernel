@@ -8,6 +8,7 @@ import { useApi } from "@civic-social/plugin-sdk/ui";
 import { getMeetingTranscript, type MeetingTranscript, type TranscriptLine } from "./api";
 import { findMatches, searchPhrase } from "../transcriptText";
 import { Highlighted } from "./highlight";
+import { meetingsSearchLink } from "./searchLink";
 import { formatSeconds, youTubeAtTime } from "./time";
 
 /** A new paragraph of the full transcript starts this often, each with its time. */
@@ -108,7 +109,7 @@ export default function MeetingTranscriptSection({
                   />
                   <Link
                     className="meeting-transcript-all"
-                    to={phrase ? `/meeting-summary/search?q=${encodeURIComponent(query.trim())}` : "/meeting-summary/search"}
+                    to={meetingsSearchLink(phrase ? query : "")}
                   >
                     Search all meetings
                   </Link>
