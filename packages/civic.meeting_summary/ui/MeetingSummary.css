@@ -513,20 +513,39 @@ button.meeting-block-timestamp--sample {
   color: var(--color-primary);
 }
 
+/* One grid for every line, so the text starts in one column whether the
+   time is 12:04 or 1:41:30. */
 .meeting-transcript-lines {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
 }
 
+/* subgrid, not display: contents, so each line stays a list item to screen readers. */
 .meeting-transcript-line {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  gap: var(--space-md);
   line-height: var(--line-height-base);
+}
+
+.meeting-transcript-time {
+  justify-self: start;
+}
+
+/* The whole meeting runs to hours: it scrolls in its own box, so the page
+   below it (notes, related items) stays a scroll away. */
+.meeting-transcript-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-top: var(--card-border);
+  border-bottom: var(--card-border);
 }
 
 .meeting-transcript-time {

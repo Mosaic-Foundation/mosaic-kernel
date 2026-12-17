@@ -138,6 +138,7 @@ export default function MeetingTranscriptSection({
                   </ol>
                 </>
               ) : (
+                <div className="meeting-transcript-scroll" tabIndex={0} aria-label="The whole meeting">
                 <ol className="meeting-transcript-lines">
                   {paragraphs.map((p) => (
                     <li key={p.start} className="meeting-transcript-line">
@@ -146,6 +147,7 @@ export default function MeetingTranscriptSection({
                     </li>
                   ))}
                 </ol>
+                </div>
               )}
             </>
           )}
