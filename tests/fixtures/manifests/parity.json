@@ -64,6 +64,7 @@
     "hub_settings",
     "job_runs",
     "link_previews",
+    "meeting_transcripts",
     "member_about",
     "process_links",
     "process_pins",
@@ -222,6 +223,10 @@
       "table": "link_previews",
       "rows": "omit",
       "reason": "a cache of other sites' metadata; the next host refetches it"
+    },
+    {
+      "table": "meeting_transcripts",
+      "rows": "export"
     },
     {
       "table": "member_about",
@@ -385,6 +390,9 @@
     "hub_settings": [
       "hub_id",
       "key"
+    ],
+    "meeting_transcripts": [
+      "process_id"
     ],
     "member_about": [
       "user_id"

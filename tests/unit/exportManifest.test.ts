@@ -117,9 +117,10 @@ describe("export manifest", () => {
     // (districts and demographics): member_about (hub data, exported). 66
     // since 20261118230000 (pinning phase 2): process_pins (hub data, exported).
     // 67 since 20261202160000 (security audit H1): operator_calls (platform,
-    // not in a hub's export).
-    expect(schema.tables.size).toBe(67);
-    expect(schema.withHubId.size).toBe(53);
+    // not in a hub's export). 68 since 20261217190000 (Meeting summaries
+    // 0.4.0): meeting_transcripts (hub data, exported).
+    expect(schema.tables.size).toBe(68);
+    expect(schema.withHubId.size).toBe(54);
     expect(schema.tables.has("hubs")).toBe(true);
     expect(schema.withHubId.has("hubs")).toBe(false);
   });

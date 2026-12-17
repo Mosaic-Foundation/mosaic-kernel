@@ -41,6 +41,9 @@ const BEFORE: string[] = JSON.parse(readFileSync(join(here, "../fixtures/plugins
 
 /** Added on purpose since e92804c, each with why. */
 const ADDED: Record<string, string> = {
+  // Meeting transcripts (2026-12-17, Meeting summaries 0.4.0): read and search what was said.
+  "GET /meeting-summary/search": "Every published meeting where a phrase was said, with each moment's time",
+  "GET /meeting-summary/:id/transcript": "A published meeting's transcript, once kept",
   // A proposal's picture (2026-12-09): its author or an admin adds or changes it.
   "PUT /proposals/:id/image": "Add, change or remove a proposal's picture (process.set_image; author or admin)",
   // All content (2026-12-02): every item in one admin list, and archiving many at once.

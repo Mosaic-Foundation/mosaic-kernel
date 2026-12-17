@@ -85,6 +85,9 @@
  * plugin.news_sync.feeds and plugin.news_sync.feed_labels (textarea, before
  * the four single settings), and the news_sync job's description says feeds
  * and gains manualRun ("Run sync now"). Only those (diffed before writing).
+ * And (2026-12-17, Meeting summaries 0.4.0): meeting_transcripts joins
+ * HUB_TABLES, the export (exported) and TABLE_KEYS. Only those (diffed by
+ * script before writing).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

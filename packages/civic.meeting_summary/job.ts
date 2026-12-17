@@ -51,6 +51,7 @@ import {
   daysSinceMeeting,
   newestMeetingDate,
   isMeetingNotReady,
+  isTimedTranscript,
   serviceLimitProblem,
   meetingHasHappened,
   RECORD_GRACE_DAYS,
@@ -67,6 +68,12 @@ import {
 } from "./api.js";
 import { meetingSummaryHost } from "./host.js";
 import { paced, TRANSCRIPT_GAP_MS } from "./pacing.js";
+import type { TranscriptSegment } from "./models.js";
+import {
+  saveTranscript,
+  transcriptStatuses,
+  UNAVAILABLE_RETRY_DAYS,
+} from "./transcripts.js";
 /** The meeting summary's model calls, through the ai adapter's gate, as a job. */
 const callClaude = (input: AiSingleTurnInput) => meetingSummaryHost.get().adapter("ai").complete("job.meeting_summary", input);
 /** A recording's transcript, through the video adapter: one at a time, spaced (./pacing.ts). */
@@ -87,7 +94,13 @@ const notifyCronOutcome = (outcome: CronOutcome) => notifyAdmins(outcome, meetin
 const ownProcesses = () => processesOf("civic.meeting_summary");
 const setting = (name: string) => settingsOf("meeting_summary").get(name);
 
+/** One of this package's processes, as the kernel lists them. */
+type OwnProcess = Awaited<ReturnType<ReturnType<typeof ownProcesses>["list"]>>[number];
+
 const CRON_ACTOR = "system:meeting-summary-cron";
+
+/** Summaries written before 0.4.0 whose transcripts one run fetches, at most. */
+export const TRANSCRIPT_FILL_PER_RUN = 8;
 const DEFAULT_MAX_PER_RUN = 3;
 
 /** How long a meeting may wait for its record before the run reports it (record_grace_days). */
@@ -272,6 +285,109 @@ async function runDiscovery(
  * One hub's run, inside that hub's scope: its connector, its source, its
  * filters, its admins for the alert, its jurisdiction on what it creates.
  */
+/**
+ * Keep the transcript a summary was written from (./transcripts.ts). Never
+ * fails the run: the summary is the work, the transcript an extra. An empty
+ * transcript is not kept over one already saved.
+ */
+async function keepTranscript(
+  processId: string,
+  videoUrl: string | null,
+  segments: readonly TranscriptSegment[],
+): Promise<void> {
+  if (!videoUrl || segments.length === 0) return;
+  try {
+    await saveTranscript(processId, videoUrl, segments);
+  } catch (err) {
+    console.warn(
+      `[meeting-summary] could not keep the transcript for process=${processId}: ${err instanceof Error ? err.message : "unknown"}`,
+    );
+  }
+}
+
+/** Which summaries still need their transcript fetched, oldest wish first: pure, for tests. */
+export function summariesNeedingTranscripts(
+  summaries: ReadonlyArray<{ id: string; video_url: string | null; is_sample: boolean; meeting_date: string }>,
+  kept: ReadonlyMap<string, { status: "saved" | "unavailable"; fetched_at: string; video_url: string }>,
+  nowMs: number,
+  limit: number,
+): Array<{ id: string; video_url: string }> {
+  const out: Array<{ id: string; video_url: string; meeting_date: string }> = [];
+  for (const s of summaries) {
+    if (s.is_sample || !s.video_url) continue;
+    const k = kept.get(s.id);
+    if (k && k.video_url === s.video_url) {
+      if (k.status === "saved") continue;
+      const age = (nowMs - Date.parse(k.fetched_at)) / 86_400_000;
+      if (Number.isFinite(age) && age < UNAVAILABLE_RETRY_DAYS) continue;
+    }
+    out.push({ id: s.id, video_url: s.video_url, meeting_date: s.meeting_date });
+  }
+  // Newest meetings first: those are the ones residents are reading.
+  out.sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));
+  return out.slice(0, limit).map(({ id, video_url }) => ({ id, video_url }));
+}
+
+/**
+ * Fetch the transcripts of summaries written before transcripts were kept
+ * (0.4.0), a few per run, through the same paced video adapter. One Supadata
+ * credit each. A failed fetch is recorded and tried again a week later.
+ * Never fails the run; a service limit stops it and is reported.
+ */
+async function fillMissingTranscripts(
+  processes: ReadonlyArray<OwnProcess>,
+  serviceProblems: Set<string>,
+): Promise<{ filled: number; unavailable: number }> {
+  let filled = 0;
+  let unavailable = 0;
+  let kept;
+  try {
+    kept = await transcriptStatuses();
+  } catch (err) {
+    console.warn(`[meeting-summary] transcript fill-in skipped: ${err instanceof Error ? err.message : "unknown"}`);
+    return { filled, unavailable };
+  }
+  const todo = summariesNeedingTranscripts(
+    processes
+      .filter((p) => p.definition.type === "civic.meeting_summary")
+      .map((p) => {
+        const s = summaryState(p);
+        return {
+          id: p.id,
+          video_url: typeof s?.source_video_url === "string" ? s.source_video_url : null,
+          is_sample: p.isSample === true,
+          meeting_date: typeof s?.meeting_date === "string" ? s.meeting_date : "",
+        };
+      }),
+    kept,
+    Date.now(),
+    TRANSCRIPT_FILL_PER_RUN,
+  );
+  for (const t of todo) {
+    try {
+      const segments = await fetchYouTubeTranscript(t.video_url);
+      const timed = isTimedTranscript(segments) ? segments : [];
+      await saveTranscript(t.id, t.video_url, timed, timed.length ? null : "no timed captions");
+      if (timed.length > 0) filled += 1;
+      else unavailable += 1;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "unknown";
+      const limit = serviceLimitProblem(message);
+      if (limit) {
+        // Out of credits or asked too fast: stop here, the next run goes on.
+        serviceProblems.add(limit);
+        break;
+      }
+      unavailable += 1;
+      await saveTranscript(t.id, t.video_url, [], message).catch(() => undefined);
+    }
+  }
+  if (todo.length > 0) {
+    console.log(`[meeting-summary] transcript fill-in: saved=${filled} unavailable=${unavailable} of ${todo.length}`);
+  }
+  return { filled, unavailable };
+}
+
 export const meetingSummaryJob: JobRunner = async () => {
   const resolved = resolveMeetingSummaryConfig(modelName());
   if (resolved.status === "skipped") {
@@ -533,6 +649,7 @@ export const meetingSummaryJob: JobRunner = async () => {
           createdBy: CRON_ACTOR,
           state: createInput as unknown as Record<string, unknown>,
         });
+        await keepTranscript(newProcess.id, entry.source_video_url, summary.transcript);
 
         const state = summaryState(newProcess);
         const ctx = {
@@ -693,6 +810,7 @@ export const meetingSummaryJob: JobRunner = async () => {
                 daysSinceMeeting(entry.meeting_date, today) > graceDays,
             },
           );
+          await keepTranscript(existing.id, entry.source_video_url, summary.transcript);
           const state = summaryState(existing);
           const nowIso = new Date().toISOString();
           if (summary.quality_flag) {
@@ -838,6 +956,10 @@ export const meetingSummaryJob: JobRunner = async () => {
       );
     }
 
+    // Summaries written before transcripts were kept (0.4.0) get theirs, a
+    // few per run.
+    const transcriptFill = await fillMissingTranscripts(allProcesses, serviceProblems);
+
     // Verify the reader-facing invariant before declaring the run clean: every
     // published card still resolves. This is the check the counters cannot do —
     // the run that unpublished two live pages reported zero failures.
@@ -895,6 +1017,7 @@ export const meetingSummaryJob: JobRunner = async () => {
       waiting,
       failures,
       service_problems: [...serviceProblems],
+      transcripts_filled: transcriptFill.filled,
       newest_meeting_date: newestMeeting,
       days_since_newest_meeting: daysSinceNewestMeeting,
       // The hub's thresholds, so describe.ts judges the run by them (2026-10-16).

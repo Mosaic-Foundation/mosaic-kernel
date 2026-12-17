@@ -39,6 +39,12 @@ import {
   type SummaryBlock,
 } from "./api.js";
 import { summaryState } from "./job.js";
+import {
+  findMatches,
+  getTranscript,
+  searchPhrase,
+  transcriptsContaining,
+} from "./transcripts.js";
 
 /** The kernel's view of this package's processes (asked for where used: the SDK binds as the hub loads). */
 const ownProcesses = () => processesOf("civic.meeting_summary");
@@ -436,4 +442,73 @@ export const handleGetPublicMeetingSummary = route(async (req, res) => {
     is_sample: sample,
     ...(sample && typeof minutes === "string" && minutes.trim() ? { sample_minutes: minutes } : {}),
   });
+});
+
+// --- Transcripts (0.4.0): read and search what was said ---------------------
+//
+//   GET /meeting-summary/search?q=         every published meeting where the
+//                                          phrase was said, with each moment
+//   GET /meeting-summary/:id/transcript    one published meeting's transcript
+//
+// Only published, non-sample summaries: a transcript is as public as its
+// summary, never before it.
+
+/** At most this many meetings in one search's answer (newest first). */
+export const SEARCH_MAX_MEETINGS = 25;
+/** At most this many moments listed per meeting; the count says how many in all. */
+export const SEARCH_MAX_MOMENTS = 20;
+
+async function publishedSummaries() {
+  const all = await ownProcesses().list();
+  return all
+    .filter((p) => p.definition.type === "civic.meeting_summary" && p.isSample !== true)
+    .map((p) => ({ record: p, model: getPublicReadModel(summaryState(p), { id: p.id, title: p.title, createdAt: p.createdAt }) }))
+    .filter((x): x is { record: typeof x.record; model: NonNullable<typeof x.model> } => x.model !== null);
+}
+
+export const handleGetMeetingTranscript = route(async (req, res) => {
+  const id = req.params.id as string;
+  const record = await ownProcesses().get(id);
+  if (!record || record.definition.type !== "civic.meeting_summary") {
+    throw new NotFoundError("Meeting summary not found");
+  }
+  const model = getPublicReadModel(summaryState(record), { id: record.id, title: record.title, createdAt: record.createdAt });
+  if (!model) throw new NotFoundError("Meeting summary not found");
+  const kept = record.isSample === true ? null : await getTranscript(record.id);
+  if (!kept || kept.status !== "saved") {
+    res.json({ status: kept ? "unavailable" : "not_yet", video_url: model.source_video_url, segments: [] });
+    return;
+  }
+  res.json({ status: "saved", video_url: kept.video_url, segments: kept.segments });
+});
+
+export const handleSearchMeetingTranscripts = route(async (req, res) => {
+  const phrase = searchPhrase(req.query.q);
+  if (!phrase) {
+    res.json({ query: "", meetings: [], searched: 0 });
+    return;
+  }
+  const published = await publishedSummaries();
+  const byId = new Map(published.map((p) => [p.record.id, p.model]));
+  const rows = await transcriptsContaining(phrase, [...byId.keys()]);
+  const meetings = rows
+    .map((row) => {
+      const model = byId.get(row.process_id)!;
+      const all = findMatches(row.segments, phrase);
+      return {
+        id: row.process_id,
+        meeting_title: String(model.meeting_title ?? ""),
+        meeting_date: String(model.meeting_date ?? ""),
+        video_url: row.video_url,
+        match_count: all.length,
+        matches: all.slice(0, SEARCH_MAX_MOMENTS).map(({ start, text }) => ({ start, text })),
+      };
+    })
+    // The full text can match across words the lines never join ("data" at
+    // the end of one caption block, "center" much later is not it): keep
+    // only meetings with a moment to show.
+    .filter((m) => m.match_count > 0)
+    .sort((a, b) => b.meeting_date.localeCompare(a.meeting_date))
+    .slice(0, SEARCH_MAX_MEETINGS);
+  res.json({ query: phrase, meetings, searched: published.length });
 });

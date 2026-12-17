@@ -71,6 +71,14 @@ describe("summarizeMeeting — transcript-only meetings", () => {
     expect(call.documentBase64).toBeUndefined();
   });
 
+  it("hands back the timed transcript it summarized, for the transcript page", async () => {
+    const result = await summarizeMeeting(recordingOnly, cfg, deps());
+    expect(result.transcript).toEqual([
+      { start: 0, text: "Call to order." },
+      { start: 420, text: "Next item is the broadband expansion update." },
+    ]);
+  });
+
   it("keeps transcript timestamps so blocks stay clickable", async () => {
     const result = await summarizeMeeting(recordingOnly, cfg, deps());
     expect(result.blocks[0].start_time_seconds).toBe(420);

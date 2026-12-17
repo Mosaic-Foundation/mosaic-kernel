@@ -13,7 +13,7 @@ import { meetingSummarySamples } from "./samples.js";
 
 const meetingSummaryPackage: PluginPackage = {
   name: "@civic-social/plugin-meeting-summary",
-  version: "0.3.2",
+  version: "0.4.0",
   displayName: "Meeting summaries",
   manifest,
   server(host) {

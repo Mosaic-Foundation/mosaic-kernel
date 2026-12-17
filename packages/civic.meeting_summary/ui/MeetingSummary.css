@@ -449,3 +449,129 @@ button.meeting-block-timestamp--sample {
   border-top: 0;
   border-bottom-color: var(--type-vote-fg);
 }
+
+/* Full transcript and its search (0.4.0, 2026-12-17). Closed until asked
+   for: the summary stays the page; the transcript is for finding the moment. */
+.meeting-transcript {
+  margin: 0 0 var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: var(--card-border);
+}
+
+.meeting-transcript-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.meeting-transcript-head h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.meeting-transcript-help,
+.meeting-transcript-count {
+  margin: var(--space-sm) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-base);
+}
+
+.meeting-transcript-count {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.meeting-transcript-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 var(--space-sm);
+}
+
+.meeting-transcript-search label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.meeting-transcript-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.meeting-transcript-search-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.meeting-transcript-all {
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+}
+
+/* One grid for every line, so the text starts in one column whether the
+   time is 12:04 or 1:41:30. */
+.meeting-transcript-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+}
+
+/* subgrid, not display: contents, so each line stays a list item to screen readers. */
+.meeting-transcript-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  line-height: var(--line-height-base);
+}
+
+.meeting-transcript-time {
+  justify-self: start;
+}
+
+/* The whole meeting runs to hours: it scrolls in its own box, so the page
+   below it (notes, related items) stays a scroll away. */
+.meeting-transcript-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-top: var(--card-border);
+  border-bottom: var(--card-border);
+}
+
+.meeting-transcript-time {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.meeting-transcript-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meeting-transcript-mark {
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+}
+
+.meeting-search-result {
+  margin: var(--space-lg) 0;
+  padding-bottom: var(--space-md);
+  border-bottom: var(--card-border);
+}
+
+.meeting-search-result-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}

@@ -291,6 +291,17 @@ beforeAll(async () => {
   await insertProcess(B.meeting, "floyd", "civic.meeting_summary", `Meeting ${MARKER_B}`, "draft", {
     meeting_title: `Meeting ${MARKER_B}`, summary: `Summary ${MARKER_B}`, publication_status: "pending",
   });
+  // Its transcript (Meeting summaries 0.4.0): what an Athens search or read must never reach.
+  await localRest("meeting_transcripts", {
+    method: "POST",
+    body: JSON.stringify({
+      hub_id: "floyd",
+      process_id: B.meeting,
+      video_url: `https://www.youtube.com/watch?v=${MARKER_B}`,
+      segments: [{ start: 12, text: `Said ${MARKER_B}` }],
+      full_text: `said ${MARKER_B.toLowerCase()}`,
+    }),
+  });
 
   ok(await call("POST", "/feedback", FLOYD, { category: "general", message: `Feedback ${MARKER_B}` }, tokens.floydResident));
   const wl = await call("POST", "/waitlist", FLOYD, { email: `wait-${MARKER_B}@example.test`, name: `Waiting ${MARKER_B}` });
@@ -471,6 +482,9 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /link-preview/": { query: [] /* filled in below: ?url=<floyd's cached url> */ },
   "GET /search/": { query: [`?q=${MARKER_B}`, "?q=Vote", "?q=Notice&sort=newest", `?q=${MARKER_A}`] },
   "GET /meeting-summary/:id": {},
+  // Meeting transcripts (Meeting summaries 0.4.0): published summaries only, the hub's own.
+  "GET /meeting-summary/:id/transcript": {},
+  "GET /meeting-summary/search": { query: [`?q=${MARKER_B}`, `?q=said`] },
   "GET /news/:id": {},
   "GET /admin/pins/": {},
   // The Pinning plugin (kernel step 4): titles, dates and a type's word, no one's account.

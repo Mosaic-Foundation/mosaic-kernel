@@ -20,6 +20,7 @@ import { getMeetingSummary } from "./ui/api";
 
 const MeetingSummary = lazy(() => import("./ui/MeetingSummary"));
 const AdminMeetingSummaries = lazy(() => import("./ui/AdminMeetingSummaries"));
+const MeetingSearch = lazy(() => import("./ui/MeetingSearch"));
 
 const MEETING_CONNECTOR_LABELS: Record<string, string> = {
   auto: "Automatic (try each source below)",
@@ -45,6 +46,8 @@ const meetingSummaryUi: ProcessUi = {
   routes: [
     { path: "/admin/meeting-summaries", element: <AdminMeetingSummaries />, admin: true },
     { path: "/admin/meeting-summaries/:id", element: <AdminMeetingSummaries />, admin: true },
+    // Search every meeting's transcript (0.4.0). A fixed path, so it wins over :id.
+    { path: "/meeting-summary/search", element: <MeetingSearch /> },
     { path: "/meeting-summary/:id", element: <MeetingSummary /> },
   ],
   feed: {
