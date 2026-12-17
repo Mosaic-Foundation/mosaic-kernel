@@ -243,6 +243,7 @@ export async function summarizeMeeting(
     model,
     sourceType,
     quality_flag: flag,
+    transcript: timed ? transcript : [],
   };
 }
 

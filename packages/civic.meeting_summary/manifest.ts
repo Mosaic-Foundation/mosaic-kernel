@@ -31,7 +31,7 @@ const descriptor = defineDescriptor({
   creation: { resident: null, admin: false, system: true },
   deadline: null,
   brief: false,
-  tables: [],
+  tables: ["meeting_transcripts"],
   outside_services: [],
   examples: {},
   display: { label: "Meeting summary", plural: "Meeting summaries", icon: "meeting" },
@@ -47,7 +47,15 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
   ],
   detailPath: (id) => `/meeting-summary/${id}`,
   requiredSchema: [],
-  tables: [],
+  tables: [
+    {
+      name: "meeting_transcripts",
+      rows: "export",
+      key: ["process_id"],
+      holds: "each meeting's transcript, with the time of every line, so residents can search the whole meeting",
+      sample: { child: ["process_id"], notParticipation: "the meeting recording's captions, saved by the summary job" },
+    },
+  ],
   jobs: [
     {
       id: "meeting_summary",
@@ -185,7 +193,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
   },
   capabilities: {
     activities: { emit: ["civic.process.aggregation_completed", "civic.process.outcome_recorded", "civic.process.result_published"], listen: [] },
-    state: { read: ["own-process"], write: ["own-process"], tables: [] },
+    state: { read: ["own-process"], write: ["own-process"], tables: ["meeting_transcripts"] },
     adapters: ["ai", "mail", "video", "web"],
     network: { egress: [] },
     identity: { claims: ["participant-ref"] },

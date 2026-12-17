@@ -192,3 +192,43 @@ export function adminBatchDeleteMeetingSummaries(
 export function getMeetingSummary(id: string): Promise<PublicMeetingSummary> {
   return apiRequest("GET", `/meeting-summary/${id}`);
 }
+
+/** A caption line of a meeting's recording. */
+export interface TranscriptLine {
+  start: number;
+  text: string;
+}
+
+/**
+ * A published meeting's transcript (0.4.0). "not_yet": not fetched yet (a
+ * summary written before transcripts were kept; the morning run fetches it);
+ * "unavailable": the recording had no usable captions.
+ */
+export interface MeetingTranscript {
+  status: "saved" | "not_yet" | "unavailable";
+  video_url: string | null;
+  segments: TranscriptLine[];
+}
+
+export function getMeetingTranscript(id: string): Promise<MeetingTranscript> {
+  return apiRequest("GET", `/meeting-summary/${id}/transcript`);
+}
+
+/** Every published meeting where a phrase was said, newest first. */
+export interface MeetingSearchResult {
+  query: string;
+  /** How many published meetings were searched. */
+  searched: number;
+  meetings: Array<{
+    id: string;
+    meeting_title: string;
+    meeting_date: string;
+    video_url: string;
+    match_count: number;
+    matches: Array<{ start: number; text: string }>;
+  }>;
+}
+
+export function searchMeetings(q: string): Promise<MeetingSearchResult> {
+  return apiRequest("GET", `/meeting-summary/search?q=${encodeURIComponent(q)}`);
+}

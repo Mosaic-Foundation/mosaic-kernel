@@ -382,4 +382,10 @@ export interface SummarizeMeetingResult {
   sourceType: MeetingSourceType;
   /** Null when the summary is fit to publish; see readiness.ts. */
   quality_flag: SummaryQualityFlag | null;
+  /**
+   * The recording's timed caption lines the summary was written from, kept
+   * for the transcript page (./transcripts.ts). Empty when there was no
+   * recording or no usable transcript.
+   */
+  transcript: TranscriptSegment[];
 }

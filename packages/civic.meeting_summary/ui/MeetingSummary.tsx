@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AdminArchiveButton,
   RelatedProcesses,
@@ -11,6 +11,8 @@ import {
   useApi,
 } from "@civic-social/plugin-sdk/ui";
 import { getMeetingSummary, type PublicMeetingSummary } from "./api";
+import { formatSeconds, youTubeAtTime } from "./time";
+import MeetingTranscriptSection from "./MeetingTranscript";
 import "./MeetingSummary.css";
 
 export default function MeetingSummaryPage() {
@@ -21,6 +23,23 @@ export default function MeetingSummaryPage() {
     loading,
     error,
   } = useApi<PublicMeetingSummary>(id ? `meeting-summary/${id}` : null, () => getMeetingSummary(id!));
+  const [params] = useSearchParams();
+  // Arriving from "Search meetings" (?q=…#transcript): the transcript opens on
+  // that phrase.
+  const initialQuery = params.get("q") ?? "";
+  const [transcriptOpen, setTranscriptOpen] = useState(initialQuery.trim() !== "");
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  function openTranscript() {
+    setTranscriptOpen(true);
+    window.requestAnimationFrame(() => transcriptRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  // Once, when the page has drawn the transcript it was opened on.
+  const scrolledToTranscript = useRef(false);
+  useEffect(() => {
+    if (scrolledToTranscript.current || initialQuery.trim() === "" || !transcriptRef.current) return;
+    scrolledToTranscript.current = true;
+    transcriptRef.current.scrollIntoView({ block: "start" });
+  });
   const [showMinutes, setShowMinutes] = useState(false);
   const [showRecordingNote, setShowRecordingNote] = useState(false);
   // A sample's timestamp note: which block's is showing; it goes on its own.
@@ -183,6 +202,11 @@ export default function MeetingSummaryPage() {
             Watch recording
           </a>
         )}
+        {summary.source_video_url && !sample && (
+          <button type="button" className="meeting-chip" onClick={openTranscript}>
+            Full transcript
+          </button>
+        )}
         {summary.additional_video_urls.map((url, i) => (
           <a
             key={url}
@@ -303,6 +327,17 @@ export default function MeetingSummaryPage() {
         ))}
       </section>
 
+      {hasVideo && !sample && id && (
+        <div ref={transcriptRef}>
+          <MeetingTranscriptSection
+            summaryId={id}
+            initialQuery={initialQuery}
+            open={transcriptOpen}
+            setOpen={setTranscriptOpen}
+          />
+        </div>
+      )}
+
       {summary.admin_notes.trim().length > 0 && (
         <section className="meeting-notes">
           <h2>Notes from the Civic Hub</h2>
@@ -328,26 +363,3 @@ export default function MeetingSummaryPage() {
     </article>
   );
 }
-
-function youTubeAtTime(watchUrl: string, seconds: number): string {
-  // Preserve the v= param and append t=<n>s (YouTube accepts both ?t=NNs
-  // and fragment #t=NNs; ?t=NNs is consistent across watch and livestream
-  // URLs).
-  try {
-    const u = new URL(watchUrl);
-    u.searchParams.set("t", `${Math.max(0, Math.floor(seconds))}s`);
-    return u.toString();
-  } catch {
-    return watchUrl;
-  }
-}
-
-function formatSeconds(total: number): string {
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  if (h > 0) return `${h}:${pad(m)}:${pad(s)}`;
-  return `${pad(m)}:${pad(s)}`;
-}
-
