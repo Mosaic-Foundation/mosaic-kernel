@@ -19,6 +19,16 @@
 // scripts/release.sh runs it after the migrations; the pause for the operator
 // remains for whatever is still pending. The working tree must be clean at
 // <sha> (release.sh checks), so the files hashed here are the commit's.
+//
+// Dev only (Adam, 2026-12-17): against the production database it approves
+// nothing and says so; production approvals are the operator's own press in
+// the production console. The hub refuses too (releasePlan), so this is not
+// the only lock.
+//
+// CI: a hub checkout's plugin packages are the kernel's files at the commit
+// kernel.json pins. When CI has not finished on the hub commit (a release
+// straight after a merge), CI green on that kernel commit is the same proof
+// for those files, and the approval names the kernel commit.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -69,11 +79,40 @@ export function decide(c: Candidate, ci: CiState): Decision {
   return { approve: true, hash: match.hash };
 }
 
-/** ci.yml's run for the commit, through the GitHub CLI. */
-export function ciStateOf(commit: string): CiState {
+/** The production project (Civic-Hub-Floyd): a release approves nothing there. */
+const PRODUCTION_REF = "nfhyypwoporfggqcerli";
+
+/** Does this database URL point at production? (pure; tested) */
+export function isProductionTarget(databaseUrl: string): boolean {
+  return databaseUrl.toLowerCase().includes(PRODUCTION_REF);
+}
+
+/** Is this the production console's address? (pure; tested) */
+export function isProductionConsole(consoleUrl: string | undefined): boolean {
+  if (!consoleUrl) return false;
+  try {
+    return new URL(consoleUrl).hostname.toLowerCase() === "console.mosaic.social";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Which CI run vouches for the files (pure; tested): the hub commit's when
+ * green; else, while the hub's has not finished or not run, the pinned
+ * kernel commit's when that is green; else the hub commit's state, so the
+ * reason says what the release waited on. A red hub run always stops it.
+ */
+export function ciEvidence(hub: { commit: string; ci: CiState }, kernel: { commit: string; ci: CiState } | null): { commit: string; ci: CiState } {
+  if (hub.ci === "success" || hub.ci === "failure" || !kernel || kernel.ci !== "success") return hub;
+  return kernel;
+}
+
+/** ci.yml's run for the commit, through the GitHub CLI (in this checkout's repository, or `repo`). */
+export function ciStateOf(commit: string, repo?: string): CiState {
   let out: string;
   try {
-    out = execFileSync("gh", ["run", "list", "--commit", commit, "--workflow", "ci.yml", "--json", "status,conclusion", "--limit", "5"], {
+    out = execFileSync("gh", ["run", "list", ...(repo ? ["--repo", repo] : []), "--commit", commit, "--workflow", "ci.yml", "--json", "status,conclusion", "--limit", "5"], {
       cwd: ROOT,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -88,6 +127,17 @@ export function ciStateOf(commit: string): CiState {
   return "failure";
 }
 
+/** The kernel commit a hub checkout runs (kernel.json), or null in the kernel's own checkout. */
+function kernelPin(): { repo: string; commit: string } | null {
+  try {
+    const k = JSON.parse(readFileSync(join(ROOT, "kernel.json"), "utf8")) as { repo?: unknown; commit?: unknown };
+    if (typeof k.repo !== "string" || typeof k.commit !== "string" || !/^[0-9a-f]{40}$/.test(k.commit)) return null;
+    return { repo: k.repo, commit: k.commit };
+  } catch {
+    return null;
+  }
+}
+
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
@@ -100,6 +150,7 @@ async function main(): Promise<void> {
   if (!commit || !/^[0-9a-f]{40}$/.test(commit)) throw new Error("catalog-release-approve: --commit <the full sha being released>");
   const check = process.argv.includes("--check");
   const consoleUrl = arg("--console");
+  const production = isProductionTarget(url) || isProductionConsole(consoleUrl);
 
   const list = JSON.parse(readFileSync(join(ROOT, "config/plugins.json"), "utf8")) as { packages: string[] };
   const wanted = list.packages.map((dir) => {
@@ -124,8 +175,15 @@ async function main(): Promise<void> {
       entries: rows.filter((r) => r.package === w.name && r.version === w.version),
     }));
   if (candidates.length === 0) return;
+  if (production) {
+    for (const c of candidates) console.log(`pending ${c.name}@${c.version} production: approve it yourself in the production console (Plugins)`);
+    return;
+  }
 
-  const ci = ciStateOf(commit);
+  const hubCi = { commit, ci: ciStateOf(commit) };
+  const pin = kernelPin();
+  const evidence = ciEvidence(hubCi, hubCi.ci === "success" || hubCi.ci === "failure" || !pin ? null : { commit: pin.commit, ci: ciStateOf(pin.commit, pin.repo) });
+  const ci = evidence.ci;
   const decided = candidates.map((c) => ({ c, d: decide(c, ci) }));
   const approvable = decided.filter((x) => x.d.approve);
   for (const { c, d } of decided) {
@@ -146,7 +204,7 @@ async function main(): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}`, "x-civic-console": "1" },
     body: JSON.stringify({
-      commit: commit.slice(0, 7),
+      commit: evidence.commit.slice(0, 7),
       entries: approvable.map(({ c, d }) => ({ package: c.name, version: c.version, hash: (d as { hash: string }).hash })),
     }),
   });
