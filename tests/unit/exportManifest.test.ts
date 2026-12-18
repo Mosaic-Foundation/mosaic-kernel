@@ -121,7 +121,7 @@ describe("export manifest", () => {
     // 0.4.0): meeting_transcripts (hub data, exported).
     // 69 since 20261218020000: ai_batch_requests (hub data, omitted).
     expect(schema.tables.size).toBe(69);
-    expect(schema.withHubId.size).toBe(54);
+    expect(schema.withHubId.size).toBe(55);
     expect(schema.tables.has("hubs")).toBe(true);
     expect(schema.withHubId.has("hubs")).toBe(false);
   });
