@@ -32,6 +32,7 @@ import { packageVerdicts, refreshPackages, type PackageVerdict } from "../plugin
 import { grantInPlainWords } from "../shared/pluginGrant.js";
 import { loadedPackages } from "../plugins/loader.js";
 import { isFirstPartyName } from "../shared/firstParty.js";
+import { isProductionDatabase } from "./platform.js";
 
 export interface CatalogEntryView extends CatalogRow {
   /** Whether this deployment loads this package version with exactly these files. */
@@ -175,9 +176,23 @@ export type ReleasePlanItem =
  * operator.
  */
 export async function releasePlan(requests: readonly ReleaseRequest[]): Promise<ReleasePlanItem[]> {
-  const rows = await readCatalog();
+  return planRelease(requests, await readCatalog(), isProductionDatabase());
+}
+
+/** Why a release never approves on production (Adam, 2026-12-17). */
+export const PRODUCTION_RELEASE_REFUSAL =
+  "Production: a release never approves a plugin version here. The operator approves each one in the production console.";
+
+/**
+ * releasePlan's decision (pure; tested). On the production database every
+ * request stays pending (Adam, 2026-12-17): production approvals are the
+ * operator's own press in the console, whatever a release or the console
+ * asks. Dev keeps the release's approval of first-party entries.
+ */
+export function planRelease(requests: readonly ReleaseRequest[], rows: readonly CatalogRow[], production: boolean): ReleasePlanItem[] {
   return requests.map((want): ReleasePlanItem => {
     const pending = (reason: string): ReleasePlanItem => ({ package: want.package, version: want.version, result: "pending", reason });
+    if (production) return pending(PRODUCTION_RELEASE_REFUSAL);
     if (!isFirstPartyName(want.package)) return pending("Not a first-party package: the operator approves it in the console.");
     const forVersion = rows.filter((r) => r.package === want.package && r.version === want.version);
     const row = forVersion.find((r) => r.hash === want.hash);
