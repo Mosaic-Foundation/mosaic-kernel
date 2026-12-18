@@ -147,7 +147,7 @@ export { brokenLinkProblem, findBrokenPublications, PLATFORM_CONTACT_EMAIL } fro
 export type { BrokenPublication } from "../../src/sdk/index.js";
 
 // --- Adapter shapes a package hands its own code (a video's transcript, one model turn) ------
-export type { TranscriptSegment, AiSingleTurnInput } from "../../src/sdk/index.js";
+export type { GeneratedTranscript, TranscriptSegment, AiSingleTurnInput } from "../../src/sdk/index.js";
 
 // --- The hub's time zone, from a setting's raw value (an unset or unknown zone → the default) --
 export { resolveTimeZone } from "../../src/sdk/index.js";

@@ -119,6 +119,19 @@ function describeMeetingSummary(b: Body): JobRunDescription {
       `${plural(num(b.pending_revisions_overdue), "revision has", "revisions have")} waited more than two weeks for review.`,
     );
   }
+  // Transcripts the service made from a recording with no captions (0.5.0,
+  // Adam 2026-12-18): costly, so the admins hear of each, and of the month's
+  // budget running out.
+  if (num(b.transcripts_made) > 0) {
+    flagged.push(
+      `Made ${plural(num(b.transcripts_made), "transcript", "transcripts")} from a recording with no captions, about ${num(b.transcript_credits_made)} transcript credits (${num(b.transcript_month_credits)} of this month's ${num(b.transcript_budget)} used).`,
+    );
+  }
+  if (num(b.transcripts_over_budget) > 0) {
+    flagged.push(
+      `${plural(num(b.transcripts_over_budget), "meeting has", "meetings have")} no captions and this month's budget for made transcripts (${num(b.transcript_budget)} credits) is spent. ${num(b.transcripts_over_budget) === 1 ? "It waits" : "They wait"} for next month, or raise the budget in Meeting summaries' settings.`,
+    );
+  }
 
   // An empty listing is "nothing new", not a failure (review M7). A source
   // that cannot be read throws in discovery, and that run fails on its error.
@@ -127,6 +140,7 @@ function describeMeetingSummary(b: Body): JobRunDescription {
       ? ["Nothing new: the meeting source listed no meetings"]
       : [plural(num(b.created), "summary written", "summaries written")];
   if (num(b.upgraded) > 0) parts.push(`${num(b.upgraded)} updated`);
+  if (num(b.transcripts_made) > 0) parts.push(plural(num(b.transcripts_made), "transcript made", "transcripts made"));
   if (waiting.length > 0) parts.push(`${waiting.length} waiting for a recording or minutes`);
   if (arr(b.failures).length > 0) parts.push(`${arr(b.failures).length} failed`);
   return { status: status(failed, flagged), summary: parts.join(", "), problems: [...failed, ...flagged] };
