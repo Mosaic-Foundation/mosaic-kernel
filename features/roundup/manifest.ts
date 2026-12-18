@@ -39,6 +39,8 @@ export const ROUNDUP_MANIFEST = defineFeatureManifest({
       description: "Roundup: on its day, make the hub's roundup page and email admins the text to share",
     },
   ],
+  // A roundup's page gets a link preview of its own (FeatureServer.shareMeta).
+  sharePaths: ["/roundup"],
   // Off until a hub switches it on: it emails the hub's admins.
   pluginSection: {
     order: 175,
