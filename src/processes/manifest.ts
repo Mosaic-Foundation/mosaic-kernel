@@ -41,7 +41,7 @@ export interface ManifestJob {
   readonly description: string;
   readonly deprecatedPaths?: readonly string[];
   /** An admin may run it now for their own hub, from its plugin's panel (src/jobs/registry.ts). */
-  readonly manualRun?: { readonly label: string };
+  readonly manualRun?: { readonly label: string; readonly gapHours?: number };
   /** Each hub in one of the day's runs (src/jobs/registry.ts spreadHubs). */
   readonly spreadHubs?: boolean;
 }

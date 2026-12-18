@@ -88,6 +88,8 @@
  * And (2026-12-17, Meeting summaries 0.4.0): meeting_transcripts joins
  * HUB_TABLES, the export (exported) and TABLE_KEYS. Only those (diffed by
  * script before writing).
+ * And (2026-12-18, Meeting summaries 0.4.2): the meeting_summary job gains
+ * manualRun ("Run summaries now", gapHours 24). Only that.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

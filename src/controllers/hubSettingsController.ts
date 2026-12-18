@@ -35,7 +35,7 @@ import {
 import { KEYS, KEY_ALIASES } from "../models/hubSettings.js";
 import { countLiveProcessesByPlugin, getProcess } from "../services/processService.js";
 import { lastManualRunAt, latestJobRuns } from "../services/jobRuns.js";
-import { JOBS, MANUAL_RUN_GAP_MS, isPlatformJob, jobById, type HubJobSpec } from "../jobs/registry.js";
+import { JOBS, isPlatformJob, manualRunGapMs, jobById, type HubJobSpec } from "../jobs/registry.js";
 import { runJobAcrossHubs } from "../jobs/runJob.js";
 import { jobRunners } from "../jobs/runners.js";
 import { describeJobRun } from "../jobs/describe.js";
@@ -208,8 +208,12 @@ export const handleGetJobRuns = route(async (_req, res) => {
   res.json({ jobs });
 });
 
-/** "2 minutes", "1 minute". */
+/** "2 minutes", "1 minute"; from 90 minutes on, "3 hours", "1 hour". */
 const minutes = (ms: number) => {
+  if (ms >= 90 * 60_000) {
+    const h = Math.round(ms / 3_600_000);
+    return `${h} hour${h === 1 ? "" : "s"}`;
+  }
   const n = Math.max(1, Math.round(ms / 60_000));
   return `${n} minute${n === 1 ? "" : "s"}`;
 };
@@ -218,7 +222,7 @@ const minutes = (ms: number) => {
  * POST /admin/hub/jobs/:id/run — an admin's "Run now" (2026-12-01): the one
  * job, for this hub alone, through the cron's own path (runJobAcrossHubs), so
  * the run is recorded and "Last run" shows it. Only a job whose spec says
- * manualRun; at most one manual run per job per hub every MANUAL_RUN_GAP_MS
+ * manualRun; at most one manual run per job per hub every manualRunGapMs
  * (429 with when to try again). Answers the run's outcome body and its line.
  */
 export const handleRunJobNow = route(async (req, res) => {
@@ -233,8 +237,9 @@ export const handleRunJobNow = route(async (req, res) => {
   }
   const last = await lastManualRunAt(job.id);
   const since = last ? Date.now() - Date.parse(last) : Infinity;
-  if (since < MANUAL_RUN_GAP_MS) {
-    const wait = MANUAL_RUN_GAP_MS - since;
+  const gap = manualRunGapMs(job);
+  if (since < gap) {
+    const wait = gap - since;
     res.setHeader("Retry-After", String(Math.ceil(wait / 1000)));
     res.status(429).json({
       error: `Ran ${minutes(since)} ago. Try again in ${minutes(wait)}.`,

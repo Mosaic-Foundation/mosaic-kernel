@@ -394,8 +394,8 @@ const RUN_STATUS_LABEL: Record<JobRunRecord["status"], string> = {
 /**
  * A job's "Run now" (src/jobs/registry.ts manualRun; News Sync's "Run sync
  * now", 2026-12-01): runs it for this hub, says what it did, and rereads the
- * Last run lines. The server allows one manual run every five minutes and
- * says when to try again.
+ * Last run lines. The server allows one manual run every five minutes
+ * (Meeting summaries: once a day) and says when to try again.
  */
 function RunNow({ entry, onRan }: { entry: JobRunsEntry; onRan?: () => void }) {
   const [state, setState] = useState<

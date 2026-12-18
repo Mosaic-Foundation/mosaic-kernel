@@ -798,7 +798,11 @@
       "path": "/meeting-summary/run",
       "schedule": "*/10 11-12 * * *",
       "spreadHubs": true,
-      "description": "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning"
+      "description": "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning",
+      "manualRun": {
+        "label": "Run summaries now",
+        "gapHours": 24
+      }
     },
     {
       "id": "vote_close",
