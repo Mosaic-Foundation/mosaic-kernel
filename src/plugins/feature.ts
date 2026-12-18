@@ -22,6 +22,33 @@ import type { ParticipationDeclaration } from "../shared/participation.js";
 import type { PublicActivityPage } from "../services/publicActivity.js";
 export type { PublicActivityItem, PublicActivityPage } from "../services/publicActivity.js";
 
+/**
+ * One open item closing within a window (FeatureHost.closingSoon): what the
+ * feed's "Closes tomorrow" cards read, as anyone may see it. Never a sample.
+ */
+export interface ClosingSoonItem {
+  process_id: string;
+  type: string;
+  /** Its type's one word ("Vote"). */
+  type_label: string;
+  title: string;
+  /** When it closes or ends, ISO. */
+  closes_at: string;
+  /** Its page on the hub, absolute. */
+  url: string;
+}
+
+/**
+ * A link preview a feature gives for one of its own public pages
+ * (FeatureServer.shareMeta): what a crawler sees for /<section>/<id>.
+ */
+export interface FeatureShareMeta {
+  title: string;
+  description: string;
+  /** Absolute or site-relative; null: the hub's banner. */
+  image: string | null;
+}
+
 /** One process type as a feature reads it: what it is called and what it counts as participation. */
 export interface ProcessTypeSummary {
   type: string;
@@ -148,6 +175,13 @@ export interface FeatureServer {
   digestLines?: readonly FeatureDigestLine[];
   /** Its admin queues (FeatureQueue). */
   queues?: readonly FeatureQueue[];
+  /**
+   * Link previews for its own public pages at /<section>/<id> (a roundup's
+   * page): GET /share/meta answers with it while the feature is on, so a
+   * link pasted into Facebook or Mastodon shows the page, not the hub's
+   * generic card. Null: no preview (the id is not one of its pages).
+   */
+  shareMeta?: { section: string; describe(id: string): Promise<FeatureShareMeta | null> };
 }
 
 /** What the hub hands a feature. */
@@ -169,6 +203,13 @@ export interface FeatureHost {
    * sample content or anything not public (src/services/publicActivity.ts).
    */
   publicActivity(since: string, options?: { limit?: number; kinds?: ReadonlySet<string> }): Promise<PublicActivityPage>;
+  /**
+   * The open items on the hub in scope that close or end within `withinMs`
+   * of now, earliest first: every type with a deadline whose plugin is on,
+   * as the feed's closing-soon cards read them (src/services/closingSoon.ts).
+   * Only what anyone may see; never sample content.
+   */
+  closingSoon(withinMs: number): Promise<ClosingSoonItem[]>;
   /**
    * Take one attempt against each limit, shared by every server instance
    * (src/db/rateLimit.ts); the first limit already reached, or null.

@@ -18,7 +18,8 @@
     "admin_digest",
     "members",
     "analytics",
-    "fediverse"
+    "fediverse",
+    "roundup"
   ],
   "PROCESS_TYPE_PLUGINS": {
     "civic.vote": "vote",
@@ -80,6 +81,8 @@
     "proposal_supports",
     "proposals",
     "review_turns",
+    "roundup_issues",
+    "roundup_marks",
     "sessions",
     "sign_in_codes",
     "users",
@@ -291,6 +294,15 @@
       "rows": "export"
     },
     {
+      "table": "roundup_issues",
+      "rows": "export"
+    },
+    {
+      "table": "roundup_marks",
+      "rows": "omit",
+      "reason": "the day this host last checked for a roundup; the next host checks again"
+    },
+    {
       "table": "sessions",
       "rows": "omit",
       "reason": "bearer credentials; residents sign in again on the new host"
@@ -445,6 +457,10 @@
     "review_turns": [
       "id"
     ],
+    "roundup_issues": [
+      "hub_id",
+      "id"
+    ],
     "users": [
       "id"
     ],
@@ -525,7 +541,8 @@
     "admin_digest",
     "members",
     "analytics",
-    "fediverse"
+    "fediverse",
+    "roundup"
   ],
   "plugins_section": [
     {
@@ -602,6 +619,10 @@
     },
     {
       "key": "plugin.fediverse.enabled",
+      "kind": "boolean"
+    },
+    {
+      "key": "plugin.roundup.enabled",
       "kind": "boolean"
     },
     {
@@ -782,6 +803,38 @@
       "key": "plugin.fediverse.blocked_servers",
       "kind": "textarea",
       "maxLength": 5000
+    },
+    {
+      "key": "plugin.roundup.interval",
+      "kind": "choice",
+      "options": [
+        "weekly",
+        "fortnightly",
+        "monthly"
+      ]
+    },
+    {
+      "key": "plugin.roundup.day",
+      "kind": "choice",
+      "options": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ]
+    },
+    {
+      "key": "plugin.roundup.opening",
+      "kind": "text",
+      "maxLength": 200
+    },
+    {
+      "key": "plugin.roundup.places",
+      "kind": "textarea",
+      "maxLength": 5000
     }
   ],
   "JOBS": [
@@ -858,6 +911,13 @@
       "path": "/admin-digest/run",
       "schedule": "30 13 * * *",
       "description": "Admin review-queue digest, per hub"
+    },
+    {
+      "id": "roundup",
+      "plugin": "roundup",
+      "path": "/roundup/run",
+      "schedule": "25 * * * *",
+      "description": "Roundup: on its day, make the hub's roundup page and email admins the text to share"
     }
   ],
   "requirements": [
@@ -1448,6 +1508,28 @@
         "is_sample"
       ],
       "owner": "core/sampleContent, civic.review"
+    },
+    {
+      "table": "roundup_issues",
+      "columns": [
+        "hub_id",
+        "id",
+        "period_from",
+        "period_to",
+        "published_at",
+        "sections",
+        "shared"
+      ],
+      "owner": "features/roundup"
+    },
+    {
+      "table": "roundup_marks",
+      "columns": [
+        "hub_id",
+        "checked_day",
+        "updated_at"
+      ],
+      "owner": "features/roundup"
     },
     {
       "table": "sessions",

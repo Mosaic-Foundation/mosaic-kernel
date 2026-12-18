@@ -333,6 +333,7 @@ export { guardPublicForm } from "../services/botDefense.js";
 // the event log as counts (EventLogReader), never an event, an actor or a payload.
 export type {
   ActorCountPlan,
+  ClosingSoonItem,
   DayCount,
   EventLogReader,
   EventPair,
@@ -343,6 +344,7 @@ export type {
   FeaturePackage,
   FeatureRateLimit,
   FeatureServer,
+  FeatureShareMeta,
   ProcessTypeSummary,
   PublicActivityItem,
   PublicActivityPage,

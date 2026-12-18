@@ -191,6 +191,36 @@
     "anchor": "plugin-fediverse-blocked-servers",
     "pending": true
   },
+  "plugins.roundup": {
+    "text": "Roundup: a regular page of what's closing soon, what's new and what was decided, with text ready to paste into Facebook groups and other places. Admins get an email when one is ready. Off until you switch it on.",
+    "page": "/reference/plugins",
+    "anchor": "plugins-roundup",
+    "pending": true
+  },
+  "plugin.roundup.interval": {
+    "text": "How often a roundup is made: weekly, every two weeks or monthly. When nothing happened since the last one, there is none.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-roundup-interval",
+    "pending": true
+  },
+  "plugin.roundup.day": {
+    "text": "The day a roundup is made, from 8 in the morning, hub time. Thursday unless you pick another.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-roundup-day",
+    "pending": true
+  },
+  "plugin.roundup.opening": {
+    "text": "The first line of the text you paste. Left empty, it says what's happening on the hub this week.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-roundup-opening",
+    "pending": true
+  },
+  "plugin.roundup.places": {
+    "text": "The Facebook groups and other places you share the roundup to, one per line: a name, then | and its link. Each roundup lists them to tick off.",
+    "page": "/reference/plugins",
+    "anchor": "plugin-roundup-places",
+    "pending": true
+  },
   "plugins.install": {
     "text": "Install adds the plugin to this hub. Before you confirm, the hub shows what it will be able to do and what it will not.",
     "page": "/reference/plugins",

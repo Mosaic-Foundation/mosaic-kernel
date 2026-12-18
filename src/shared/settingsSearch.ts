@@ -209,6 +209,10 @@ export const SEARCH_WORDS: Readonly<Record<string, SearchWords>> = {
   "plugin.fediverse.post_mode": { label: "How often to post", words: ["mastodon posts", "roundup", "daily", "weekly", "fediverse posts"] },
   "plugin.fediverse.hashtags": { label: "Hashtags", words: ["hashtag", "tags", "mastodon tags"] },
   "plugin.fediverse.blocked_servers": { label: "Blocked servers", words: ["block", "blocklist", "instances", "mastodon servers", "defederate"] },
+  "plugin.roundup.interval": { label: "How often", words: ["weekly", "every two weeks", "monthly", "roundup frequency"] },
+  "plugin.roundup.day": { label: "Which day", words: ["roundup day", "thursday"] },
+  "plugin.roundup.opening": { label: "Opening line", words: ["roundup intro", "first line"] },
+  "plugin.roundup.places": { label: "Places you share it", words: ["facebook groups", "groups", "nextdoor", "newsletter"] },
   "plugin.analytics.public_numbers": { label: "Public numbers", words: ["public stats", "public analytics", "transparency", "open data"] },
 };
 

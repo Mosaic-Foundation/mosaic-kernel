@@ -46,6 +46,8 @@ describe("what leaves", () => {
       "hub_roles",
       "job_runs",
       "link_previews",
+      // The day this host's Roundup job last looked; the next host looks again.
+      "roundup_marks",
       "sessions",
       "sign_in_codes",
     ]);
