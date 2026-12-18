@@ -514,6 +514,11 @@ const GET_PLAN: Record<string, Plan> = {
   // Off on Athens and Floyd here, so 404; tests/api/fediverse walks it on.
   "GET /fediverse/posts/:id": {},
   "GET /fediverse/posts/": { query: ["", "?process=proc_x"] },
+  // Roundup (2026-12-18): ids are a hub's local dates, so Floyd's ids are refused
+  // outright; off on Athens and Floyd here, so 404 too. tests/unit/roundup walks the logic.
+  "GET /roundup/issues/:id": {},
+  "GET /admin/roundup/": {},
+  "GET /admin/roundup/issues/:id/share": {},
   "GET /\\.well-known/civic.json": {},
   "GET /\\.well-known/did.json": {},
 
@@ -526,6 +531,7 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /internal/vote-close/run": { skip: "cron: returns ids of the calling hub's own votes it closed; per-hub scope is tests/unit/jobsPerHub, the close in tests/api/pluginToggles" },
   "GET /internal/analytics/run": { skip: "cron: returns counts only, of the calling hub; tests/api/analytics" },
   "GET /internal/fediverse/run": { skip: "cron: returns counts only (posted, delivered), of the hub it ran for; tests/api/fediverse" },
+  "GET /internal/roundup/run": { skip: "cron: returns whether the calling hub's roundup was made and its date id; tests/unit/roundup" },
   "GET /internal/hub-exports-sweep/run": { skip: "platform cron: deletes aged objects in the private hub-exports bucket, returns their keys (hub id + file name); tests/api/hubExportConsole" },
 };
 
@@ -750,6 +756,8 @@ const WRITE_PLAN: Record<string, WritePlan> = {
   "POST /admin/reviews/:reviewId/decline": { body: { reason: X.reason } },
   "POST /admin/processes/:id/archive": { body: { reason: X.reason } },
   "POST /admin/processes/:id/restore": { body: {} },
+  // Roundup's place ticks (2026-12-18): the id is a local date; a Floyd id is refused before any read.
+  "POST /admin/roundup/issues/:id/shared": { body: { place: "x", shared: true } },
   "POST /pins/:id": { body: {} },
   "DELETE /pins/:id": {},
   "POST /admin/queues/:queue/seen": { skip: ":queue names one of this hub's own queues, not a row; writes only the caller's hub" },

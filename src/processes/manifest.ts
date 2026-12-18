@@ -364,6 +364,13 @@ export interface FeatureManifest {
    */
   section?: { id: string; label: string; short: string; path: string; icon: string; order: number };
   /**
+   * Its own public pages a link preview is made for, as their first path
+   * segment ("/roundup" for /roundup/<id>): plugins:sync gives each a
+   * crawler's share-card rewrite (/api/og), as it does each type's page, and
+   * the feature answers GET /share/meta for them (FeatureServer.shareMeta).
+   */
+  sharePaths?: readonly string[];
+  /**
    * Settings a new space starts with (src/operator/hubs.ts), where its
    * default for a new space differs from what unset means on an older one.
    */

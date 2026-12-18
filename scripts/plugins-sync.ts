@@ -196,7 +196,13 @@ async function main(): Promise<void> {
   const manifests = await Promise.all(
     dirs.map(async (d) => ((await import(join(ROOT, d, "manifest.ts"))) as { default: DerivedManifest }).default),
   );
-  for (const [rel, body] of derivedFiles(manifests)) {
+  // Features' own shareable pages (FeatureManifest.sharePaths), from the
+  // host's list of feature manifests.
+  const featureManifests = existsSync(join(ROOT, "config/featureManifests.ts"))
+    ? ((await import(join(ROOT, "config/featureManifests.ts"))) as { FEATURE_PACKAGE_MANIFESTS: ReadonlyArray<{ sharePaths?: readonly string[] }> }).FEATURE_PACKAGE_MANIFESTS
+    : [];
+  const featurePaths = featureManifests.flatMap((m) => m.sharePaths ?? []);
+  for (const [rel, body] of derivedFiles(manifests, ROOT, featurePaths)) {
     const abs = join(ROOT, rel);
     if (readFileSync(abs, "utf8") === body) continue;
     stale.push(rel);
@@ -231,14 +237,15 @@ const LEGACY_SHARE_PATHS = ["/vote-results"];
 /**
  * The files written from the manifests (B9):
  *   - vercel.json: a crawler's share-card rewrite (/api/og) for each type's
- *     page path, and the legacy ones. The block is rewritten only when the
+ *     page path, each feature's share path (FeatureManifest.sharePaths), and
+ *     the legacy ones. The block is rewritten only when the
  *     set of paths changes, keeping its order (new ones go last);
  *   - src/shared/helpRegistry.json: `plugins.<id>` for each manifest that
  *     declares its help note, in place, or after the last plugins.* key; and
  *     each of its settings' notes (`fields[].help`, kernel step 4) under the
  *     setting's key, in place, or after the last plugin.* key.
  */
-export function derivedFiles(manifests: readonly DerivedManifest[], root = ROOT): Array<[string, string]> {
+export function derivedFiles(manifests: readonly DerivedManifest[], root = ROOT, featurePaths: readonly string[] = []): Array<[string, string]> {
   const out: Array<[string, string]> = [];
 
   // The hosting layer's file: a host without one (the packed test host,
@@ -247,7 +254,7 @@ export function derivedFiles(manifests: readonly DerivedManifest[], root = ROOT)
   const vercelText = existsSync(vercelPath) ? readFileSync(vercelPath, "utf8") : '{"rewrites":[]}';
   const vercel = JSON.parse(vercelText) as { rewrites: Array<{ source: string; destination: string; has?: unknown }> };
   const og = vercel.rewrites.filter((r) => r.destination === "/api/og");
-  const wanted = new Set([...manifests.map((m) => `/${m.detailPath("x").split("/")[1]}`), ...LEGACY_SHARE_PATHS]);
+  const wanted = new Set([...manifests.map((m) => `/${m.detailPath("x").split("/")[1]}`), ...LEGACY_SHARE_PATHS, ...featurePaths]);
   const have = og.map((r) => r.source.replace(/\/:id\*$/, ""));
   if (og.length > 0 && (have.length !== wanted.size || have.some((p) => !wanted.has(p)))) {
     const first = vercel.rewrites.indexOf(og[0]);

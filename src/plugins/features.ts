@@ -18,9 +18,14 @@ import type { JobRunner } from "../jobs/types.js";
 import type { RequestHandler, Router } from "express";
 import { getAllSettings, isPluginEnabledSync } from "../services/hubSettings.js";
 import { publicActivitySince } from "../services/publicActivity.js";
+import { readClosingSoon } from "../services/closingSoon.js";
+import { getManifest } from "../processes/registry.js";
+import { uiBaseUrl } from "../utils/baseUrl.js";
 import { takeRateLimit } from "../db/rateLimit.js";
 import type {
   ActorCountPlan,
+  ClosingSoonItem,
+  FeatureShareMeta,
   DayCount,
   EventLogReader,
   FeatureConsoleSection,
@@ -119,6 +124,22 @@ async function launchedAt(): Promise<string> {
   return left?.at ?? currentHub()?.created_at ?? new Date().toISOString();
 }
 
+/** The hub in scope's open items closing within `withinMs`, as a feature reads them (no samples, absolute pages). */
+async function closingSoon(withinMs: number): Promise<ClosingSoonItem[]> {
+  if (!(withinMs > 0)) return [];
+  const origin = uiBaseUrl().replace(/\/$/, "");
+  return (await readClosingSoon({ windowMs: withinMs }))
+    .filter((c) => !c.sample)
+    .map((c) => ({
+      process_id: c.process_id,
+      type: c.type,
+      type_label: getManifest(c.type)?.descriptor.display.label ?? c.type,
+      title: c.title,
+      closes_at: c.closes_at,
+      url: /^https?:\/\//.test(c.url) ? c.url : `${origin}${c.url}`,
+    }));
+}
+
 interface LoadedFeature {
   pkg: FeaturePackage;
   server: FeatureServer;
@@ -135,6 +156,7 @@ function load(): LoadedFeature[] {
         eventLog: () => eventLogReader,
         launchedAt,
         publicActivity: publicActivitySince,
+        closingSoon,
         rateLimit: (checks) => takeRateLimit(checks),
         switchedOnAt: async () => {
           const row = (await getAllSettings(currentHubId()))[`plugin.${pkg.manifest.feature}.enabled`];
@@ -224,4 +246,17 @@ export function featureQueues(): ReadonlyArray<{ feature: string; queue: Feature
   return load().flatMap((f) =>
     (f.server.queues ?? []).map((queue) => ({ feature: f.pkg.manifest.feature, queue, on: () => isPluginEnabledSync(f.pkg.manifest.feature) })),
   );
+}
+
+/**
+ * The link preview a switched-on feature gives for /<section>/<id>
+ * (FeatureServer.shareMeta), or null when no feature owns the section.
+ */
+export async function featureShareMeta(section: string, id: string): Promise<FeatureShareMeta | null> {
+  for (const f of load()) {
+    const own = f.server.shareMeta;
+    if (!own || own.section !== section || !isPluginEnabledSync(f.pkg.manifest.feature)) continue;
+    return own.describe(id);
+  }
+  return null;
 }

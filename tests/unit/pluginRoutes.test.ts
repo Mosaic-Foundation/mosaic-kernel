@@ -107,6 +107,12 @@ const ADDED: Record<string, string> = {
   "GET /fediverse/posts": "the hub's fediverse post about a process, for Share on Mastodon to open",
   "GET /internal/fediverse/run": "the Fediverse job",
   "POST /admin/fediverse/run": "the Fediverse panel's Post now: the job's run for this hub, at once",
+  "GET /roundup/issues/:id": "a roundup's public page (and /latest)",
+  "GET /admin/roundup": "the Roundup panel's latest roundup and settings",
+  "GET /admin/roundup/issues/:id/share": "a roundup's text to paste and places to tick off, for admins",
+  "POST /admin/roundup/issues/:id/shared": "tick a place off a roundup, or untick it",
+  "POST /admin/roundup/run": "the Roundup panel's Make one now",
+  "GET /internal/roundup/run": "the Roundup job",
   // Plugin Events (2026-10-27): its drafts, through the hub's drafts routes, and its calendar.
   "POST /calendar/drafts": "Events: a new event draft (the hub's drafts routes)",
   "GET /calendar/drafts": "Events: a resident's event drafts",
