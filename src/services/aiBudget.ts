@@ -117,6 +117,8 @@ export async function recordAiUsage(entry: {
   model: string;
   usage?: { input_tokens?: number; output_tokens?: number };
   webSearches?: number;
+  /** Sent through the provider's batch service, at half price. */
+  batch?: boolean;
 }): Promise<void> {
   const hubId = currentHubIdOrNull();
   if (!hubId) return;
@@ -127,6 +129,7 @@ export async function recordAiUsage(entry: {
       input_tokens: Math.max(0, Math.round(entry.usage?.input_tokens ?? 0)),
       output_tokens: Math.max(0, Math.round(entry.usage?.output_tokens ?? 0)),
       web_searches: Math.max(0, entry.webSearches ?? 0),
+      ...(entry.batch ? { batch: true } : {}),
     });
   } catch (err) {
     console.error(`[ai-usage] not recorded for ${hubId}: ${(err as Error).message}`);

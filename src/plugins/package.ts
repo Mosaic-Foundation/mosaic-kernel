@@ -28,7 +28,7 @@ import type { ProcessManifest } from "../processes/manifest.js";
 import type { ProcessHandler } from "../processes/types.js";
 import type { JobRunner } from "../jobs/types.js";
 import type { Adapters } from "../adapters/index.js";
-import type { aiComplete, aiConfigured, aiDefaultModel } from "../adapters/ai.js";
+import type { aiBatched, aiBatchedForget, aiBatchedPeek, aiComplete, aiConfigured, aiDefaultModel } from "../adapters/ai.js";
 import type { admitAiCall } from "../services/aiBudget.js";
 import type { sendEmail as sendMessage } from "../utils/email.js";
 import type { sendEmail as deliverEmail } from "../services/mailer.js";
@@ -125,6 +125,12 @@ export interface GrantedDb {
 export interface PluginAdapters {
   ai: {
     complete: typeof aiComplete;
+    /** A scheduled job's request through the provider's batch service: half price, answered on a later run. */
+    batched: typeof aiBatched;
+    /** Drop a batched request an immediate run answered instead. */
+    batchedForget: typeof aiBatchedForget;
+    /** Look for a batched request's answer without sending one. */
+    batchedPeek: typeof aiBatchedPeek;
     configured: typeof aiConfigured;
     defaultModel: typeof aiDefaultModel;
     /** A resident's request that will use the AI, admitted against the hub's limits first. */

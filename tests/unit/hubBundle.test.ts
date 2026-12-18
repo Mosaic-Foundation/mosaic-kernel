@@ -30,6 +30,7 @@ describe("what leaves", () => {
     const omitted = omittedTables();
     expect(omitted.map((o) => o.table).sort()).toEqual([
       "admin_digest_marks",
+      "ai_batch_requests",
       "ai_usage",
       // Derived from the events by the Activity job; the next host recomputes them (ADR-016).
       "analytics_daily",

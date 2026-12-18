@@ -119,7 +119,8 @@ describe("export manifest", () => {
     // 67 since 20261202160000 (security audit H1): operator_calls (platform,
     // not in a hub's export). 68 since 20261217190000 (Meeting summaries
     // 0.4.0): meeting_transcripts (hub data, exported).
-    expect(schema.tables.size).toBe(68);
+    // 69 since 20261218020000: ai_batch_requests (hub data, omitted).
+    expect(schema.tables.size).toBe(69);
     expect(schema.withHubId.size).toBe(54);
     expect(schema.tables.has("hubs")).toBe(true);
     expect(schema.withHubId.has("hubs")).toBe(false);
