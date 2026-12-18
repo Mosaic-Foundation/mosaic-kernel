@@ -58,6 +58,7 @@ import { FEATURE_MANIFEST_LIST, type FeatureTableName } from "../shared/featureM
  * registry, read by src/db/hubs.ts, and is deliberately unreachable from here.
  */
 export const HOST_TABLES = [
+  "ai_batch_requests",
   "ai_usage",
   "community_inputs",
   "events",

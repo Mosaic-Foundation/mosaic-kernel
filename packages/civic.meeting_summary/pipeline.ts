@@ -7,6 +7,7 @@
 
 import { ValidationError } from "@civic-social/plugin-sdk";
 import type {
+  BatchedSummaryAsk,
   CallClaudeFn,
   CreateMeetingSummaryInput,
   FetchPdfFn,
@@ -27,6 +28,7 @@ import {
 } from "./prompts.js";
 import { buildProcessDescription } from "./service.js";
 import {
+  AiSummaryPendingError,
   blocksHaveTimestamps,
   isTimedTranscript,
   MeetingNotReadyError,
@@ -84,6 +86,12 @@ export async function summarizeMeeting(
     fetchPdf: FetchPdfFn;
     fetchYouTubeTranscript: FetchYouTubeTranscriptFn;
     callClaude: CallClaudeFn;
+    /**
+     * The scheduled run's way: the summary goes to the AI batch service and
+     * is picked up on a later run. Left out (an admin's Run now), Claude is
+     * asked at once.
+     */
+    batch?: BatchedSummaryAsk;
   },
   opts: { allowMissingTranscript?: boolean } = {},
 ): Promise<SummarizeMeetingResult> {
@@ -116,6 +124,28 @@ export async function summarizeMeeting(
     throw new MeetingNotReadyError(
       "Only the agenda is available; waiting for the minutes or a recording",
     );
+  }
+
+  // --- An answer from the batch service, sent on an earlier run ---
+  //
+  // Looked for before anything is fetched: a pending request costs nothing
+  // more, and a ready one brings back its transcript, so the transcript
+  // service is not asked (and paid) again.
+  const batchKey = summaryBatchKey(entry, sourceType, pdfUrl, cfg.model);
+  if (deps.batch) {
+    const earlier = await deps.batch.peek(batchKey);
+    if (earlier?.status === "pending") throw new AiSummaryPendingError(false);
+    if (earlier?.status === "ready") {
+      return finishSummary(entry, cfg, deps, {
+        text: earlier.text,
+        model: earlier.model,
+        transcript: earlier.context.transcript ?? [],
+        flag: earlier.context.quality_flag ?? null,
+        instructions,
+        sourceType,
+        pdfUrl,
+      });
+    }
   }
 
   // --- Transcript first: it decides whether there is anything to do ---
@@ -160,7 +190,63 @@ export async function summarizeMeeting(
     }
   }
   const timed = transcript.length > 0;
+  const request = await summaryRequest(entry, cfg, deps, { transcript, timed, instructions, sourceType, pdfUrl });
 
+  if (deps.batch) {
+    const sent = await deps.batch.send(batchKey, request, { transcript: timed ? transcript : [], quality_flag: flag });
+    if (sent.status === "pending") throw new AiSummaryPendingError(true);
+    return finishSummary(entry, cfg, deps, {
+      text: sent.text,
+      model: sent.model,
+      transcript: timed ? transcript : [],
+      flag,
+      instructions,
+      sourceType,
+      pdfUrl,
+    });
+  }
+
+  const { text, model } = await deps.callClaude(request);
+  return finishSummary(entry, cfg, deps, {
+    text,
+    model,
+    transcript: timed ? transcript : [],
+    flag,
+    instructions,
+    sourceType,
+    pdfUrl,
+    request,
+  });
+}
+
+/**
+ * The batch request's name for a meeting summary: the meeting, the record it is
+ * written from and the model. A new record (minutes appearing) or a new model
+ * is a new request.
+ */
+export function summaryBatchKey(
+  entry: MeetingEntry,
+  sourceType: string,
+  pdfUrl: string | null,
+  model: string,
+): string {
+  return ["meeting_summary", entry.source_id, sourceType, pdfUrl ?? "", entry.source_video_url ?? "", model].join("|");
+}
+
+/** The model call for one meeting: the prompt, and the minutes or agenda PDF as a document. */
+async function summaryRequest(
+  entry: MeetingEntry,
+  cfg: MeetingSummaryConfig,
+  deps: { fetchPdf: FetchPdfFn },
+  src: {
+    transcript: TranscriptSegment[];
+    timed: boolean;
+    instructions: string;
+    sourceType: "minutes" | "agenda" | "recording";
+    pdfUrl: string | null;
+  },
+): Promise<Parameters<CallClaudeFn>[0]> {
+  const { transcript, timed, instructions, sourceType, pdfUrl } = src;
   let pdfBase64: string | null = null;
   let pdfMime = "application/pdf";
   if (pdfUrl) {
@@ -195,39 +281,77 @@ export async function summarizeMeeting(
     transcript_duration_seconds: durationSeconds,
   });
 
-  const ask = (userText: string) =>
-    deps.callClaude({
-      model: cfg.model,
-      userText,
-      // Omitted entirely for recording-sourced meetings — there is no document.
-      ...(pdfBase64 && pdfUrl
-        ? {
-            documentBase64: {
-              data: pdfBase64,
-              mediaType: pdfMime,
-              filename:
-                filenameFromUrl(pdfUrl) ??
-                (sourceType === "minutes" ? "minutes.pdf" : "agenda.pdf"),
-            },
-          }
-        : {}),
-      // 16k gives headroom for verbose minutes with 15+ topic blocks
-      // without ever flirting with the model's per-response ceiling.
-      maxTokens: 16_000,
-    });
+  return {
+    model: cfg.model,
+    userText: prompt,
+    // Omitted entirely for recording-sourced meetings — there is no document.
+    ...(pdfBase64 && pdfUrl
+      ? {
+          documentBase64: {
+            data: pdfBase64,
+            mediaType: pdfMime,
+            filename:
+              filenameFromUrl(pdfUrl) ??
+              (sourceType === "minutes" ? "minutes.pdf" : "agenda.pdf"),
+          },
+        }
+      : {}),
+    // 16k gives headroom for verbose minutes with 15+ topic blocks
+    // without ever flirting with the model's per-response ceiling.
+    maxTokens: 16_000,
+    // Summarizing a record needs little reasoning; low effort keeps the
+    // model's thinking, billed as output, short (Sonnet 5.5, 2026-12-18).
+    effort: SUMMARY_EFFORT,
+  };
+}
 
-  let { text, model } = await ask(prompt);
-  let blocks = parseSummarizationResponse(text, timed);
+/** How hard the model works on a summary. Low: summarizing a record needs little reasoning, and thinking is billed as output. */
+export const SUMMARY_EFFORT = "low" as const;
 
-  // A timed transcript went in; timestamps must come out. One more try with
-  // the requirement restated, then keep the result and flag it.
+/**
+ * Parse the model's answer into blocks. A timed transcript went in, so
+ * timestamps must come out: if none did, the model is asked once more, at
+ * once (rare, and the run is already holding the meeting), and a second miss
+ * keeps the result and flags it.
+ */
+async function finishSummary(
+  entry: MeetingEntry,
+  cfg: MeetingSummaryConfig,
+  deps: { fetchPdf: FetchPdfFn; callClaude: CallClaudeFn },
+  got: {
+    text: string;
+    model: string;
+    transcript: TranscriptSegment[];
+    flag: SummaryQualityFlag | null;
+    instructions: string;
+    sourceType: "minutes" | "agenda" | "recording";
+    pdfUrl: string | null;
+    /** The request already built, when this run built it. */
+    request?: Parameters<CallClaudeFn>[0];
+  },
+): Promise<SummarizeMeetingResult> {
+  const timed = got.transcript.length > 0;
+  let { model } = got;
+  let flag = got.flag;
+  let blocks = parseSummarizationResponse(got.text, timed);
+
   if (timed && !blocksHaveTimestamps(blocks)) {
     console.warn(
       `[meeting-summary] source_id=${entry.source_id}: the transcript had timings but no block ` +
         `came back with start_time_seconds — asking once more`,
     );
-    ({ text, model } = await ask(prompt + TIMESTAMP_RETRY_NOTE));
-    const retried = parseSummarizationResponse(text, timed);
+    const request =
+      got.request ??
+      (await summaryRequest(entry, cfg, deps, {
+        transcript: got.transcript,
+        timed,
+        instructions: got.instructions,
+        sourceType: got.sourceType,
+        pdfUrl: got.pdfUrl,
+      }));
+    const retry = await deps.callClaude({ ...request, userText: request.userText + TIMESTAMP_RETRY_NOTE });
+    model = retry.model;
+    const retried = parseSummarizationResponse(retry.text, timed);
     blocks = retried;
     if (!blocksHaveTimestamps(retried)) {
       console.warn(
@@ -239,11 +363,11 @@ export async function summarizeMeeting(
 
   return {
     blocks,
-    ai_instructions_used: instructions,
+    ai_instructions_used: got.instructions,
     model,
-    sourceType,
+    sourceType: got.sourceType,
     quality_flag: flag,
-    transcript: timed ? transcript : [],
+    transcript: got.transcript,
   };
 }
 

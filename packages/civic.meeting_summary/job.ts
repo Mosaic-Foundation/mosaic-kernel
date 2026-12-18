@@ -68,7 +68,8 @@ import {
 } from "./api.js";
 import { meetingSummaryHost } from "./host.js";
 import { paced, TRANSCRIPT_GAP_MS } from "./pacing.js";
-import type { TranscriptSegment } from "./models.js";
+import type { BatchedAnswer, BatchedSummaryAsk, BatchedSummaryContext, TranscriptSegment } from "./models.js";
+import { isAiSummaryPending } from "./readiness.js";
 import {
   saveTranscript,
   transcriptStatuses,
@@ -76,6 +77,59 @@ import {
 } from "./transcripts.js";
 /** The meeting summary's model calls, through the ai adapter's gate, as a job. */
 const callClaude = (input: AiSingleTurnInput) => meetingSummaryHost.get().adapter("ai").complete("job.meeting_summary", input);
+const ai = () => meetingSummaryHost.get().adapter("ai");
+
+/**
+ * The model meeting summaries use, whatever the hub's default (ANTHROPIC_MODEL)
+ * is for its other AI work: Claude Sonnet 5.5, $2 / $10 per million tokens
+ * against Sonnet 4.6's $3 / $15 (Adam, 2026-12-18, to cut the cost per meeting).
+ */
+export const MEETING_SUMMARY_MODEL = "claude-sonnet-5-5";
+
+/**
+ * The scheduled run's way to ask: through the AI batch service, at half the
+ * price, the answer picked up on a later run (Adam, 2026-12-18). The morning
+ * runs come every 10 minutes for two hours, and a batch is usually back
+ * within the hour, so most summaries still appear the same morning.
+ */
+const batchedAsk: BatchedSummaryAsk = {
+  async peek(key) {
+    return toAnswer(await ai().batchedPeek("job.meeting_summary", key));
+  },
+  async send(key, input, context) {
+    return (await toAnswer(await ai().batched("job.meeting_summary", key, input, context)))!;
+  },
+};
+
+/**
+ * An admin's Run now: at once, at the full price. An answer a scheduled run's
+ * batch already brought back is used; one still out is dropped and asked again
+ * at once.
+ */
+const immediateAsk: BatchedSummaryAsk = {
+  async peek(key) {
+    const earlier = await ai().batchedPeek("job.meeting_summary", key);
+    return earlier?.status === "ready" ? toAnswer(earlier) : null;
+  },
+  async send(key, input, context) {
+    const { text, model } = await callClaude(input);
+    await ai().batchedForget("job.meeting_summary", key);
+    return { status: "ready", text, model, context };
+  },
+};
+
+function toAnswer(
+  state: Awaited<ReturnType<ReturnType<typeof ai>["batched"]>> | null,
+): BatchedAnswer | null {
+  if (!state) return null;
+  if (state.status === "pending") return { status: "pending" };
+  return {
+    status: "ready",
+    text: state.result.text,
+    model: state.result.model,
+    context: state.context as BatchedSummaryContext,
+  };
+}
 /** A recording's transcript, through the video adapter: one at a time, spaced (./pacing.ts). */
 const fetchYouTubeTranscript = paced(
   (url: string) => meetingSummaryHost.get().adapter("video").transcript(url),
@@ -173,7 +227,7 @@ export function summaryState(
 }
 
 function modelName(): string {
-  return meetingSummaryHost.get().adapter("ai").defaultModel();
+  return MEETING_SUMMARY_MODEL;
 }
 
 function autoPublish(): boolean {
@@ -388,7 +442,11 @@ async function fillMissingTranscripts(
   return { filled, unavailable };
 }
 
-export const meetingSummaryJob: JobRunner = async () => {
+export const meetingSummaryJob: JobRunner = async (input) => {
+  // An admin's Run now asks at once; every scheduled run goes through the
+  // batch service.
+  const manual = input?.manual === true;
+  const ask = manual ? immediateAsk : batchedAsk;
   const resolved = resolveMeetingSummaryConfig(modelName());
   if (resolved.status === "skipped") {
     return { status: 200, body: { skipped: true, reason: resolved.reason } };
@@ -411,6 +469,9 @@ export const meetingSummaryJob: JobRunner = async () => {
   let created = 0;
   let skippedExisting = 0;
   let failed = 0;
+  // Summaries sent to the AI batch service this run, and ones still out from an earlier run.
+  let aiSent = 0;
+  let aiPending = 0;
   let usedConnectorId = connectorId;
   let brokenLinks: BrokenPublication[] = [];
   const failures: Array<{ source_id: string; error: string }> = [];
@@ -577,7 +638,7 @@ export const meetingSummaryJob: JobRunner = async () => {
     );
 
     for (const entry of filteredEntries) {
-      if (created >= perRunCap) {
+      if (created + aiSent >= perRunCap) {
         console.log(
           `[meeting-summary] cap reached (${perRunCap}); remaining new meetings deferred to next run`,
         );
@@ -633,7 +694,7 @@ export const meetingSummaryJob: JobRunner = async () => {
         const summary = await summarizeMeeting(
           entry,
           cfg,
-          { fetchPdf, fetchYouTubeTranscript, callClaude },
+          { fetchPdf, fetchYouTubeTranscript, callClaude, batch: ask },
           // Past the grace period, official minutes may go ahead without the
           // video's transcript — flagged, so an admin still decides.
           { allowMissingTranscript: waitedDays > graceDays },
@@ -680,6 +741,12 @@ export const meetingSummaryJob: JobRunner = async () => {
         );
         created += 1;
       } catch (err) {
+        if (isAiSummaryPending(err)) {
+          if (err.sent) aiSent += 1;
+          else aiPending += 1;
+          console.log(`[meeting-summary] source_id=${entry.source_id}: ${err.message}`);
+          continue;
+        }
         if (isMeetingNotReady(err)) {
           // Not a failure: there is no record to summarize yet. Retried on
           // every run; reported once it has waited past the grace period.
@@ -717,7 +784,7 @@ export const meetingSummaryJob: JobRunner = async () => {
     let upgraded = 0;
     if (provisionalBySourceId.size > 0 || bySourceFingerprint.size > 0) {
       for (const entry of filteredEntries) {
-        if (created + upgraded >= perRunCap) {
+        if (created + upgraded + aiSent >= perRunCap) {
           console.log(
             `[meeting-summary] cap reached (${perRunCap}); remaining upgrades deferred to next run`,
           );
@@ -804,7 +871,7 @@ export const meetingSummaryJob: JobRunner = async () => {
           const summary = await summarizeMeeting(
             entry,
             cfg,
-            { fetchPdf, fetchYouTubeTranscript, callClaude },
+            { fetchPdf, fetchYouTubeTranscript, callClaude, batch: ask },
             {
               allowMissingTranscript:
                 daysSinceMeeting(entry.meeting_date, today) > graceDays,
@@ -894,6 +961,12 @@ export const meetingSummaryJob: JobRunner = async () => {
           );
           upgraded += 1;
         } catch (err) {
+          if (isAiSummaryPending(err)) {
+            if (err.sent) aiSent += 1;
+            else aiPending += 1;
+            console.log(`[meeting-summary] upgrade source_id=${entry.source_id}: ${err.message}`);
+            continue;
+          }
           if (isMeetingNotReady(err)) {
             // The existing summary keeps serving; the stale-summary check
             // below still reports it if it predates its meeting.
@@ -995,7 +1068,7 @@ export const meetingSummaryJob: JobRunner = async () => {
 
     const duration_ms = Date.now() - started;
     console.log(
-      `[meeting-summary] run complete discovered=${discovered} created=${created} upgraded=${upgraded} skipped=${skippedExisting} failed=${failed} duration_ms=${duration_ms}`,
+      `[meeting-summary] run complete discovered=${discovered} created=${created} upgraded=${upgraded} skipped=${skippedExisting} failed=${failed} ai_sent=${aiSent} ai_pending=${aiPending} manual=${manual} duration_ms=${duration_ms}`,
     );
     const resultBody = {
       discovered,
@@ -1003,6 +1076,9 @@ export const meetingSummaryJob: JobRunner = async () => {
       upgraded,
       skipped_existing: skippedExisting,
       failed,
+      // Summaries sent to the AI batch service this run, and still out from an earlier one.
+      ai_batch_sent: aiSent,
+      ai_batch_pending: aiPending,
       // The list, not a count (review M4): process id, type, title and the
       // reason, which describe.ts turns into one problem line each.
       broken_links: brokenLinks.map(({ process_id, process_type, title, reason }) => ({

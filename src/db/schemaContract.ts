@@ -84,6 +84,9 @@ export const CORE_REQUIREMENTS: SchemaRequirement[] = [
   { table: "sign_in_codes", columns: ["email", "code_hash", "link_hash", "attempts", "expires_at"], owner: "civic.auth" },
   { table: "rate_limit_hits", columns: ["bucket", "at"], owner: "core/rateLimit" },
   { table: "ai_usage", columns: ["hub_id", "purpose", "model", "input_tokens", "output_tokens", "web_searches", "at"], owner: "civic.assistant" },
+  // Scheduled AI work sent to the batch service (20261218020000).
+  { table: "ai_usage", columns: ["batch"], owner: "adapters/ai" },
+  { table: "ai_batch_requests", columns: ["hub_id", "purpose", "request_key", "custom_id", "batch_id", "model", "status", "context", "result", "error", "submitted_at", "checked_at", "finished_at"], owner: "adapters/ai" },
   { table: "hub_settings", columns: ["key", "value"], owner: "core/hubSettings" },
   { table: "waitlist", columns: ["email", "name", "wants_test_user"], owner: "core/waitlist" },
   // Members and invites (20261016000000).
@@ -143,6 +146,7 @@ export interface ExportManifestEntry {
 
 /** The host's own tables (src/db/forHub.ts HOST_TABLES). Each process type's are in its manifest. */
 const HOST_EXPORTS: readonly ExportManifestEntry[] = [
+  { table: "ai_batch_requests", rows: "omit", reason: "scheduled AI requests waiting on this host's provider account; the next host sends its own" },
   { table: "ai_usage", rows: "omit", reason: "an operational record of paid model calls, for this host's daily budget" },
   { table: "community_inputs", rows: "export" },
   { table: "events", rows: "export" },

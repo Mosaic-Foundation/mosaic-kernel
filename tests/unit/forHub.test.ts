@@ -99,7 +99,8 @@ describe("forHub — construction", () => {
     // 52 since 20261116030000 (districts and demographics): member_about.
     // 53 since 20261118230000 (pinning phase 2): process_pins.
     // 54 since 20261217190000 (Meeting summaries 0.4.0): meeting_transcripts.
-    expect(HUB_TABLES).toHaveLength(54);
+    // 55 since 20261218020000 (AI batch requests): ai_batch_requests.
+    expect(HUB_TABLES).toHaveLength(55);
     expect(HUB_TABLES).not.toContain("hubs");
   });
 });

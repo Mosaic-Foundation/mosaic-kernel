@@ -278,6 +278,27 @@ export interface FetchYouTubeTranscriptFn {
 import type { CallClaudeFn } from "./rules.js";
 export type { CallClaudeFn };
 
+/**
+ * The summary's model call through the AI batch service (half price, answered
+ * on a later run), keyed by meeting. `peek` looks without sending; `send`
+ * sends unless an answer or a pending request already exists. `context` is
+ * kept with the request and handed back with the answer.
+ */
+export interface BatchedSummaryAsk {
+  peek(key: string): Promise<BatchedAnswer | null>;
+  send(key: string, input: Parameters<CallClaudeFn>[0], context: BatchedSummaryContext): Promise<BatchedAnswer>;
+}
+
+export type BatchedAnswer =
+  | { status: "pending" }
+  | { status: "ready"; text: string; model: string; context: BatchedSummaryContext };
+
+/** What a batched summary keeps with its request, so the run that picks it up need not fetch it again. */
+export interface BatchedSummaryContext {
+  transcript: TranscriptSegment[];
+  quality_flag: import("./readiness.js").SummaryQualityFlag | null;
+}
+
 // --- Configuration ---------------------------------------------------------
 
 export interface MeetingSummaryConfig {

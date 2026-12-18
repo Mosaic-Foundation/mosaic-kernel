@@ -176,3 +176,24 @@ export function isTimedTranscript(segments: readonly TranscriptSegment[]): boole
 export function blocksHaveTimestamps(blocks: readonly SummaryBlock[]): boolean {
   return blocks.some((b) => typeof b.start_time_seconds === "number");
 }
+
+/**
+ * Thrown by summarizeMeeting on a scheduled run when the summary went to the
+ * AI batch service (half price, back within hours) and has not come back yet.
+ * Not a failure and not "waiting for a record": the run counts it on its own
+ * line and picks the answer up on a later run. `sent` is true on the run that
+ * sent it, which counts against the run's cap; false while it is still out.
+ */
+export class AiSummaryPendingError extends Error {
+  readonly sent: boolean;
+
+  constructor(sent: boolean) {
+    super(sent ? "Sent to the AI batch service; picked up on a later run." : "Still with the AI batch service.");
+    this.name = "AiSummaryPendingError";
+    this.sent = sent;
+  }
+}
+
+export function isAiSummaryPending(err: unknown): err is AiSummaryPendingError {
+  return err instanceof AiSummaryPendingError;
+}

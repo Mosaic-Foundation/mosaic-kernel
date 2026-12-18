@@ -34,6 +34,7 @@
   },
   "HUB_TABLES": [
     "admin_digest_marks",
+    "ai_batch_requests",
     "ai_usage",
     "analytics_daily",
     "analytics_period",
@@ -93,6 +94,11 @@
       "table": "admin_digest_marks",
       "rows": "omit",
       "reason": "where this host's last admin digest stopped; the next host starts its own"
+    },
+    {
+      "table": "ai_batch_requests",
+      "rows": "omit",
+      "reason": "scheduled AI requests waiting on this host's provider account; the next host sends its own"
     },
     {
       "table": "ai_usage",
@@ -865,6 +871,25 @@
       "owner": "features/admin_digest"
     },
     {
+      "table": "ai_batch_requests",
+      "columns": [
+        "hub_id",
+        "purpose",
+        "request_key",
+        "custom_id",
+        "batch_id",
+        "model",
+        "status",
+        "context",
+        "result",
+        "error",
+        "submitted_at",
+        "checked_at",
+        "finished_at"
+      ],
+      "owner": "adapters/ai"
+    },
+    {
       "table": "ai_usage",
       "columns": [
         "hub_id",
@@ -873,9 +898,10 @@
         "input_tokens",
         "output_tokens",
         "web_searches",
-        "at"
+        "at",
+        "batch"
       ],
-      "owner": "civic.assistant"
+      "owner": "civic.assistant, adapters/ai"
     },
     {
       "table": "analytics_daily",

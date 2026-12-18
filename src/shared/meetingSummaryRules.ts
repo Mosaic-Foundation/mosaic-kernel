@@ -62,5 +62,7 @@ export interface CallClaudeFn {
     userText: string;
     documentBase64?: { data: string; mediaType: string; filename?: string };
     maxTokens?: number;
+    /** How hard the model works, where it supports the setting. */
+    effort?: "low" | "medium" | "high";
   }): Promise<{ text: string; model: string }>;
 }
