@@ -135,7 +135,7 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       },
       {
         key: "plugin.meeting_summary.transcript_budget", kind: "number", min: 0, max: 100000,
-        help: { text: "Most transcript credits a month may spend making transcripts for videos with no captions after two days (about 360 for a 3-hour meeting). 0 never makes one. Empty means 800.", page: "/reference/plugins", anchor: "plugin-meeting-summary-transcript-budget" },
+        help: { text: "Most transcript credits a month may spend making transcripts for videos with no captions after two days (about 360 for a 3-hour meeting). 0 never makes one. Empty means 800.", page: "/reference/plugins", anchor: "plugin-meeting-summary-transcript-budget", pending: true },
       },
     ],
     words: ["meetings", "minutes", "agendas", "council meetings", "ai summaries", "recordings"],
