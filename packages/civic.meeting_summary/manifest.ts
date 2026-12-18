@@ -66,6 +66,11 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       schedule: "*/10 11-12 * * *",
       spreadHubs: true,
       description: "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning",
+      // "Run summaries now" beside its Last run line (2026-12-18, Adam): an
+      // admin can try a source without waiting for the morning, and dev hubs,
+      // whose scheduled jobs may not run, can be tested. Runs only the hub
+      // whose admin pressed it; at most 3 meetings, like a scheduled run.
+      manualRun: { label: "Run summaries now" },
     },
   ],
   pluginSection: {
