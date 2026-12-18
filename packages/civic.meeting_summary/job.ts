@@ -445,7 +445,7 @@ async function fillMissingTranscripts(
 export const meetingSummaryJob: JobRunner = async (input) => {
   // An admin's Run now asks at once; every scheduled run goes through the
   // batch service.
-  const manual = Boolean((input as { manual?: boolean } | undefined)?.manual);
+  const manual = input?.manual === true;
   const ask = manual ? immediateAsk : batchedAsk;
   const resolved = resolveMeetingSummaryConfig(modelName());
   if (resolved.status === "skipped") {
