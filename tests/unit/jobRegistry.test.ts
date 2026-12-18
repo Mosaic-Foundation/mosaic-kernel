@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * vercel.json is regenerated (`npm run jobs:crontab -- --vercel`).
  */
 
-import { JOBS, crontab, internalPath, isPlatformJob, vercelCrons } from "../../src/jobs/registry.js";
+import { JOBS, MANUAL_RUN_GAP_MS, crontab, internalPath, isPlatformJob, manualRunGapMs, vercelCrons } from "../../src/jobs/registry.js";
 import { PLUGIN_IDS } from "../../src/models/hubSettings.js";
 
 const runnersModule = await import("../../src/jobs/runners.js");
@@ -33,6 +33,12 @@ describe("job registry", () => {
       ["news_sync", "Run sync now"],
       ["meeting_summary", "Run summaries now"],
     ]);
+  });
+
+  it("Run now waits five minutes between a hub's runs, Meeting summaries' a day (2026-12-18)", () => {
+    expect(manualRunGapMs(JOBS.find((j) => j.id === "news_sync")!)).toBe(MANUAL_RUN_GAP_MS);
+    expect(MANUAL_RUN_GAP_MS).toBe(5 * 60 * 1000);
+    expect(manualRunGapMs(JOBS.find((j) => j.id === "meeting_summary")!)).toBe(24 * 60 * 60 * 1000);
   });
 
   it("the deadline close (vote_close) runs hourly on every hub; each type's own plugin decides", () => {

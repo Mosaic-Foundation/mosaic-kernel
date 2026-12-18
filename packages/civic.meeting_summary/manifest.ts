@@ -70,7 +70,8 @@ export const MEETING_SUMMARY_MANIFEST = defineManifest({
       // admin can try a source without waiting for the morning, and dev hubs,
       // whose scheduled jobs may not run, can be tested. Runs only the hub
       // whose admin pressed it; at most 3 meetings, like a scheduled run.
-      manualRun: { label: "Run summaries now" },
+      // Once a day per hub: a manual run writes at full price, not batched.
+      manualRun: { label: "Run summaries now", gapHours: 24 },
     },
   ],
   pluginSection: {

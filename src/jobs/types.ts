@@ -17,6 +17,11 @@ export interface JobRunInput {
    * HUB_CRON_ENABLED or the mail guard.
    */
   force: boolean;
+  /**
+   * An admin's "Run now" (registry.ts manualRun). Meeting summaries writes a
+   * manual run's summaries straight away; a scheduled run may batch them.
+   */
+  manual?: boolean;
 }
 
 export type JobRunner = (input: JobRunInput) => Promise<JobOutcome>;

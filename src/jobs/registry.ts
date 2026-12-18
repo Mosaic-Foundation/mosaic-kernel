@@ -48,11 +48,28 @@ interface JobSpecBase {
    * run is costly or must keep its schedule (the digests) leaves it unset.
    * `label` is the button's words ("Run sync now").
    */
-  readonly manualRun?: { readonly label: string };
+  readonly manualRun?: ManualRun;
+}
+
+/**
+ * A job's "Run now". `gapHours`: how long after a hub's manual run before
+ * another; unset, MANUAL_RUN_GAP_MS. Meeting summaries' is 24 (2026-12-18,
+ * Adam): a manual run writes its summaries at full price, the scheduled ones
+ * in a batch at half.
+ */
+export interface ManualRun {
+  readonly label: string;
+  readonly gapHours?: number;
 }
 
 /** How long after a hub's manual run of a job before another (each run can make AI calls). */
 export const MANUAL_RUN_GAP_MS = 5 * 60 * 1000;
+
+/** The wait between a hub's manual runs of `job`. */
+export function manualRunGapMs(job: { readonly manualRun?: ManualRun }): number {
+  const hours = job.manualRun?.gapHours;
+  return typeof hours === "number" && hours > 0 ? hours * 60 * 60 * 1000 : MANUAL_RUN_GAP_MS;
+}
 
 /** A job that runs once per active hub, inside that hub's scope. */
 export interface HubJobSpec extends JobSpecBase {

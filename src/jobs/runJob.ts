@@ -53,7 +53,7 @@ export async function runJobAcrossHubs(
       const started = new Date();
       let outcome: JobOutcome;
       try {
-        outcome = await runner({ now: input.now, force: input.force });
+        outcome = await runner({ now: input.now, force: input.force, ...(input.manual ? { manual: true } : {}) });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         const run = describeJobRun(job.id, null, message);

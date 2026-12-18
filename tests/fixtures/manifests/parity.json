@@ -800,7 +800,8 @@
       "spreadHubs": true,
       "description": "Meeting discovery and summarization, per hub that configured a source, each hub in its own run of the morning",
       "manualRun": {
-        "label": "Run summaries now"
+        "label": "Run summaries now",
+        "gapHours": 24
       }
     },
     {
