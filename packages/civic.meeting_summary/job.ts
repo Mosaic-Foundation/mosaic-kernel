@@ -67,6 +67,9 @@ import {
   type MeetingSummaryProcessState,
 } from "./api.js";
 import { meetingSummaryHost } from "./host.js";
+import { addChannelVideos } from "./connectors/merge.js";
+import { newSpending, transcriptBudget, transcriptFor, type TranscriptSpending } from "./transcriptRequests.js";
+import { youtubeChannelConnector } from "./connectors/youtubeChannel.js";
 import { paced, TRANSCRIPT_GAP_MS } from "./pacing.js";
 import type { BatchedAnswer, BatchedSummaryAsk, BatchedSummaryContext, TranscriptSegment } from "./models.js";
 import { isAiSummaryPending } from "./readiness.js";
@@ -133,6 +136,16 @@ function toAnswer(
 /** A recording's transcript, through the video adapter: one at a time, spaced (./pacing.ts). */
 const fetchYouTubeTranscript = paced(
   (url: string) => meetingSummaryHost.get().adapter("video").transcript(url),
+  TRANSCRIPT_GAP_MS,
+);
+/**
+ * A meeting's transcript by the captions-first ladder (./transcriptRequests.ts,
+ * 0.5.0): a kept one, the video's captions, or, past GENERATE_AFTER_DAYS and
+ * within the month's budget, one the service makes. Paced like the captions.
+ */
+const meetingTranscript = paced(
+  (url: string, daysSinceMeeting: number, spending: TranscriptSpending) =>
+    transcriptFor(url, { daysSinceMeeting, spending }),
   TRANSCRIPT_GAP_MS,
 );
 // The meeting pages, through the hub's fetchers (the grant's `web`), and the
@@ -286,6 +299,34 @@ async function failRun(
 }
 
 /**
+ * A page source's meetings with the hub's YouTube channel read alongside
+ * (./connectors/merge.ts, 2026-12-18): the video never waits on the page.
+ * The channel failing leaves the page's meetings as they were.
+ */
+async function withChannelVideos(
+  winnerId: string,
+  entries: MeetingEntry[],
+  cfg: MeetingSummaryConfig,
+  deps: Parameters<typeof discoverMeetings>[2],
+): Promise<MeetingEntry[]> {
+  const channelId = youtubeChannelConnector.id;
+  if (winnerId === channelId || !isConfigured(channelId, cfg)) return entries;
+  try {
+    const videos = await discoverMeetings(CONNECTORS[channelId], cfg, deps);
+    const merged = addChannelVideos(entries, videos, cfg.type_exclude ?? "");
+    console.log(
+      `[meeting-summary] auto: channel read alongside "${winnerId}": ${merged.attached} video(s) attached, ${merged.added} meeting(s) only on the channel`,
+    );
+    return merged.entries;
+  } catch (err) {
+    console.warn(
+      `[meeting-summary] auto: channel read alongside "${winnerId}" failed (${err instanceof Error ? err.message : "unknown error"})`,
+    );
+    return entries;
+  }
+}
+
+/**
  * Run discovery, honoring "auto".
  *
  * In auto mode each configured connector is tried in AUTO_ORDER and the first
@@ -321,7 +362,7 @@ async function runDiscovery(
       if (entries.length > 0) {
         attempts.push({ id, outcome: `${entries.length} meeting(s)` });
         console.log(`[meeting-summary] auto: "${id}" won with ${entries.length} meeting(s)`);
-        return { entries, connectorId: id, attempts };
+        return { entries: await withChannelVideos(id, entries, cfg, deps), connectorId: id, attempts };
       }
       attempts.push({ id, outcome: "0 meetings" });
       console.warn(`[meeting-summary] auto: "${id}" returned no meetings — trying next`);
@@ -625,6 +666,8 @@ export const meetingSummaryJob: JobRunner = async (input) => {
     };
 
     const perRunCap = maxPerRun();
+    // Made transcripts this run, against the hub's monthly budget (0.5.0).
+    const spending = newSpending(transcriptBudget(setting("transcript_budget")));
     const willAutoPublish = autoPublish();
     const today = todayIso(new Date(), settingsOf("meeting_summary").public("identity.timezone"));
     const graceDays = recordGraceDays();
@@ -694,7 +737,12 @@ export const meetingSummaryJob: JobRunner = async (input) => {
         const summary = await summarizeMeeting(
           entry,
           cfg,
-          { fetchPdf, fetchYouTubeTranscript, callClaude, batch: ask },
+          {
+            fetchPdf,
+            fetchYouTubeTranscript: (url: string) => meetingTranscript(url, waitedDays, spending),
+            callClaude,
+            batch: ask,
+          },
           // Past the grace period, official minutes may go ahead without the
           // video's transcript — flagged, so an admin still decides.
           { allowMissingTranscript: waitedDays > graceDays },
@@ -871,7 +919,13 @@ export const meetingSummaryJob: JobRunner = async (input) => {
           const summary = await summarizeMeeting(
             entry,
             cfg,
-            { fetchPdf, fetchYouTubeTranscript, callClaude, batch: ask },
+            {
+              fetchPdf,
+              fetchYouTubeTranscript: (url: string) =>
+                meetingTranscript(url, daysSinceMeeting(entry.meeting_date, today), spending),
+              callClaude,
+              batch: ask,
+            },
             {
               allowMissingTranscript:
                 daysSinceMeeting(entry.meeting_date, today) > graceDays,
@@ -1094,6 +1148,11 @@ export const meetingSummaryJob: JobRunner = async (input) => {
       failures,
       service_problems: [...serviceProblems],
       transcripts_filled: transcriptFill.filled,
+      transcripts_made: spending.generated.length,
+      transcript_credits_made: spending.generated.reduce((n, g) => n + g.credits, 0),
+      transcript_budget: spending.budget,
+      transcript_month_credits: spending.month_credits,
+      transcripts_over_budget: spending.over_budget.length,
       newest_meeting_date: newestMeeting,
       days_since_newest_meeting: daysSinceNewestMeeting,
       // The hub's thresholds, so describe.ts judges the run by them (2026-10-16).
