@@ -66,6 +66,7 @@
     "hub_settings",
     "job_runs",
     "link_previews",
+    "meeting_transcript_requests",
     "meeting_transcripts",
     "member_about",
     "process_links",
@@ -232,6 +233,11 @@
       "table": "link_previews",
       "rows": "omit",
       "reason": "a cache of other sites' metadata; the next host refetches it"
+    },
+    {
+      "table": "meeting_transcript_requests",
+      "rows": "omit",
+      "reason": "transcripts this host's service account was paid to make from recordings with no captions, and their cost; the next host keeps its own"
     },
     {
       "table": "meeting_transcripts",
@@ -722,6 +728,12 @@
       "kind": "number",
       "min": 7,
       "max": 365
+    },
+    {
+      "key": "plugin.meeting_summary.transcript_budget",
+      "kind": "number",
+      "min": 0,
+      "max": 100000
     },
     {
       "key": "plugin.news_sync.feeds",

@@ -227,6 +227,8 @@ export const KEYS = {
   PLUGIN_MEETING_WIX_FIELDS: "plugin.meeting_summary.wix_fields",
   PLUGIN_MEETING_RECORD_GRACE_DAYS: "plugin.meeting_summary.record_grace_days",
   PLUGIN_MEETING_SOURCE_QUIET_DAYS: "plugin.meeting_summary.source_quiet_days",
+  // Monthly ceiling on transcripts the service makes from audio (0.5.0, 2026-12-18).
+  PLUGIN_MEETING_TRANSCRIPT_BUDGET: "plugin.meeting_summary.transcript_budget",
 
   // Which connector reads the hub's news feed ("wix-cms"), chosen per hub.
   // Added 2026-09-24 with the module rename; it has no env fallback because

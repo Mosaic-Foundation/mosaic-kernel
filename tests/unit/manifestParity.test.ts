@@ -90,6 +90,9 @@
  * script before writing).
  * And (2026-12-18, Meeting summaries 0.4.2): the meeting_summary job gains
  * manualRun ("Run summaries now", gapHours 24). Only that.
+ * And (2026-12-18, Meeting summaries 0.5.0): meeting_transcript_requests joins
+ * HUB_TABLES and the export (omitted), and its panel gains
+ * plugin.meeting_summary.transcript_budget. Only those (diffed by script).
  * And (2026-12-18, the Roundup feature): its plugin id (roundup, last in the
  * Plugins section), roundup_issues (exported) and roundup_marks (omitted),
  * their requirements, its hourly job and its four settings. All additions

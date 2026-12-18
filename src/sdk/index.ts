@@ -282,7 +282,7 @@ export { brokenLinkProblem } from "../jobs/describe.js";
 export type { JobOutcome, JobRunner } from "../jobs/types.js";
 
 // --- src/adapters/video.ts ---------------------------------------------------------------
-export type { TranscriptSegment } from "../adapters/video.js";
+export type { GeneratedTranscript, TranscriptSegment } from "../adapters/video.js";
 
 // --- src/utils/hubTime.ts ----------------------------------------------------------------
 export { resolveTimeZone } from "../utils/hubTime.js";

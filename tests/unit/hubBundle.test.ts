@@ -46,6 +46,8 @@ describe("what leaves", () => {
       "hub_roles",
       "job_runs",
       "link_previews",
+      // Transcripts this host's service account paid to make (Meeting summaries 0.5.0).
+      "meeting_transcript_requests",
       // The day this host's Roundup job last looked; the next host looks again.
       "roundup_marks",
       "sessions",
