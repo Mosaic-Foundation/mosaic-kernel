@@ -1,0 +1,87 @@
+/* The Roundup feature's UI (features/roundup/ui.tsx). */
+
+.roundup-status p {
+  margin: var(--space-1-5) 0;
+}
+
+.roundup-part {
+  margin: var(--space-6) 0 var(--space-4);
+}
+
+.roundup-part h2 {
+  font-size: var(--text-title-size);
+  margin-bottom: var(--space-2);
+}
+
+.roundup-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.roundup-list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.roundup-pill {
+  display: inline-block;
+  font-size: var(--text-small-size);
+  font-weight: 600;
+  padding: 0 var(--space-2);
+  margin-right: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.roundup-until {
+  color: var(--color-text-muted);
+  font-size: var(--text-small-size);
+}
+
+.roundup-join {
+  margin: var(--space-6) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.roundup-join p {
+  margin: 0 0 var(--space-2);
+}
+
+.roundup-admin {
+  margin: var(--space-8) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.roundup-admin h2 {
+  font-size: var(--text-title-size);
+  margin-top: 0;
+}
+
+.roundup-text {
+  width: 100%;
+  font-family: inherit;
+}
+
+.roundup-places {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+}
+
+.roundup-places li {
+  padding: var(--space-1-5) 0;
+}
+
+.roundup-page {
+  padding: var(--space-6);
+}
+
+.roundup-page h1 {
+  margin: 0 0 var(--space-1-5);
+}

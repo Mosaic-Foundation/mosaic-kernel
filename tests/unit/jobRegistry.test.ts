@@ -24,7 +24,7 @@ describe("job registry", () => {
 
   it("covers every job the brief names: both digests, meeting summaries, news sync, the vote close, the export sweep, the sample refresh, the Activity counts, the Fediverse posts", () => {
     expect(JOBS.map((j) => j.id).sort()).toEqual(
-      ["admin_digest", "analytics", "digest", "fediverse", "hub_exports_sweep", "meeting_summary", "news_sync", "sample_refresh", "vote_close"].sort(),
+      ["admin_digest", "analytics", "digest", "fediverse", "hub_exports_sweep", "meeting_summary", "news_sync", "roundup", "sample_refresh", "vote_close"].sort(),
     );
   });
 

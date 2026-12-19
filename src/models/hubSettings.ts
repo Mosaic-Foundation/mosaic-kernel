@@ -263,6 +263,11 @@ export const KEYS = {
   PLUGIN_FEDIVERSE_POST_MODE: "plugin.fediverse.post_mode",
   PLUGIN_FEDIVERSE_HASHTAGS: "plugin.fediverse.hashtags",
   PLUGIN_FEDIVERSE_BLOCKED_SERVERS: "plugin.fediverse.blocked_servers",
+  // Roundup (2026-12-18): how often, which day, the opening line, the places it is shared to. Admin-only.
+  PLUGIN_ROUNDUP_INTERVAL: "plugin.roundup.interval",
+  PLUGIN_ROUNDUP_DAY: "plugin.roundup.day",
+  PLUGIN_ROUNDUP_OPENING: "plugin.roundup.opening",
+  PLUGIN_ROUNDUP_PLACES: "plugin.roundup.places",
 } as const;
 
 export type SettingKey = (typeof KEYS)[keyof typeof KEYS] | string;

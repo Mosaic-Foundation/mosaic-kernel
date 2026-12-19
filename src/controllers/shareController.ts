@@ -3,6 +3,8 @@ import { route } from "../http/route.js";
 import type { Request } from "express";
 import { getEnabledProcess } from "../services/processService.js";
 import { buildShareMeta, parseDetailPath } from "../services/shareMeta.js";
+import { featureShareMeta } from "../plugins/features.js";
+import type { ShareMeta } from "../processes/types.js";
 
 /**
  * GET /share/meta?page=/brief/proc_x — public. The preview a crawler should
@@ -30,8 +32,13 @@ export const handleGetShareMeta = route(async (req, res) => {
   if (!parsed) {
     throw new ValidationError("page must look like /section/id");
   }
-  const process = await getEnabledProcess(parsed.id);
-  const meta = process ? buildShareMeta(path, process) : null;
+  // A feature's own page first (a roundup's, /roundup/<id>), else a process.
+  const own = await featureShareMeta(parsed.section, parsed.id);
+  let meta: ShareMeta | null = own ? { ...own, path: `/${parsed.section}/${parsed.id}` } : null;
+  if (!meta) {
+    const process = await getEnabledProcess(parsed.id);
+    meta = process ? buildShareMeta(path, process) : null;
+  }
   if (!meta) {
     throw new NotFoundError("Not shareable");
   }
