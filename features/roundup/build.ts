@@ -287,7 +287,8 @@ export function parsePlaces(stored: string | null | undefined): Place[] {
 /** The opening line: the hub's own, else a plain one. */
 export function openingLine(stored: string | null | undefined, hubName: string, interval: Interval): string {
   const own = stored?.trim();
-  return own || `Here's what's happening on ${hubName} ${periodWords(interval)}.`;
+  const name = /^the\s/i.test(hubName.trim()) ? hubName.trim() : `the ${hubName.trim()}`;
+  return own || `Here's what's happening ${periodWords(interval)} on ${name}.`;
 }
 
 function partLines(lines: readonly RoundupLine[], timeZone: string, closing: boolean): string[] {
