@@ -133,8 +133,14 @@ describe("the text to paste", () => {
     timeZone: TZ,
   });
 
+  it("names the hub once, without doubling a name that starts with The", () => {
+    expect(openingLine(null, "Floyd Civic Hub", "weekly")).toBe("Here's what's happening this week on the Floyd Civic Hub.");
+    expect(openingLine(null, "The Valley Hub", "monthly")).toBe("Here's what's happening this month on The Valley Hub.");
+    expect(openingLine("  Our own line.  ", "Floyd Civic Hub", "weekly")).toBe("Our own line.");
+  });
+
   it("opens in the hub's voice, lists the first few, and has one link to the page", () => {
-    expect(text.startsWith("Here's what's happening on Floyd Civic Hub this week.")).toBe(true);
+    expect(text.startsWith("Here's what's happening this week on the Floyd Civic Hub.")).toBe(true);
     expect(text).toContain("• Library hours (Vote, until Tue, Dec 22)");
     expect(text).toContain("• and 2 more");
     expect(text).toContain(`See it all and have your say: ${HUB}/roundup/2026-12-17`);
