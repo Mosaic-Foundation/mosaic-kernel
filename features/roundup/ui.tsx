@@ -55,7 +55,7 @@ const roundupUi: FeatureUi = {
         k="plugin.roundup.opening"
         label="Opening line"
         placeholder="Here's what's happening this week on the hub."
-        hint="The first line of the text you paste. Leave it empty and it names your hub: \"Here's what's happening this week on the Floyd Civic Hub.\""
+        hint="The first line of the text you paste. Leave it empty and it names your hub: \"Here's what's happening this week on the [hub name].\""
       />
       <TextAreaField
         f={f}

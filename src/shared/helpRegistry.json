@@ -210,7 +210,7 @@
     "pending": true
   },
   "plugin.roundup.opening": {
-    "text": "The first line of the text you paste. Left empty, it names your hub: \"Here's what's happening this week on the Floyd Civic Hub.\"",
+    "text": "The first line of the text you paste. Left empty, it names your hub: \"Here's what's happening this week on the [hub name].\"",
     "page": "/reference/plugins",
     "anchor": "plugin-roundup-opening",
     "pending": true
