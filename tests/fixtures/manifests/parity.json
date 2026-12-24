@@ -1071,7 +1071,8 @@
       "table": "community_inputs",
       "columns": [
         "is_anonymous",
-        "author_name"
+        "author_name",
+        "reply_to"
       ],
       "owner": "civic.input"
     },

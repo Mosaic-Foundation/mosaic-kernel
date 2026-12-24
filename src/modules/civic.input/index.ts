@@ -52,6 +52,7 @@ function rowToInput(row: InputRow): CommunityInput {
     body: row.body,
     submitted_at: row.submitted_at,
     phase: (row.phase as CommentPhase) ?? null,
+    reply_to: row.reply_to ?? null,
     moderation,
   };
 }
@@ -79,6 +80,8 @@ export async function submitInput(
     /** Real-name snapshot at post time; ignored when is_anonymous. */
     author_name?: string | null;
   },
+  /** The top-level comment this one answers (the caller has checked it). */
+  reply_to?: string | null,
 ): Promise<CommunityInput> {
   if (!body || body.trim().length === 0) {
     throw new ValidationError("Input body cannot be empty", "body_required");
@@ -105,6 +108,7 @@ export async function submitInput(
     is_anonymous: isAnonymous,
     author_name: authorName,
     ...(phase ? { phase } : {}),
+    ...(reply_to ? { reply_to } : {}),
   });
 
   const input = rowToInput(data);
@@ -125,6 +129,9 @@ export async function submitInput(
         body_preview: trimmed.slice(0, BODY_PREVIEW_LEN),
         author_name: authorName,
         is_anonymous: isAnonymous,
+        // The comment it answers, by id only: who wrote that one never goes
+        // on the public event (the digest looks it up).
+        ...(input.reply_to ? { reply_to: input.reply_to } : {}),
       },
     },
   });
@@ -166,6 +173,16 @@ export async function getInputById(
 ): Promise<CommunityInput | undefined> {
   const row = await inputStore.get().findInput(id);
   return row ? rowToInput(row) : undefined;
+}
+
+/**
+ * These comments by id, with author ids and moderation state: for the host
+ * only (the digest's "Replies to you"), never for a public answer. An
+ * unknown id is left out.
+ */
+export async function getInputsByIds(ids: readonly string[]): Promise<CommunityInput[]> {
+  if (ids.length === 0) return [];
+  return (await inputStore.get().findInputs([...new Set(ids)])).map(rowToInput);
 }
 
 /**

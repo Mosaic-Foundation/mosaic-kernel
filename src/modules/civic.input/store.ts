@@ -14,6 +14,7 @@ export interface InputRow {
   body: string;
   submitted_at: string;
   phase: string | null;
+  reply_to?: string | null;
   hidden_at: string | null;
   hidden_by: string | null;
   hidden_reason: string | null;
@@ -29,6 +30,7 @@ export interface NewInput {
   is_anonymous: boolean;
   author_name: string | null;
   phase?: string;
+  reply_to?: string;
 }
 
 /** A comment as the phase reads list it: the columns a list shows. */
@@ -48,6 +50,8 @@ export interface InputStore {
   visibleInPhase(processId: string, phase: string): Promise<PhaseInputRow[]>;
   /** The visible comments on a process whose phase is set and is not this one. */
   countVisibleOutsidePhase(processId: string, phase: string): Promise<number>;
+  /** These comments by id, in no set order; an unknown id is left out (the digest's "Replies to you"). */
+  findInputs(ids: readonly string[]): Promise<InputRow[]>;
   /** One comment by id, or null. */
   findInput(id: string): Promise<InputRow | null>;
   /** Record a hide on a comment and return the row. */

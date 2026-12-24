@@ -97,6 +97,8 @@
  * Plugins section), roundup_issues (exported) and roundup_marks (omitted),
  * their requirements, its hourly job and its four settings. All additions
  * (diffed by script before writing).
+ * And (2026-12-24, replies to comments): community_inputs' requirement gains
+ * reply_to. Only that.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

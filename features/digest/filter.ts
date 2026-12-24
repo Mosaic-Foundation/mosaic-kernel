@@ -44,7 +44,8 @@ export function classifyItemKind(event: DigestEvent): DigestItemKind | null {
  */
 const AFTER_SPACE = Math.max(-1, ...SPACE_PALETTE.kinds.map((k) => k.order)) + 1;
 const DECLARED_ORDER: ReadonlyMap<string, number> = new Map([...DECLARED_FEED_KINDS.keys()].map((k, i) => [k, AFTER_SPACE + i]));
-const kindOrder = (kind: string): number => SPACE_KINDS.get(kind)?.order ?? DECLARED_ORDER.get(kind) ?? 99;
+// "replies-to-you" (service.ts REPLY_KIND) sorts first: it is the reader's own.
+const kindOrder = (kind: string): number => kind === "replies-to-you" ? -1 : SPACE_KINDS.get(kind)?.order ?? DECLARED_ORDER.get(kind) ?? 99;
 
 export function sortDigestItems(items: DigestItem[]): DigestItem[] {
   return [...items].sort((a, b) => {

@@ -23,6 +23,21 @@ export async function inputTargetPhase(id: string): Promise<"proposal" | null> {
   return null;
 }
 
+/**
+ * What a package says about something of its own that takes comments and is
+ * no process: its title, page and who made it, or null when no package owns
+ * the id or the owner does not say.
+ */
+export async function inputTargetInfo(
+  id: string,
+): Promise<{ title: string; path: string; authorId: string | null } | null> {
+  for (const p of live()) {
+    const t = p.server.inputTargets;
+    if (t && (await t.exists(id))) return (await t.describe?.(id)) ?? null;
+  }
+  return null;
+}
+
 /** The development reset: every loaded package empties its own records (mounted or not, on or off). */
 export async function resetPackagesForDev(): Promise<void> {
   for (const p of loadedPackages()) await p.server.dev?.reset?.();

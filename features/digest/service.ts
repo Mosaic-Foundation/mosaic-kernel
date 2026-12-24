@@ -93,6 +93,72 @@ export function buildEditItems(input: {
   return items;
 }
 
+// --- Personal items: "Replies to you" (2026-12-24) ---------------------------
+
+/** The digest row kind for replies to the reader's comments; its own section, first. */
+export const REPLY_KIND = "replies-to-you";
+const REPLY_SECTION = "replies_to_you";
+
+/** One reply in the window, as the host resolved it (who it answers stays server-side). */
+export interface ReplyInWindow {
+  /** The reply's comment id. */
+  id: string;
+  /** Who wrote it ("anonymous" for an anonymous reply). */
+  actor: string;
+  /** Who wrote the comment it answers. */
+  parent_author_id: string;
+  /** The item both are on. */
+  target_id: string;
+  /** Shown name: the author's, or "Someone" for an anonymous reply. */
+  author_label: string;
+  body_preview: string;
+  timestamp: string;
+}
+
+/**
+ * One digest row per item where someone answered THIS user's comments (never
+ * their own replies), however many replies came in the window. Adam
+ * (2026-12-24): no separate email; replies ride the digest at the person's own
+ * frequency, and a reply alone is enough to send it. Pure: the host resolves
+ * the parent authors and the items.
+ */
+export function buildReplyItems(input: {
+  user_id: string;
+  replies: readonly ReplyInWindow[];
+  /** target_id → { title, href (absolute) }. */
+  targets: Record<string, { title: string; href: string }>;
+}): DigestItem[] {
+  const byTarget = new Map<string, ReplyInWindow[]>();
+  for (const r of input.replies) {
+    if (r.parent_author_id !== input.user_id) continue;
+    if (r.actor === input.user_id) continue;
+    if (!input.targets[r.target_id]) continue;
+    const list = byTarget.get(r.target_id) ?? [];
+    list.push(r);
+    byTarget.set(r.target_id, list);
+  }
+  const items: DigestItem[] = [];
+  for (const [targetId, list] of byTarget) {
+    const target = input.targets[targetId]!;
+    const latest = [...list].sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]!;
+    const quote = truncate(latest.body_preview, 140);
+    items.push({
+      kind: REPLY_KIND,
+      color: "generic",
+      title: target.title,
+      pill_label: list.length === 1 ? "Reply to you" : `${list.length} replies to you`,
+      summary:
+        list.length === 1
+          ? `${latest.author_label} replied to your comment: \u201c${quote}\u201d`
+          : `${list.length} new replies to your comments. Latest from ${latest.author_label}: \u201c${quote}\u201d`,
+      action_url: target.href,
+      timestamp: latest.timestamp,
+      thumbnail_url: null,
+    });
+  }
+  return items;
+}
+
 // --- Assembly ---------------------------------------------------------------
 
 /**
@@ -371,10 +437,12 @@ type DigestSection = string;
 
 /** The section a card kind renders under: the space type's palette, else the kind's own declaration (A5). */
 function sectionOf(kind: ActivityKind): DigestSection {
+  if (kind === REPLY_KIND) return REPLY_SECTION;
   return SPACE_KINDS.get(kind)?.section ?? DECLARED_FEED_KINDS.get(kind)?.digest.section ?? SPACE_PALETTE.fallbackSection;
 }
 
 const SECTION_LABELS: Record<string, string> = {
+  [REPLY_SECTION]: "Replies to you",
   ...Object.fromEntries(SPACE_PALETTE.sections.map((x) => [x.key, x.heading])),
   // Declared sections (A5), each with its heading.
   ...Object.fromEntries([...DECLARED_FEED_KINDS.values()].map((k) => [k.digest.section, k.digest.heading])),
@@ -382,6 +450,8 @@ const SECTION_LABELS: Record<string, string> = {
 
 const SECTION_ORDER: DigestSection[] = [
   ...new Set([
+    // What is the reader's own comes first.
+    REPLY_SECTION,
     ...SPACE_PALETTE.sections.filter((x) => !x.last).map((x) => x.key),
     // Declared sections (A5), in load order, before the space type's last ones.
     ...[...DECLARED_FEED_KINDS.values()].map((k) => k.digest.section),

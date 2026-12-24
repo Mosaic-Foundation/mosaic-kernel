@@ -66,9 +66,16 @@ export interface PluginServer {
    * Comments on something of its own that is not a process (kernel step 3):
    * a proposal takes comments before it becomes a vote. The kernel's comment
    * routes ask `exists(id)` for an id that is no process, and file the
-   * comment under `phase`.
+   * comment under `phase`. `describe(id)`, when given, says what the item is
+   * called, its page and who made it: the comment list marks that person's
+   * comments "Author", and the digest links "Replies to you" to the page
+   * (2026-12-24). A package without it still takes comments and replies.
    */
-  inputTargets?: { phase: "proposal"; exists(id: string): Promise<boolean> };
+  inputTargets?: {
+    phase: "proposal";
+    exists(id: string): Promise<boolean>;
+    describe?(id: string): Promise<{ title: string; path: string; authorId: string | null } | null>;
+  };
   /**
    * What is wrong with a value of one of its own settings (`plugin.<id>.*`),
    * or null, checked on save after the kernel's check of the field's kind

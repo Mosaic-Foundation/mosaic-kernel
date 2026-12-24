@@ -103,7 +103,7 @@ export const CORE_REQUIREMENTS: SchemaRequirement[] = [
   { table: "plugin_catalog", columns: ["package", "version", "hash", "display_name", "plugin", "process_type", "capabilities", "conformance", "status", "approved_by", "approved_at"], owner: "plugins" },
   // The provider's inbox (20261015000000; the kernel's since step 4, services/providerInbox).
   { table: "platform_feedback", columns: ["source_hub_id", "source_feedback_id", "stream", "origin", "message", "contact_ok", "contact_email", "status", "github_issue_url", "fixed_notified_at"], owner: "services/providerInbox" },
-  { table: "community_inputs", columns: ["is_anonymous", "author_name"], owner: "civic.input" },
+  { table: "community_inputs", columns: ["is_anonymous", "author_name", "reply_to"], owner: "civic.input" },
   { table: "process_reviews", columns: ["coc_flags"], owner: "civic.review" },
   { table: "review_turns", owner: "civic.review" },
   { table: "proposal_drafts", columns: ["links"], owner: "civic.drafts" },
