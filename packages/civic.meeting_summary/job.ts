@@ -805,10 +805,12 @@ export const meetingSummaryJob: JobRunner = async (input) => {
             meeting_date: entry.meeting_date,
             meeting_title: entry.meeting_title,
             reason: err.message,
+            ...(err.detail ? { detail: err.detail.slice(0, 300) } : {}),
             days_since_meeting: waitedDays,
           });
           console.log(
-            `[meeting-summary] waiting source_id=${entry.source_id} (${waitedDays}d since meeting): ${err.message}`,
+            `[meeting-summary] waiting source_id=${entry.source_id} (${waitedDays}d since meeting): ${err.message}` +
+              (err.detail ? ` (${err.detail})` : ""),
           );
           continue;
         }

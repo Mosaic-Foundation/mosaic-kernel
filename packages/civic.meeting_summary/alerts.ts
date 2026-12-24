@@ -70,6 +70,13 @@ export interface WaitingMeeting {
   meeting_date: string;
   meeting_title: string;
   reason: string;
+  /**
+   * The service's own words for why (a transcript service's answer), kept in
+   * the run's details for whoever debugs it; never put in an admin's mail.
+   * Added 2026-12-24: Floyd's Dec 15 meeting waited a week with only "Waiting
+   * for the video's transcript" to go on.
+   */
+  detail?: string;
   days_since_meeting: number;
 }
 
