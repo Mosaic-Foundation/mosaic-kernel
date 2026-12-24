@@ -27,12 +27,29 @@ interface AuditException {
   reason: string;
   /** YYYY-MM-DD. From this date the exception no longer applies. */
   until: string;
+  /** Which audit it is for: "backend" (this folder) or "ui"; both when left out. */
+  only?: "backend" | "ui";
 }
 
 // None right now. GHSA-fc5q-39xc-vjpf (picomatch <=4.0.7, via vite and vitest)
 // was excepted from 2026-11-17 to 2026-11-18, when npm audit stopped matching
 // it against picomatch 4.0.7 (the installed version), so it was deleted here.
-const EXCEPTIONS: AuditException[] = [];
+//
+// 2026-12-24: three advisories in cheerio's own dependencies. cheerio 1.2.0 is
+// the newest and asks for domutils ^3 and parse5 ^7; the fixed versions are
+// domutils 4.1 and parse5 8.1, majors cheerio has not moved to, so an
+// override would run it on parsers it was never tested with (link previews,
+// News Sync and meeting summaries read pages with it). All three are slowness
+// on a hostile, very large or deeply nested page, never code running. Until
+// cheerio moves, or the date, whichever is first. (es-toolkit's advisory the
+// same day is fixed by an `overrides` entry: 1.54.0 is a minor release.)
+const CHEERIO_DEPS = "cheerio 1.2.0 (newest) pins the major below the fix; slowness on a hostile page only, never code execution";
+const EXCEPTIONS: AuditException[] = [
+  { id: "GHSA-42h4-gpjh-8xhf", reason: `domutils: ${CHEERIO_DEPS}`, until: "2027-01-31", only: "backend" },
+  { id: "GHSA-67qx-9g9r-35qr", reason: `domutils: ${CHEERIO_DEPS}`, until: "2027-01-31", only: "backend" },
+  // In the UI it comes with jsdom, which only the UI's unit tests run.
+  { id: "GHSA-wp8c-jm64-5g84", reason: `parse5: ${CHEERIO_DEPS}; in the UI, jsdom (tests only)`, until: "2027-01-31" },
+];
 
 const BLOCKING = new Set(["high", "critical"]);
 
@@ -69,8 +86,10 @@ for (const vuln of Object.values(report.vulnerabilities ?? {})) {
 }
 
 const ghsa = (a: Advisory) => a.url?.split("/").pop() ?? "";
-const active = EXCEPTIONS.filter((e) => e.until > today);
-const expired = EXCEPTIONS.filter((e) => e.until <= today);
+const which = path.basename(dir) === "ui" ? "ui" : "backend";
+const mine = EXCEPTIONS.filter((e) => !e.only || e.only === which);
+const active = mine.filter((e) => e.until > today);
+const expired = mine.filter((e) => e.until <= today);
 
 const failures: string[] = [];
 const excused: string[] = [];
