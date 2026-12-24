@@ -3,12 +3,14 @@
 // you haven't taken part in yet, or for stopping. What's new on the things you
 // follow comes in your digest under "Things you follow". Signed-in only.
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { getFollow, setFollow } from "../services/api";
-import { useAuth } from "../context/authState";
+import { AuthContext } from "../context/authState";
 
 export default function FollowButton({ processId }: { processId: string }) {
-  const { actorId } = useAuth();
+  // Read the context directly: the share row is also drawn where there is no
+  // sign-in context (link previews, tests), and there the button just hides.
+  const actorId = useContext(AuthContext)?.actorId ?? null;
   const [following, setFollowing] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
