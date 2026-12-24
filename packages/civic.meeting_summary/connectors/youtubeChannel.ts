@@ -277,6 +277,8 @@ function isoDate(year: number, month: number, day: number): string | null {
  * stable meeting name.
  *
  *   "Floyd County BOS Meeting 04/14/2026 - 3"                     → "Floyd County BOS Meeting"
+ *   "Floyd County Board of Supervisors Regular Meeting 2 12/15/2026"
+ *                                       → "Floyd County Board of Supervisors Regular Meeting"
  *   "City Council Regular Meeting - 12-08-2026 - City of Vallejo" → "City Council Regular Meeting"
  *
  * When the date follows the meeting's name, the name is what comes before
@@ -297,7 +299,11 @@ export function cleanMeetingTitle(title: string): string {
       // trailing part markers: "- 2", "-2", "Part 2", "(2)"
       .replace(/[\s\-–—]*\bpart\s*\d+\b/gi, " ")
       .replace(/[\s]*[-–—][\s]*\d+\s*$/g, " ")
-      .replace(/\(\s*\d+\s*\)\s*$/g, " "),
+      .replace(/\(\s*\d+\s*\)\s*$/g, " ")
+      // a part number right after the meeting's own word, before the date:
+      // Floyd's "Board of Supervisors Regular Meeting 2 12/15/2026" is part 2
+      // of "Regular Meeting 12/15/2026" (2026-12-24)
+      .replace(/\b(meeting|session|workshop|hearing)\s*#?\s*\d{1,2}\s*$/gi, "$1"),
   );
 }
 

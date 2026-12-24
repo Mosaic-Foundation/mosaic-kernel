@@ -141,6 +141,24 @@ describe("youtubeChannel — title cleaning", () => {
     expect(cleanMeetingTitle("Floyd County BOS Meeting 04/14/2026 - 3")).toBe("Floyd County BOS Meeting");
     expect(cleanMeetingTitle("BOS Meeting 04/14/2026 Part 2")).toBe("BOS Meeting");
   });
+  it("strips a part number between the meeting's name and its date", () => {
+    expect(cleanMeetingTitle("Floyd County Board of Supervisors Regular Meeting 2 12/15/2026")).toBe(
+      "Floyd County Board of Supervisors Regular Meeting",
+    );
+    expect(cleanMeetingTitle("Budget Work Session #3 12/15/2026")).toBe("Budget Work Session");
+    // A number that names the body, not a part, stays.
+    expect(cleanMeetingTitle("District 2 Town Hall 12/15/2026")).toBe("District 2 Town Hall");
+  });
+  it("puts a live stream's restarted part with its first part (Floyd, Dec 15 2026)", () => {
+    const videos: FeedVideo[] = [
+      { video_id: "Wo0QwyFgkos", title: "Floyd County Board of Supervisors Regular Meeting 2 12/15/2026", published: "2026-12-15T19:40:00+00:00", feed_index: 0 },
+      { video_id: "aaaaaaaaaaa", title: "Floyd County Board of Supervisors Regular Meeting 12/15/2026", published: "2026-12-15T13:00:00+00:00", feed_index: 1 },
+    ];
+    const meetings = groupVideosIntoMeetings(videos, { channel_id: CHANNEL, title_filter: "" });
+    expect(meetings).toHaveLength(1);
+    expect(meetings[0].source_video_url).toBe("https://www.youtube.com/watch?v=aaaaaaaaaaa");
+    expect(meetings[0].additional_video_urls).toEqual(["https://www.youtube.com/watch?v=Wo0QwyFgkos"]);
+  });
   it("gives every part of one meeting the same cleaned title", () => {
     const parts = [
       "Floyd County Board of Supervisors Meeting 04/14/2026",
