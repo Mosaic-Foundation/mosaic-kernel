@@ -41,6 +41,9 @@ const BEFORE: string[] = JSON.parse(readFileSync(join(here, "../fixtures/plugins
 
 /** Added on purpose since e92804c, each with why. */
 const ADDED: Record<string, string> = {
+  // Following (2026-12-24): whether you follow an item, and your own Follow / Unfollow.
+  "GET /process/:id/follow": "Whether the signed-in person follows this item (made, supported, commented, or chose to)",
+  "PUT /process/:id/follow": "A person's own Follow or Unfollow on an item",
   // Meeting transcripts (2026-12-17, Meeting summaries 0.4.0): read and search what was said.
   "GET /meeting-summary/search": "Every published meeting where a phrase was said, with each moment's time",
   "GET /meeting-summary/:id/transcript": "A published meeting's transcript, once kept",

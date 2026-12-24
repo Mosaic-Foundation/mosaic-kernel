@@ -103,8 +103,8 @@ export interface DigestAssemblyInput {
   hub: DigestHubContext;
   /**
    * Items built for THIS user rather than from the public event stream —
-   * today: "a project you support was edited" (see buildEditItems). They
-   * ride the same sections/sort as everything else.
+   * "Replies to you" and "Things you follow" (buildReplyItems,
+   * buildFollowItems). Each comes first, in its own section.
    */
   personal_items?: DigestItem[];
   /**

@@ -123,8 +123,9 @@ describe("export manifest", () => {
     // 70 since 20261218043000: meeting_transcript_requests (Meeting summaries 0.5.0, hub data, omitted).
     // 72 since 20261218060000 (the Roundup feature): roundup_issues (hub
     // data, exported) and roundup_marks (hub data, omitted).
-    expect(schema.tables.size).toBe(72);
-    expect(schema.withHubId.size).toBe(58);
+    // 73 since 20261225010000 (following): follow_choices (hub data, exported).
+    expect(schema.tables.size).toBe(73);
+    expect(schema.withHubId.size).toBe(59);
     expect(schema.tables.has("hubs")).toBe(true);
     expect(schema.withHubId.has("hubs")).toBe(false);
   });

@@ -62,6 +62,7 @@ export const HOST_TABLES = [
   "ai_usage",
   "community_inputs",
   "events",
+  "follow_choices",
   "hub_admin_audit_log",
   "hub_invites",
   "hub_plugins",

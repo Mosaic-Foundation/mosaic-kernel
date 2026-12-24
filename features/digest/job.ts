@@ -23,6 +23,7 @@ import {
   getEventsSince,
   getHiddenProcessIds,
   getInputsByIds,
+  followersOf,
   getProcess,
   getSettingSync,
   hourInZone,
@@ -39,7 +40,14 @@ import {
   type CivicEvent,
   type JobRunner,
 } from "../../src/sdk/index.js";
-import { assembleDigestForUser, buildEditItems, buildReplyItems, type ReplyInWindow } from "./service.js";
+import {
+  assembleDigestForUser,
+  buildFollowItems,
+  buildReplyItems,
+  type FollowedActivity,
+  type ReplyInWindow,
+} from "./service.js";
+import { isSubstantiveEdit } from "../../src/shared/substantiveEdit.js";
 import type { DigestEvent, DigestHubContext } from "./models.js";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -253,44 +261,13 @@ export const digestJob: JobRunner = async (input) => {
       }
     }
 
-    // Edited processes in the window → who supports them (the type's own
-    // listSupporters, resolved once per run), for the personal "a project
-    // you support was edited" digest line. Only types that opt into edits
-    // ever produce these events, so this is empty on most runs.
-    const editSupporters: Record<string, Set<string>> = {};
-    const editProcesses: Record<string, { title: string; href: string }> = {};
-    {
-      const editedIds = new Set<string>();
-      for (const e of allRecent) {
-        const edit = (e.data as { edit?: { changed_fields?: unknown } } | null)?.edit;
-        if (e.process_id && edit && Array.isArray(edit.changed_fields) && edit.changed_fields.length) {
-          editedIds.add(e.process_id);
-        }
-      }
-      for (const id of editedIds) {
-        if (hiddenProcessIds.has(id)) continue;
-        try {
-          const proc = await getProcess(id);
-          const handler = proc ? registry.handler(proc.definition.type) : undefined;
-          if (!proc || !handler?.listSupporters) continue;
-          editSupporters[id] = new Set(await handler.listSupporters(id));
-          editProcesses[id] = {
-            title: proc.title,
-            href: `${uiBase}${registry.detailPath(proc.definition.type, id)}`,
-          };
-        } catch (err) {
-          console.warn(`[digest] supporter lookup failed for ${id}: ${err instanceof Error ? err.message : err}`);
-        }
-      }
-    }
-
     // Replies in the window (2026-12-24) → whose comment each answers, for
     // the personal "Replies to you" rows. The public event names only the
     // comment replied to; its author is read here, server-side. A reply or a
     // comment an admin has hidden since is left out, and so is an item that
     // is archived or held back.
     const repliesByRecorded: Array<{ recorded_at: string; reply: ReplyInWindow }> = [];
-    const replyTargets: Record<string, { title: string; href: string }> = {};
+    const itemTargets: Record<string, { title: string; href: string }> = {};
     {
       const replyEvents = allRecent.filter((e) => {
         const c = (e.data as { comment?: { reply_to?: unknown } } | null)?.comment;
@@ -310,10 +287,10 @@ export const digestJob: JobRunner = async (input) => {
             if (!reply || !parent || !parent.author_id) continue;
             if (reply.moderation?.hidden || parent.moderation?.hidden) continue;
             if (hiddenProcessIds.has(reply.process_id)) continue;
-            if (!(reply.process_id in replyTargets)) {
+            if (!(reply.process_id in itemTargets)) {
               const target = await describeCommentTarget(reply.process_id);
               if (!target) continue;
-              replyTargets[reply.process_id] = { title: target.title, href: `${uiBase}${target.path}` };
+              itemTargets[reply.process_id] = { title: target.title, href: `${uiBase}${target.path}` };
             }
             repliesByRecorded.push({
               recorded_at: e.recorded_at,
@@ -331,6 +308,58 @@ export const digestJob: JobRunner = async (input) => {
         } catch (err) {
           console.warn(`[digest] reply lookup failed: ${err instanceof Error ? err.message : err}`);
         }
+      }
+    }
+
+    // Things people follow (2026-12-24): new comments, replies and edits in
+    // the window, on items someone follows (src/services/follows.ts: what
+    // they made, supported, joined or commented on, and their own Follow /
+    // Unfollow). This replaces the old "a project you support was edited"
+    // line: supporters follow what they support. Hidden comments and items
+    // that are archived or held back are left out.
+    const followActivity: Array<{ recorded_at: string; activity: FollowedActivity }> = [];
+    let followers: Map<string, Set<string>> = new Map();
+    {
+      try {
+        const commentEvents = allRecent.filter(
+          (e) => e.event_type === "civic.process.comment_added" && typeof (e.data as { comment?: { id?: unknown } } | null)?.comment?.id === "string",
+        );
+        const commentIds = commentEvents.map((e) => (e.data as { comment: { id: string } }).comment.id);
+        const firstRows = await getInputsByIds(commentIds);
+        const parentIds = firstRows.flatMap((r) => (r.reply_to ? [r.reply_to] : []));
+        const rows = new Map([...firstRows, ...(await getInputsByIds(parentIds))].map((r) => [r.id, r]));
+        for (const e of commentEvents) {
+          const row = rows.get((e.data as { comment: { id: string } }).comment.id);
+          if (!row || row.moderation?.hidden || hiddenProcessIds.has(row.process_id)) continue;
+          followActivity.push({
+            recorded_at: e.recorded_at,
+            activity: {
+              target_id: row.process_id,
+              what: "comment",
+              actor: row.author_id,
+              timestamp: e.timestamp,
+              answers: row.reply_to ? rows.get(row.reply_to)?.author_id ?? null : null,
+            },
+          });
+        }
+        for (const e of allRecent) {
+          if (e.event_type !== "civic.process.updated" || !e.process_id || hiddenProcessIds.has(e.process_id)) continue;
+          const edit = (e.data as { edit?: Parameters<typeof isSubstantiveEdit>[0] } | null)?.edit;
+          if (!edit || !isSubstantiveEdit(edit)) continue;
+          followActivity.push({
+            recorded_at: e.recorded_at,
+            activity: { target_id: e.process_id, what: "edit", actor: e.actor ?? "", timestamp: e.timestamp },
+          });
+        }
+        const targetIds = [...new Set(followActivity.map((f) => f.activity.target_id))];
+        for (const id of targetIds) {
+          if (id in itemTargets) continue;
+          const target = await describeCommentTarget(id);
+          if (target) itemTargets[id] = { title: target.title, href: `${uiBase}${target.path}` };
+        }
+        followers = await followersOf(targetIds.filter((id) => id in itemTargets));
+      } catch (err) {
+        console.warn(`[digest] following lookup failed: ${err instanceof Error ? err.message : err}`);
       }
     }
 
@@ -392,19 +421,19 @@ export const digestJob: JobRunner = async (input) => {
           events: windowEvents,
           hub,
           since,
-          personal_items: buildEditItems({
-            user_id: user.id,
-            events: recordedAfter(allRecent, since)
-              .map((e) => ({ ...toDigestEvent(e, uiBase), actor: e.actor })),
-            supporters: editSupporters,
-            processes: editProcesses,
-          }).concat(
-            buildReplyItems({
+          personal_items: [
+            ...buildReplyItems({
               user_id: user.id,
               replies: recordedAfter(repliesByRecorded, since).map((r) => r.reply),
-              targets: replyTargets,
+              targets: itemTargets,
             }),
-          ),
+            ...buildFollowItems({
+              user_id: user.id,
+              activity: recordedAfter(followActivity, since).map((f) => f.activity),
+              followers,
+              targets: itemTargets,
+            }),
+          ],
           process_titles: processTitles,
           process_thumbnails: processThumbnails,
           result_line: (type, data) => registry.handler(type)?.resultLine?.(data),

@@ -104,6 +104,8 @@ export const CORE_REQUIREMENTS: SchemaRequirement[] = [
   // The provider's inbox (20261015000000; the kernel's since step 4, services/providerInbox).
   { table: "platform_feedback", columns: ["source_hub_id", "source_feedback_id", "stream", "origin", "message", "contact_ok", "contact_email", "status", "github_issue_url", "fixed_notified_at"], owner: "services/providerInbox" },
   { table: "community_inputs", columns: ["is_anonymous", "author_name", "reply_to"], owner: "civic.input" },
+  // A person's own Follow / Unfollow on an item (20261225010000, following).
+  { table: "follow_choices", columns: ["hub_id", "user_id", "target_id", "following", "updated_at"], owner: "services/follows" },
   { table: "process_reviews", columns: ["coc_flags"], owner: "civic.review" },
   { table: "review_turns", owner: "civic.review" },
   { table: "proposal_drafts", columns: ["links"], owner: "civic.drafts" },
@@ -150,6 +152,8 @@ const HOST_EXPORTS: readonly ExportManifestEntry[] = [
   { table: "ai_usage", rows: "omit", reason: "an operational record of paid model calls, for this host's daily budget" },
   { table: "community_inputs", rows: "export" },
   { table: "events", rows: "export" },
+  // A member's own Follow / Unfollow choices move with their account (20261225010000).
+  { table: "follow_choices", rows: "export" },
   { table: "hub_admin_audit_log", rows: "export" },
   { table: "hub_invites", rows: "export" },
   { table: "hub_plugins", rows: "omit", reason: "which packages this host's catalog let the hub install; a new hub row records every approved package of the host it lands on, and the plugin switches travel in hub_settings (ADR-014)" },

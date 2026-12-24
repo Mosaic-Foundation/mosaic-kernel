@@ -315,9 +315,9 @@ export async function applyEdit(
   });
 
   // No immediate email (Adam, 2026-09-03: not "every time any little edit
-  // has been made"). Supporters who take the digest get ONE line per edited
-  // project in their next digest — see the digest feature's buildEditItems (features/digest/service.ts), which
-  // reads the same event and the handler's listSupporters.
+  // has been made"). Everyone who follows the item (its supporters among
+  // them) gets ONE line for it in their next digest — the digest feature's
+  // buildFollowItems (features/digest/service.ts), which reads this event.
 
   return changes;
 }

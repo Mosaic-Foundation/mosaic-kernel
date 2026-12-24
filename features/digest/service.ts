@@ -36,63 +36,6 @@ import type {
   DigestItem,
 } from "./models.js";
 
-// --- Personal items: "a project you support was edited" ---------------------
-
-/**
- * One digest row per edited process THIS user supports (never the editor
- * themself), however many edits it had in the window. Adam (2026-09-03):
- * no per-edit emails — "I don't want an email firing to everyone who has
- * engaged with a project every time any little edit has been made." The
- * page carries the full history; the digest carries one line, at the
- * user's own cadence. Pure: the host prefetches supporters and titles.
- */
-export function buildEditItems(input: {
-  user_id: string;
-  events: DigestEvent[];
-  /** process_id → user ids who support it (from the type's listSupporters). */
-  supporters: Record<string, ReadonlySet<string> | string[]>;
-  /** process_id → { title, href (absolute, without #edits) }. */
-  processes: Record<string, { title: string; href: string }>;
-}): DigestItem[] {
-  const byProcess = new Map<string, { count: number; latest: string; editors: Set<string> }>();
-  for (const e of input.events) {
-    if (e.event_type !== "civic.process.updated") continue;
-    const edit = (e.data as { edit?: { changed_fields?: unknown; previous?: Record<string, unknown>; current?: Record<string, unknown> } } | null)?.edit;
-    if (!edit || !isSubstantiveEdit(edit)) continue;
-    const actor = typeof (e as { actor?: unknown }).actor === "string" ? ((e as { actor?: string }).actor as string) : "";
-    const cur = byProcess.get(e.process_id) ?? { count: 0, latest: e.timestamp, editors: new Set<string>() };
-    cur.count += 1;
-    if (e.timestamp > cur.latest) cur.latest = e.timestamp;
-    if (actor) cur.editors.add(actor);
-    byProcess.set(e.process_id, cur);
-  }
-  const items: DigestItem[] = [];
-  for (const [processId, agg] of byProcess) {
-    const supporters = input.supporters[processId];
-    const isSupporter = supporters
-      ? Array.isArray(supporters) ? supporters.includes(input.user_id) : supporters.has(input.user_id)
-      : false;
-    if (!isSupporter) continue;
-    if (agg.editors.size === 1 && agg.editors.has(input.user_id)) continue;
-    const proc = input.processes[processId];
-    if (!proc) continue;
-    items.push({
-      kind: "project-updated",
-      color: "project",
-      title: proc.title,
-      pill_label: "You support this · edited",
-      summary:
-        agg.count === 1
-          ? "A project you support was edited. Every change is kept on the page — see what changed."
-          : `A project you support was edited ${agg.count} times. Every change is kept on the page — see what changed.`,
-      action_url: `${proc.href}#edits`,
-      timestamp: agg.latest,
-      thumbnail_url: null,
-    });
-  }
-  return items;
-}
-
 // --- Personal items: "Replies to you" (2026-12-24) ---------------------------
 
 /** The digest row kind for replies to the reader's comments; its own section, first. */
@@ -153,6 +96,71 @@ export function buildReplyItems(input: {
           : `${list.length} new replies to your comments. Latest from ${latest.author_label}: \u201c${quote}\u201d`,
       action_url: target.href,
       timestamp: latest.timestamp,
+      thumbnail_url: null,
+    });
+  }
+  return items;
+}
+
+// --- Personal items: "Things you follow" (2026-12-24) -------------------------
+
+/** The digest row kind for activity on things the reader follows; its own section, after replies. */
+export const FOLLOW_KIND = "things-you-follow";
+const FOLLOW_SECTION = "things_you_follow";
+
+/** Something new on an item, as the host read it from the window's events. */
+export interface FollowedActivity {
+  target_id: string;
+  what: "comment" | "edit";
+  actor: string;
+  timestamp: string;
+  /** For a reply: who wrote the comment it answers (that person hears of it under "Replies to you"). */
+  answers?: string | null;
+}
+
+/**
+ * One row per item THIS user follows that has something new from someone
+ * else: new comments and replies, and edits. One line however much happened,
+ * at the person's own frequency, never an email of its own (Adam 2026-09-03 on
+ * edits, 2026-12-24 on following). What the digest already lists for everyone
+ * (a vote opening, results) is not repeated here. A reply to the reader's own
+ * comment is left to "Replies to you".
+ */
+export function buildFollowItems(input: {
+  user_id: string;
+  activity: readonly FollowedActivity[];
+  /** target_id → who follows it (src/services/follows.ts). */
+  followers: ReadonlyMap<string, ReadonlySet<string>>;
+  /** target_id → { title, href (absolute) }. */
+  targets: Record<string, { title: string; href: string }>;
+}): DigestItem[] {
+  const byTarget = new Map<string, { comments: number; edits: number; latest: string }>();
+  for (const a of input.activity) {
+    if (a.actor === input.user_id) continue;
+    if (a.answers === input.user_id) continue;
+    if (!input.followers.get(a.target_id)?.has(input.user_id)) continue;
+    if (!input.targets[a.target_id]) continue;
+    const cur = byTarget.get(a.target_id) ?? { comments: 0, edits: 0, latest: a.timestamp };
+    if (a.what === "comment") cur.comments += 1;
+    else cur.edits += 1;
+    if (a.timestamp > cur.latest) cur.latest = a.timestamp;
+    byTarget.set(a.target_id, cur);
+  }
+  const items: DigestItem[] = [];
+  for (const [targetId, agg] of byTarget) {
+    const target = input.targets[targetId]!;
+    const parts: string[] = [];
+    if (agg.comments) parts.push(agg.comments === 1 ? "1 new comment" : `${agg.comments} new comments`);
+    if (agg.edits) parts.push(agg.edits === 1 ? "it was edited" : `it was edited ${agg.edits} times`);
+    const sentence = parts.join(", and ");
+    items.push({
+      kind: FOLLOW_KIND,
+      color: "generic",
+      title: target.title,
+      pill_label: "Following",
+      summary: `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.${agg.edits ? " Every change is kept on the page." : ""}`,
+      action_url: agg.comments ? target.href : `${target.href}#edits`,
+      timestamp: agg.latest,
       thumbnail_url: null,
     });
   }
@@ -438,11 +446,13 @@ type DigestSection = string;
 /** The section a card kind renders under: the space type's palette, else the kind's own declaration (A5). */
 function sectionOf(kind: ActivityKind): DigestSection {
   if (kind === REPLY_KIND) return REPLY_SECTION;
+  if (kind === FOLLOW_KIND) return FOLLOW_SECTION;
   return SPACE_KINDS.get(kind)?.section ?? DECLARED_FEED_KINDS.get(kind)?.digest.section ?? SPACE_PALETTE.fallbackSection;
 }
 
 const SECTION_LABELS: Record<string, string> = {
   [REPLY_SECTION]: "Replies to you",
+  [FOLLOW_SECTION]: "Things you follow",
   ...Object.fromEntries(SPACE_PALETTE.sections.map((x) => [x.key, x.heading])),
   // Declared sections (A5), each with its heading.
   ...Object.fromEntries([...DECLARED_FEED_KINDS.values()].map((k) => [k.digest.section, k.digest.heading])),
@@ -452,6 +462,7 @@ const SECTION_ORDER: DigestSection[] = [
   ...new Set([
     // What is the reader's own comes first.
     REPLY_SECTION,
+    FOLLOW_SECTION,
     ...SPACE_PALETTE.sections.filter((x) => !x.last).map((x) => x.key),
     // Declared sections (A5), in load order, before the space type's last ones.
     ...[...DECLARED_FEED_KINDS.values()].map((k) => k.digest.section),
