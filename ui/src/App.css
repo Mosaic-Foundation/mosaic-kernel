@@ -2878,15 +2878,63 @@
 /* --- Replies (2026-12-24) ----------------------------------------------
    One level deep, indented under the comment they answer with a thin rule
    on the left, so a thread reads as one conversation on a phone too. */
+/* A little colour in the comments (Adam, 2026-12-24: "subtle nice
+ * colour"), in the hub's own accent so it fits every space and item type:
+ * a top comment wears the feed's edge, the reply thread line takes the same
+ * hue, and the item author's words sit on a faint tint. */
+.community-input-panel .input-item:not(.input-item-reply) {
+  border-left: var(--card-accent-width) solid var(--type-generic-fg);
+}
+
+.community-input-panel .input-item-by-author {
+  background: color-mix(in srgb, var(--type-generic-bg) 55%, var(--card-bg));
+}
+
 .input-replies {
   margin: var(--space-2) 0 0 var(--space-6);
   padding-left: var(--space-3);
-  border-left: var(--border-width) solid var(--color-border-subtle);
+  border-left: var(--card-accent-width) solid var(--type-generic-bg);
 }
 
 .input-replies-more {
   display: block;
   margin-top: var(--space-2);
+}
+
+.input-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.input-reply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-target);
+  min-width: var(--tap-target);
+  padding: var(--space-1) var(--space-2);
+  /* A full-size tap target that doesn't make the byline row taller. */
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-end: calc(-1 * var(--space-2));
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  color: var(--type-generic-fg);
+  cursor: pointer;
+}
+
+.input-reply-btn:hover {
+  color: var(--color-link-hover);
+  background: var(--color-surface-hover);
+}
+
+.input-reply-btn:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
 }
 
 .input-reply-form {

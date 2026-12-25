@@ -28,22 +28,12 @@ import { useRequireAuth } from "../hooks/useRequireAuth";
 import AuthModal from "./AuthModal";
 import { commentsOpen, onCommentsOpenChange, onInputAdded } from "../services/inputEvents";
 import ReplyForm from "./ReplyForm";
+import { commentTime, commentTimeFull } from "../utils/commentTime";
 import { useHub } from "../config/hub";
 
 interface Props {
   processId: string;
   config?: CommunityInputConfig;
-}
-
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
 }
 
 /** Replies shown under a comment before "Show N more replies" (2026-12-24). */
@@ -163,11 +153,11 @@ export default function CommunityInputPanel({ processId, config }: Props) {
 
   // One comment or reply: its body (or the tombstone), the admin's view of a
   // hidden one, and the byline with Reply and the admin's Hide.
-  function renderComment(input: CommunityInput, onReply?: () => void) {
+  function renderComment(input: CommunityInput, onReply?: () => void, replyCount = 0) {
     const hidden = !!input.moderation?.hidden;
     return (
             <div
-              className={`input-item${hidden ? " input-item-hidden" : ""}${input.reply_to ? " input-item-reply" : ""}`}
+              className={`input-item${hidden ? " input-item-hidden" : ""}${input.reply_to ? " input-item-reply" : ""}${input.author_is_creator && !hidden ? " input-item-by-author" : ""}`}
             >
               {hidden ? (
                 <p className="input-tombstone">
@@ -208,6 +198,7 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                 </div>
               )}
 
+              <div className="input-meta-row">
               <span className="input-meta">
                 {/* Byline goes through <Creator> like every other surface,
                     so the Admin badge and the office pill stay identical
@@ -232,15 +223,10 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                 {isAdmin && input.is_anonymous && input.author_id && (
                   <span className="input-admin-meta"> ({input.author_id})</span>
                 )}
-                &middot; {formatRelativeTime(input.submitted_at)}
-                {onReply && (
-                  <>
-                    {" · "}
-                    <button type="button" className="input-admin-link input-reply-link" onClick={onReply}>
-                      Reply
-                    </button>
-                  </>
-                )}
+                &middot;{" "}
+                <time dateTime={input.submitted_at} title={commentTimeFull(input.submitted_at)}>
+                  {commentTime(input.submitted_at)}
+                </time>
                 {isAdmin && !hidden && (
                   <>
                     {" · "}
@@ -258,6 +244,40 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                   </>
                 )}
               </span>
+              {/* Reply as a speech-bubble icon with the reply count beside
+                  it, at the right end of the byline (Adam, 2026-12-24: the word "Reply" looked plain). No
+                  like button: Adam doesn't want likes ranking comments. The
+                  button keeps its name for screen readers in aria-label. */}
+              {onReply && (
+                  <button
+                    type="button"
+                    className="input-reply-btn"
+                    onClick={onReply}
+                    aria-label={
+                      replyCount > 0
+                        ? `Reply (${replyCount} ${replyCount === 1 ? "reply" : "replies"})`
+                        : "Reply"
+                    }
+                    title="Reply"
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.9-.9L3 20l1.2-4.1A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z" />
+                    </svg>
+                    {replyCount > 0 && <span className="input-reply-count">{replyCount}</span>}
+                  </button>
+              )}
+              </div>
             </div>
     );
   }
@@ -293,7 +313,7 @@ export default function CommunityInputPanel({ processId, config }: Props) {
             {showPhaseDivider && (
               <p className="input-phase-divider">Carried over from the proposal</p>
             )}
-            {renderComment(input, canReply ? () => startReply(input.id) : undefined)}
+            {renderComment(input, canReply ? () => startReply(input.id) : undefined, replies.length)}
             {(replies.length > 0 || replyingTo === input.id) && (
               <div className="input-replies" aria-label="Replies">
                 {visibleReplies.map((reply) => (

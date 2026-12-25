@@ -36,11 +36,7 @@ import type {
   DigestItem,
 } from "./models.js";
 
-// --- Personal items: "Replies to you" (2026-12-24) ---------------------------
-
-/** The digest row kind for replies to the reader's comments; its own section, first. */
-export const REPLY_KIND = "replies-to-you";
-const REPLY_SECTION = "replies_to_you";
+// --- Personal items (2026-12-24) ----------------------------------------------
 
 /** One reply in the window, as the host resolved it (who it answers stays server-side). */
 export interface ReplyInWindow {
@@ -58,53 +54,11 @@ export interface ReplyInWindow {
   timestamp: string;
 }
 
-/**
- * One digest row per item where someone answered THIS user's comments (never
- * their own replies), however many replies came in the window. Adam
- * (2026-12-24): no separate email; replies ride the digest at the person's own
- * frequency, and a reply alone is enough to send it. Pure: the host resolves
- * the parent authors and the items.
- */
-export function buildReplyItems(input: {
-  user_id: string;
-  replies: readonly ReplyInWindow[];
-  /** target_id → { title, href (absolute) }. */
-  targets: Record<string, { title: string; href: string }>;
-}): DigestItem[] {
-  const byTarget = new Map<string, ReplyInWindow[]>();
-  for (const r of input.replies) {
-    if (r.parent_author_id !== input.user_id) continue;
-    if (r.actor === input.user_id) continue;
-    if (!input.targets[r.target_id]) continue;
-    const list = byTarget.get(r.target_id) ?? [];
-    list.push(r);
-    byTarget.set(r.target_id, list);
-  }
-  const items: DigestItem[] = [];
-  for (const [targetId, list] of byTarget) {
-    const target = input.targets[targetId]!;
-    const latest = [...list].sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]!;
-    const quote = truncate(latest.body_preview, 140);
-    items.push({
-      kind: REPLY_KIND,
-      color: "generic",
-      title: target.title,
-      pill_label: list.length === 1 ? "Reply to you" : `${list.length} replies to you`,
-      summary:
-        list.length === 1
-          ? `${latest.author_label} replied to your comment: \u201c${quote}\u201d`
-          : `${list.length} new replies to your comments. Latest from ${latest.author_label}: \u201c${quote}\u201d`,
-      action_url: target.href,
-      timestamp: latest.timestamp,
-      thumbnail_url: null,
-    });
-  }
-  return items;
-}
-
 // --- Personal items: "Things you follow" (2026-12-24) -------------------------
 
-/** The digest row kind for activity on things the reader follows; its own section, after replies. */
+/** A row with a reply to the reader in it; listed first in "Things you follow". */
+export const REPLY_KIND = "replies-to-you";
+/** A row with news on something the reader follows. */
 export const FOLLOW_KIND = "things-you-follow";
 const FOLLOW_SECTION = "things_you_follow";
 
@@ -114,53 +68,65 @@ export interface FollowedActivity {
   what: "comment" | "edit";
   actor: string;
   timestamp: string;
-  /** For a reply: who wrote the comment it answers (that person hears of it under "Replies to you"). */
+  /** For a reply: who wrote the comment it answers (counted as a reply to that person). */
   answers?: string | null;
 }
 
 /**
- * One row per item THIS user follows that has something new from someone
- * else: new comments and replies, and edits. One line however much happened,
- * at the person's own frequency, never an email of its own (Adam 2026-09-03 on
- * edits, 2026-12-24 on following). What the digest already lists for everyone
- * (a vote opening, results) is not repeated here. A reply to the reader's own
- * comment is left to "Replies to you".
+ * The reader's personal rows: ONE per item, with what happened as counts
+ * (Adam 2026-12-24: no quotes or names, and never the same item twice). A
+ * reply to the reader's comment counts whether or not they follow the item;
+ * other comments and edits count on items they follow. Never their own
+ * activity. One line however much happened, at the person's own frequency,
+ * never an email of its own; any row alone is enough to send the digest.
+ * What the digest already lists for everyone (a vote opening, results) is not
+ * repeated here.
  */
-export function buildFollowItems(input: {
+export function buildPersonalItems(input: {
   user_id: string;
+  replies: readonly ReplyInWindow[];
   activity: readonly FollowedActivity[];
   /** target_id → who follows it (src/services/follows.ts). */
   followers: ReadonlyMap<string, ReadonlySet<string>>;
   /** target_id → { title, href (absolute) }. */
   targets: Record<string, { title: string; href: string }>;
 }): DigestItem[] {
-  const byTarget = new Map<string, { comments: number; edits: number; latest: string }>();
+  const rows = new Map<string, { replies: number; comments: number; edits: number; latest: string }>();
+  const row = (id: string, ts: string) => {
+    const r = rows.get(id) ?? { replies: 0, comments: 0, edits: 0, latest: ts };
+    if (ts > r.latest) r.latest = ts;
+    rows.set(id, r);
+    return r;
+  };
+  for (const r of input.replies) {
+    if (r.parent_author_id !== input.user_id || r.actor === input.user_id) continue;
+    if (!input.targets[r.target_id]) continue;
+    row(r.target_id, r.timestamp).replies += 1;
+  }
   for (const a of input.activity) {
-    if (a.actor === input.user_id) continue;
-    if (a.answers === input.user_id) continue;
+    if (a.actor === input.user_id || a.answers === input.user_id) continue;
     if (!input.followers.get(a.target_id)?.has(input.user_id)) continue;
     if (!input.targets[a.target_id]) continue;
-    const cur = byTarget.get(a.target_id) ?? { comments: 0, edits: 0, latest: a.timestamp };
-    if (a.what === "comment") cur.comments += 1;
-    else cur.edits += 1;
-    if (a.timestamp > cur.latest) cur.latest = a.timestamp;
-    byTarget.set(a.target_id, cur);
+    const r = row(a.target_id, a.timestamp);
+    if (a.what === "comment") r.comments += 1;
+    else r.edits += 1;
   }
   const items: DigestItem[] = [];
-  for (const [targetId, agg] of byTarget) {
+  for (const [targetId, r] of rows) {
     const target = input.targets[targetId]!;
     const parts: string[] = [];
-    if (agg.comments) parts.push(agg.comments === 1 ? "1 new comment" : `${agg.comments} new comments`);
-    if (agg.edits) parts.push(agg.edits === 1 ? "it was edited" : `it was edited ${agg.edits} times`);
-    const sentence = parts.join(", and ");
+    if (r.replies) parts.push(r.replies === 1 ? "1 reply to you" : `${r.replies} replies to you`);
+    if (r.comments) parts.push(r.comments === 1 ? "1 new comment" : `${r.comments} new comments`);
+    if (r.edits) parts.push(r.edits === 1 ? "Edited" : `Edited ${r.edits} times`);
+    const line = parts.join(" \u00b7 ");
     items.push({
-      kind: FOLLOW_KIND,
+      kind: r.replies ? REPLY_KIND : FOLLOW_KIND,
       color: "generic",
       title: target.title,
-      pill_label: "Following",
-      summary: `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.${agg.edits ? " Every change is kept on the page." : ""}`,
-      action_url: agg.comments ? target.href : `${target.href}#edits`,
-      timestamp: agg.latest,
+      pill_label: r.replies ? "Replies to you" : "Following",
+      summary: `${line.charAt(0).toUpperCase()}${line.slice(1)}`,
+      action_url: r.replies || r.comments ? target.href : `${target.href}#edits`,
+      timestamp: r.latest,
       thumbnail_url: null,
     });
   }
@@ -445,13 +411,11 @@ type DigestSection = string;
 
 /** The section a card kind renders under: the space type's palette, else the kind's own declaration (A5). */
 function sectionOf(kind: ActivityKind): DigestSection {
-  if (kind === REPLY_KIND) return REPLY_SECTION;
-  if (kind === FOLLOW_KIND) return FOLLOW_SECTION;
+  if (kind === REPLY_KIND || kind === FOLLOW_KIND) return FOLLOW_SECTION;
   return SPACE_KINDS.get(kind)?.section ?? DECLARED_FEED_KINDS.get(kind)?.digest.section ?? SPACE_PALETTE.fallbackSection;
 }
 
 const SECTION_LABELS: Record<string, string> = {
-  [REPLY_SECTION]: "Replies to you",
   [FOLLOW_SECTION]: "Things you follow",
   ...Object.fromEntries(SPACE_PALETTE.sections.map((x) => [x.key, x.heading])),
   // Declared sections (A5), each with its heading.
@@ -461,7 +425,6 @@ const SECTION_LABELS: Record<string, string> = {
 const SECTION_ORDER: DigestSection[] = [
   ...new Set([
     // What is the reader's own comes first.
-    REPLY_SECTION,
     FOLLOW_SECTION,
     ...SPACE_PALETTE.sections.filter((x) => !x.last).map((x) => x.key),
     // Declared sections (A5), in load order, before the space type's last ones.
