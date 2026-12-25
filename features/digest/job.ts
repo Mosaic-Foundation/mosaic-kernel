@@ -42,8 +42,7 @@ import {
 } from "../../src/sdk/index.js";
 import {
   assembleDigestForUser,
-  buildFollowItems,
-  buildReplyItems,
+  buildPersonalItems,
   type FollowedActivity,
   type ReplyInWindow,
 } from "./service.js";
@@ -421,19 +420,13 @@ export const digestJob: JobRunner = async (input) => {
           events: windowEvents,
           hub,
           since,
-          personal_items: [
-            ...buildReplyItems({
-              user_id: user.id,
-              replies: recordedAfter(repliesByRecorded, since).map((r) => r.reply),
-              targets: itemTargets,
-            }),
-            ...buildFollowItems({
-              user_id: user.id,
-              activity: recordedAfter(followActivity, since).map((f) => f.activity),
-              followers,
-              targets: itemTargets,
-            }),
-          ],
+          personal_items: buildPersonalItems({
+            user_id: user.id,
+            replies: recordedAfter(repliesByRecorded, since).map((r) => r.reply),
+            activity: recordedAfter(followActivity, since).map((f) => f.activity),
+            followers,
+            targets: itemTargets,
+          }),
           process_titles: processTitles,
           process_thumbnails: processThumbnails,
           result_line: (type, data) => registry.handler(type)?.resultLine?.(data),

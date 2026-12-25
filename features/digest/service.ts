@@ -70,6 +70,8 @@ export function buildReplyItems(input: {
   replies: readonly ReplyInWindow[];
   /** target_id → { title, href (absolute) }. */
   targets: Record<string, { title: string; href: string }>;
+  /** target_id → the item's other news ("2 new comments, and it was edited"), added to its reply row. */
+  also_news?: ReadonlyMap<string, string>;
 }): DigestItem[] {
   const byTarget = new Map<string, ReplyInWindow[]>();
   for (const r of input.replies) {
@@ -85,15 +87,17 @@ export function buildReplyItems(input: {
     const target = input.targets[targetId]!;
     const latest = [...list].sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]!;
     const quote = truncate(latest.body_preview, 140);
+    const also = input.also_news?.get(targetId);
+    const replied =
+      list.length === 1
+        ? `${latest.author_label} replied to your comment: \u201c${quote}\u201d`
+        : `${list.length} new replies to your comments. Latest from ${latest.author_label}: \u201c${quote}\u201d`;
     items.push({
       kind: REPLY_KIND,
       color: "generic",
       title: target.title,
       pill_label: list.length === 1 ? "Reply to you" : `${list.length} replies to you`,
-      summary:
-        list.length === 1
-          ? `${latest.author_label} replied to your comment: \u201c${quote}\u201d`
-          : `${list.length} new replies to your comments. Latest from ${latest.author_label}: \u201c${quote}\u201d`,
+      summary: also ? `${replied} Also: ${also}` : replied,
       action_url: target.href,
       timestamp: latest.timestamp,
       thumbnail_url: null,
@@ -133,7 +137,34 @@ export function buildFollowItems(input: {
   followers: ReadonlyMap<string, ReadonlySet<string>>;
   /** target_id → { title, href (absolute) }. */
   targets: Record<string, { title: string; href: string }>;
+  /** Items already listed under "Replies to you": their news goes on that row instead. */
+  skip?: ReadonlySet<string>;
 }): DigestItem[] {
+  const items: DigestItem[] = [];
+  for (const [targetId, news] of followNews(input)) {
+    if (input.skip?.has(targetId)) continue;
+    const target = input.targets[targetId]!;
+    items.push({
+      kind: FOLLOW_KIND,
+      color: "generic",
+      title: target.title,
+      pill_label: "Following",
+      summary: `${news.sentence.charAt(0).toUpperCase()}${news.sentence.slice(1)}${news.edits ? " Every change is kept on the page." : ""}`,
+      action_url: news.comments ? target.href : `${target.href}#edits`,
+      timestamp: news.latest,
+      thumbnail_url: null,
+    });
+  }
+  return items;
+}
+
+/** What's new on each followed item for this reader: counts and one sentence ("2 new comments, and it was edited."). */
+function followNews(input: {
+  user_id: string;
+  activity: readonly FollowedActivity[];
+  followers: ReadonlyMap<string, ReadonlySet<string>>;
+  targets: Record<string, { title: string; href: string }>;
+}): Map<string, { comments: number; edits: number; latest: string; sentence: string }> {
   const byTarget = new Map<string, { comments: number; edits: number; latest: string }>();
   for (const a of input.activity) {
     if (a.actor === input.user_id) continue;
@@ -146,25 +177,43 @@ export function buildFollowItems(input: {
     if (a.timestamp > cur.latest) cur.latest = a.timestamp;
     byTarget.set(a.target_id, cur);
   }
-  const items: DigestItem[] = [];
+  const out = new Map<string, { comments: number; edits: number; latest: string; sentence: string }>();
   for (const [targetId, agg] of byTarget) {
-    const target = input.targets[targetId]!;
     const parts: string[] = [];
     if (agg.comments) parts.push(agg.comments === 1 ? "1 new comment" : `${agg.comments} new comments`);
     if (agg.edits) parts.push(agg.edits === 1 ? "it was edited" : `it was edited ${agg.edits} times`);
-    const sentence = parts.join(", and ");
-    items.push({
-      kind: FOLLOW_KIND,
-      color: "generic",
-      title: target.title,
-      pill_label: "Following",
-      summary: `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.${agg.edits ? " Every change is kept on the page." : ""}`,
-      action_url: agg.comments ? target.href : `${target.href}#edits`,
-      timestamp: agg.latest,
-      thumbnail_url: null,
-    });
+    out.set(targetId, { ...agg, sentence: `${parts.join(", and ")}.` });
   }
-  return items;
+  return out;
+}
+
+/**
+ * The reader's personal rows: one per item, never two (Adam 2026-12-24). An
+ * item with a reply to the reader is listed under "Replies to you", and that
+ * row also carries its other news; it is then left out of "Things you follow".
+ */
+export function buildPersonalItems(input: {
+  user_id: string;
+  replies: readonly ReplyInWindow[];
+  activity: readonly FollowedActivity[];
+  followers: ReadonlyMap<string, ReadonlySet<string>>;
+  targets: Record<string, { title: string; href: string }>;
+}): DigestItem[] {
+  const news = followNews(input);
+  const replied = new Set(
+    input.replies
+      .filter((r) => r.parent_author_id === input.user_id && r.actor !== input.user_id && input.targets[r.target_id])
+      .map((r) => r.target_id),
+  );
+  const alsoNews = new Map<string, string>();
+  for (const id of replied) {
+    const n = news.get(id);
+    if (n) alsoNews.set(id, n.sentence);
+  }
+  return [
+    ...buildReplyItems({ user_id: input.user_id, replies: input.replies, targets: input.targets, also_news: alsoNews }),
+    ...buildFollowItems({ ...input, skip: replied }),
+  ];
 }
 
 // --- Assembly ---------------------------------------------------------------
