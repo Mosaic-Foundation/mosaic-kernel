@@ -103,8 +103,8 @@ export interface DigestAssemblyInput {
   hub: DigestHubContext;
   /**
    * Items built for THIS user rather than from the public event stream —
-   * "Replies to you" and "Things you follow" (buildReplyItems,
-   * buildFollowItems). Each comes first, in its own section.
+   * "Things you follow" (buildPersonalItems): one row per item, replies to
+   * the reader first. The section comes first in the email.
    */
   personal_items?: DigestItem[];
   /**
