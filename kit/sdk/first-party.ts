@@ -66,6 +66,7 @@ export {
   enrichCreators,
   extractUrls,
   findBrokenPublications,
+  followersOf,
   generateId,
   getActionDispatcher,
   getAllProcesses,

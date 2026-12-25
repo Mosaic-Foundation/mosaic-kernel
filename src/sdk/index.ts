@@ -136,6 +136,8 @@ export { getInputsByProcess, getInputsByIds, listVisibleInPhase, countVisibleOut
 // What a comment is on: title, page and maker (2026-12-24, replies).
 export { describeCommentTarget } from "../services/commentTargets.js";
 export type { CommentTarget } from "../services/commentTargets.js";
+// Who follows an item (2026-12-24, following).
+export { followersOf } from "../services/follows.js";
 export { inputs } from "../services/processInputs.js";
 
 // --- Events (src/models/event.ts) ------------------------------------------------------

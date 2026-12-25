@@ -59,6 +59,7 @@
     "fediverse_reactions",
     "fediverse_replies",
     "feedback_submissions",
+    "follow_choices",
     "hub_admin_audit_log",
     "hub_invites",
     "hub_plugins",
@@ -200,6 +201,10 @@
     },
     {
       "table": "feedback_submissions",
+      "rows": "export"
+    },
+    {
+      "table": "follow_choices",
       "rows": "export"
     },
     {
@@ -404,6 +409,10 @@
     ],
     "feedback_submissions": [
       "id"
+    ],
+    "follow_choices": [
+      "user_id",
+      "target_id"
     ],
     "hub_admin_audit_log": [
       "id"
@@ -1240,6 +1249,17 @@
         "mosaic_sent_by"
       ],
       "owner": "features/feedback"
+    },
+    {
+      "table": "follow_choices",
+      "columns": [
+        "hub_id",
+        "user_id",
+        "target_id",
+        "following",
+        "updated_at"
+      ],
+      "owner": "services/follows"
     },
     {
       "table": "hub_admin_audit_log",

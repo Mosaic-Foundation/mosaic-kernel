@@ -398,6 +398,8 @@ const GET_PLAN: Record<string, Plan> = {
   "GET /process/:id": {},
   "GET /process/input/identity-mode": {},
   "GET /process/:id/input": {},
+  // Following (2026-12-24): the caller's own state only.
+  "GET /process/:id/follow": {},
   "GET /share/meta": { query: [] /* filled in below: ?page=/<section>/<floyd id> */ },
   "GET /assistant/:processType/config": {},
   "GET /proposals/drafts/": {},
@@ -698,6 +700,7 @@ const WRITE_PLAN: Record<string, WritePlan> = {
   "POST /votes/:id/verify": { body: { receipt: "" /* filled below with Floyd's receipt */ } },
   "POST /votes/:id/claim-receipt": { body: {} },
   "POST /process/:id/input": { body: { body: X.body } },
+  "PUT /process/:id/follow": { body: { following: true } },
   "POST /assistant/:processType/drafts/:id/message": { body: { message: "hello" } },
   "POST /assistant/:processType/drafts/:id/suggest": { body: {} },
   "PATCH /proposals/drafts/:id": { body: { title: X.title } },

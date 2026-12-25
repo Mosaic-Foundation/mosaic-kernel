@@ -8,6 +8,7 @@ import {
   pageUrl,
 } from "./shareMomentBus";
 import MastodonShare from "./MastodonShare";
+import FollowButton from "./FollowButton";
 import { useClaimShareSlot } from "./shareSlotContext";
 import "./ShareButton.css";
 
@@ -278,6 +279,9 @@ export default function ShareButton({ title, url, nudge, processId }: ShareButto
           <span className="share-btn-label">Share…</span>
         </button>
       )}
+
+      {/* Follow: what's new on this comes in the digest (2026-12-24). */}
+      {processId && <FollowButton processId={processId} />}
 
       {error && (
         <span className="share-row-error" role="alert">{error}</span>

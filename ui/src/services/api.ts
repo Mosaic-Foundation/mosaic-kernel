@@ -1713,3 +1713,22 @@ export interface ProcessEnds {
 export function getProcessEnds(processId: string, signal?: AbortSignal): Promise<ProcessEnds> {
   return request<ProcessEnds>("GET", `/process/${processId}/ends`, undefined, { signal });
 }
+
+// --- Following (2026-12-24) ---
+// Whether the signed-in person follows an item, and their own Follow /
+// Unfollow. Following is mostly automatic (what you made, supported or
+// commented on); this is the choice on top.
+
+export interface FollowState {
+  following: boolean;
+  /** Their own choice, as opposed to following because they took part. */
+  chosen: boolean;
+}
+
+export async function getFollow(processId: string): Promise<FollowState> {
+  return request("GET", `/process/${processId}/follow`);
+}
+
+export async function setFollow(processId: string, following: boolean): Promise<FollowState> {
+  return request("PUT", `/process/${processId}/follow`, { following });
+}

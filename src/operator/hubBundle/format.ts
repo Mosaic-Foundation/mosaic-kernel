@@ -42,6 +42,7 @@ export type Row = Record<string, unknown>;
 const HOST_TABLE_KEYS: Readonly<Record<string, readonly string[]>> = {
   community_inputs: ["id"],
   events: ["id"],
+  follow_choices: ["user_id", "target_id"],
   hub_admin_audit_log: ["id"],
   hub_invites: ["id"],
   hub_settings: ["hub_id", "key"],

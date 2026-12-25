@@ -68,6 +68,7 @@ export const NOT_PROCESS_CONTENT: Readonly<Record<string, string>> = {
   ai_usage: "a record of paid model calls, for the daily budget",
   deliberation_drafts: "a resident's unsubmitted draft; the seed writes none",
   feedback_submissions: "product feedback to the hub, not about a process",
+  follow_choices: "a person's own Follow / Unfollow on an item; never seeded",
   fediverse_followers: "fediverse accounts following the hub; never seeded",
   fediverse_keys: "the hub's fediverse signing keys; never seeded",
   fediverse_kv: "the fediverse library's working memory; never seeded",

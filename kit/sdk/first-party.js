@@ -59,6 +59,7 @@ export const enrichCreator = e.enrichCreator;
 export const enrichCreators = e.enrichCreators;
 export const extractUrls = e.extractUrls;
 export const findBrokenPublications = e.findBrokenPublications;
+export const followersOf = e.followersOf;
 export const generateId = e.generateId;
 export const getActionDispatcher = e.getActionDispatcher;
 export const getAllProcesses = e.getAllProcesses;
