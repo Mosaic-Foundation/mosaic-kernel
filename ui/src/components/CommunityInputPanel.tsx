@@ -28,22 +28,12 @@ import { useRequireAuth } from "../hooks/useRequireAuth";
 import AuthModal from "./AuthModal";
 import { commentsOpen, onCommentsOpenChange, onInputAdded } from "../services/inputEvents";
 import ReplyForm from "./ReplyForm";
+import { commentTime, commentTimeFull } from "../utils/commentTime";
 import { useHub } from "../config/hub";
 
 interface Props {
   processId: string;
   config?: CommunityInputConfig;
-}
-
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
 }
 
 /** Replies shown under a comment before "Show N more replies" (2026-12-24). */
@@ -233,7 +223,10 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                 {isAdmin && input.is_anonymous && input.author_id && (
                   <span className="input-admin-meta"> ({input.author_id})</span>
                 )}
-                &middot; {formatRelativeTime(input.submitted_at)}
+                &middot;{" "}
+                <time dateTime={input.submitted_at} title={commentTimeFull(input.submitted_at)}>
+                  {commentTime(input.submitted_at)}
+                </time>
                 {isAdmin && !hidden && (
                   <>
                     {" · "}
