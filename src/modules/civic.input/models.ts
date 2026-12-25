@@ -47,6 +47,17 @@ export interface CommunityInput {
   submitted_at: string; // ISO 8601
   phase: CommentPhase | null;
   /**
+   * The top-level comment this one answers, or null for a comment on the
+   * item itself. One level deep: a reply never answers a reply (2026-12-24).
+   */
+  reply_to: string | null;
+  /**
+   * The (non-anonymous) author is the one who made the item: the proposal's
+   * author, the project's creator. Shown as an "Author" label. Always false
+   * for anonymous comments. Attached by the list controller, not persisted.
+   */
+  author_is_creator?: boolean;
+  /**
    * Slice 11 — moderation state. Null when the comment has never been
    * moderated. When `hidden` is true, public read-models redact `body`
    * to a tombstone string; admins still receive the original body and

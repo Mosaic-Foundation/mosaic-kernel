@@ -10,7 +10,7 @@
 // Admins continue to see the original body alongside the tombstone so
 // they can audit / reverse the decision.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApi } from "../hooks/useApi";
 import { Link } from "react-router-dom";
 import type { CommentPhase, CommunityInput, CommunityInputConfig } from "../services/api";
@@ -24,7 +24,10 @@ import {
 } from "../services/api";
 import { useAuth } from "../context/authState";
 import { useAction } from "../hooks/useAction";
-import { onInputAdded } from "../services/inputEvents";
+import { useRequireAuth } from "../hooks/useRequireAuth";
+import AuthModal from "./AuthModal";
+import { commentsOpen, onCommentsOpenChange, onInputAdded } from "../services/inputEvents";
+import ReplyForm from "./ReplyForm";
 import { useHub } from "../config/hub";
 
 interface Props {
@@ -42,6 +45,9 @@ function formatRelativeTime(iso: string): string {
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
 }
+
+/** Replies shown under a comment before "Show N more replies" (2026-12-24). */
+const REPLIES_SHOWN = 2;
 
 const REASON_CHIPS = [
   "Personal attack",
@@ -79,20 +85,41 @@ export default function CommunityInputPanel({ processId, config }: Props) {
     [processId, setData],
   );
 
+  // Reply is offered while the page takes comments on this item: its
+  // comment form is on the page (inputEvents.markCommentsOpen).
+  const open = useSyncExternalStore(onCommentsOpenChange, () => commentsOpen(processId));
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [expandedFor, setExpandedFor] = useState<Set<string>>(() => new Set());
+  const { requireAuth, showAuthModal, closeAuthModal, handleAuthComplete } = useRequireAuth();
+  const startReply = (commentId: string) => requireAuth(() => setReplyingTo(commentId));
+
   // Which phases this panel shows. Default: everything but creator updates,
   // which a page lists in its own section (projects) — so a plain comments
-  // panel never has to know updates exist.
+  // panel never has to know updates exist. The phase picks the top-level
+  // comments; each one's replies come with it, whatever their own phase (a
+  // reply to a project update is a comment, and shows under the update).
   const phases = config?.phases;
-  const shown = inputs.filter((i) =>
-    phases ? phases.includes((i.phase ?? "comment") as CommentPhase) : i.phase !== "update",
+  const tops = inputs.filter((i) =>
+    !i.reply_to &&
+    (phases ? phases.includes((i.phase ?? "comment") as CommentPhase) : i.phase !== "update"),
   );
+  const topIds = new Set(tops.map((t) => t.id));
+  const repliesTo = new Map<string, CommunityInput[]>();
+  for (const i of inputs) {
+    if (!i.reply_to || !topIds.has(i.reply_to)) continue;
+    const list = repliesTo.get(i.reply_to) ?? [];
+    list.push(i);
+    repliesTo.set(i.reply_to, list);
+  }
+  for (const list of repliesTo.values()) list.sort((a, b) => a.submitted_at.localeCompare(b.submitted_at));
+  const shown = [...tops, ...[...repliesTo.values()].flat()];
   const heading = config?.heading ?? "Community comments";
   const noun = config?.noun ?? "comment";
 
   // Visible-to-residents comments include hidden ones (so the tombstone
   // takes the slot). The empty-list short-circuit must consider all of
   // them — and a page can ask for an empty state instead of nothing.
-  if (shown.length === 0) {
+  if (tops.length === 0) {
     if (!config?.emptyText) return null;
     return (
       <div className="community-input-panel">
@@ -134,36 +161,20 @@ export default function CommunityInputPanel({ processId, config }: Props) {
     );
   }
 
-  return (
-    <div className="community-input-panel">
-      <h3>{heading}</h3>
-      {label && <p className="input-label">{label}</p>}
-
-      <div className="input-list">
-        <p className="input-count">
-          {shown.length} {noun}{shown.length !== 1 ? "s" : ""}
-        </p>
-        {error && <p className="form-error">{error}</p>}
-        {shown.map((input, idx) => {
-          const prevPhase = idx > 0 ? shown[idx - 1].phase : null;
-          const showPhaseDivider =
-            input.phase === "proposal" &&
-            prevPhase === "vote";
-          const hidden = !!input.moderation?.hidden;
-          return (
-            <div key={input.id}>
-            {showPhaseDivider && (
-              <p className="input-phase-divider">Carried over from the proposal</p>
-            )}
+  // One comment or reply: its body (or the tombstone), the admin's view of a
+  // hidden one, and the byline with Reply and the admin's Hide.
+  function renderComment(input: CommunityInput, onReply?: () => void) {
+    const hidden = !!input.moderation?.hidden;
+    return (
             <div
-              className={`input-item${hidden ? " input-item-hidden" : ""}`}
+              className={`input-item${hidden ? " input-item-hidden" : ""}${input.reply_to ? " input-item-reply" : ""}`}
             >
               {hidden ? (
                 <p className="input-tombstone">
                   This comment was removed by a moderator for violating the{" "}
                   <Link to="/code-of-conduct">Code of Conduct</Link>.
                 </p>
-              ) : config?.richText ? (
+              ) : config?.richText && !input.reply_to ? (
                 <RichText className="input-body" text={input.body} />
               ) : (
                 <p className="input-body">{input.body}</p>
@@ -213,6 +224,7 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                     isAdmin={input.author_is_admin}
                     officialType={input.author_official_type}
                     officialTitle={input.author_official_title}
+                    isItemAuthor={input.author_is_creator}
                   />
                 )}{" "}
                 {/* Moderation accountability: admins can see who posted
@@ -221,6 +233,14 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                   <span className="input-admin-meta"> ({input.author_id})</span>
                 )}
                 &middot; {formatRelativeTime(input.submitted_at)}
+                {onReply && (
+                  <>
+                    {" · "}
+                    <button type="button" className="input-admin-link input-reply-link" onClick={onReply}>
+                      Reply
+                    </button>
+                  </>
+                )}
                 {isAdmin && !hidden && (
                   <>
                     {" · "}
@@ -239,6 +259,70 @@ export default function CommunityInputPanel({ processId, config }: Props) {
                 )}
               </span>
             </div>
+    );
+  }
+
+  return (
+    <div className="community-input-panel">
+      {showAuthModal && <AuthModal onComplete={handleAuthComplete} onDismiss={closeAuthModal} />}
+      <h3>{heading}</h3>
+      {label && <p className="input-label">{label}</p>}
+
+      <div className="input-list">
+        <p className="input-count">
+          {tops.length} {noun}{tops.length !== 1 ? "s" : ""}
+          {shown.length > tops.length && (
+            <>
+              {" · "}
+              {shown.length - tops.length} {shown.length - tops.length === 1 ? "reply" : "replies"}
+            </>
+          )}
+        </p>
+        {error && <p className="form-error">{error}</p>}
+        {tops.map((input, idx) => {
+          const prevPhase = idx > 0 ? tops[idx - 1].phase : null;
+          const showPhaseDivider =
+            input.phase === "proposal" &&
+            prevPhase === "vote";
+          const replies = repliesTo.get(input.id) ?? [];
+          const expanded = expandedFor.has(input.id) || replies.length <= REPLIES_SHOWN;
+          const visibleReplies = expanded ? replies : replies.slice(0, REPLIES_SHOWN);
+          const canReply = open && !input.moderation?.hidden;
+          return (
+            <div key={input.id}>
+            {showPhaseDivider && (
+              <p className="input-phase-divider">Carried over from the proposal</p>
+            )}
+            {renderComment(input, canReply ? () => startReply(input.id) : undefined)}
+            {(replies.length > 0 || replyingTo === input.id) && (
+              <div className="input-replies" aria-label="Replies">
+                {visibleReplies.map((reply) => (
+                  <div key={reply.id}>
+                    {renderComment(reply, canReply ? () => startReply(input.id) : undefined)}
+                  </div>
+                ))}
+                {!expanded && (
+                  <button
+                    type="button"
+                    className="input-admin-link input-replies-more"
+                    onClick={() => setExpandedFor((prev) => new Set(prev).add(input.id))}
+                  >
+                    Show {replies.length - REPLIES_SHOWN} more{" "}
+                    {replies.length - REPLIES_SHOWN === 1 ? "reply" : "replies"}
+                  </button>
+                )}
+                {replyingTo === input.id && (
+                  <ReplyForm
+                    processId={processId}
+                    replyTo={input.id}
+                    onDone={(posted) => {
+                      setReplyingTo(null);
+                      if (posted) setExpandedFor((prev) => new Set(prev).add(input.id));
+                    }}
+                  />
+                )}
+              </div>
+            )}
             </div>
           );
         })}

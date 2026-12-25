@@ -1032,9 +1032,11 @@ const BEFORE_STEP_22 = new Set<string>([]);
  * Proposals 0.3.1, Conversations 0.4.1, 2026-12-02: closing at the end of the day only;
  * Votes 0.4.2, 2026-12-02: the Votes page reads a completed vote's brief and
  * links to it, the look unchanged; Projects 0.3.1, 2026-12-15: its banner is
- * drawn by the hub's shared featured-image frame, and its own banner styles go).
+ * drawn by the hub's shared featured-image frame, and its own banner styles go;
+ * Proposals 0.5.2, 2026-12-24: tells the kernel who wrote a proposal, for the
+ * comment list's "Author" label, its pages unchanged).
  */
-const MOVED_HUB_PAGES = new Set<string>(["civic.wordcloud@0.3.1", "civic.announcement@0.4.2", "civic.proposal@0.5.1", "civic.project@0.3.2", "civic.meeting_summary@0.3.2", "civic.vote@0.4.2", "civic.brief@0.4.0", "civic.polis_deliberation@0.4.1", "civic.news@0.2.0"]);
+const MOVED_HUB_PAGES = new Set<string>(["civic.wordcloud@0.3.1", "civic.announcement@0.4.2", "civic.proposal@0.5.2", "civic.project@0.3.2", "civic.meeting_summary@0.3.2", "civic.vote@0.4.2", "civic.brief@0.4.0", "civic.polis_deliberation@0.4.1", "civic.news@0.2.0"]);
 
 function movedHubPages(type: string): string | null {
   const loaded = loadedPackages().find((p) => p.type === type);

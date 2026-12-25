@@ -59,3 +59,21 @@
   color: var(--color-text-muted);
   font-family: var(--font-mono);
 }
+
+/* "Author" pill on a comment by the person who made the item (the proposal's
+   author, the project's creator), so their answers stand out in a thread
+   (2026-12-24). Same geometry as the Admin pill, in a quiet neutral tint so
+   it reads as a role in this conversation, not a power in the software. */
+.creator-author-badge {
+  display: inline-block;
+  align-self: center;
+  padding: var(--space-px) var(--space-1-5);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  text-transform: none;
+  letter-spacing: var(--letter-spacing-wide);
+}

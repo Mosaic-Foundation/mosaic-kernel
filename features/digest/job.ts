@@ -17,10 +17,12 @@
 
 import {
   currentHubId,
+  describeCommentTarget,
   effectivePostalAddressSync,
   getAllProcesses,
   getEventsSince,
   getHiddenProcessIds,
+  getInputsByIds,
   getProcess,
   getSettingSync,
   hourInZone,
@@ -37,7 +39,7 @@ import {
   type CivicEvent,
   type JobRunner,
 } from "../../src/sdk/index.js";
-import { assembleDigestForUser, buildEditItems } from "./service.js";
+import { assembleDigestForUser, buildEditItems, buildReplyItems, type ReplyInWindow } from "./service.js";
 import type { DigestEvent, DigestHubContext } from "./models.js";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -282,6 +284,56 @@ export const digestJob: JobRunner = async (input) => {
       }
     }
 
+    // Replies in the window (2026-12-24) → whose comment each answers, for
+    // the personal "Replies to you" rows. The public event names only the
+    // comment replied to; its author is read here, server-side. A reply or a
+    // comment an admin has hidden since is left out, and so is an item that
+    // is archived or held back.
+    const repliesByRecorded: Array<{ recorded_at: string; reply: ReplyInWindow }> = [];
+    const replyTargets: Record<string, { title: string; href: string }> = {};
+    {
+      const replyEvents = allRecent.filter((e) => {
+        const c = (e.data as { comment?: { reply_to?: unknown } } | null)?.comment;
+        return e.event_type === "civic.process.comment_added" && typeof c?.reply_to === "string";
+      });
+      if (replyEvents.length > 0) {
+        try {
+          const ids = replyEvents.flatMap((e) => {
+            const c = (e.data as { comment: { id?: unknown; reply_to: string } }).comment;
+            return typeof c.id === "string" ? [c.id, c.reply_to] : [c.reply_to];
+          });
+          const rows = new Map((await getInputsByIds(ids)).map((r) => [r.id, r]));
+          for (const e of replyEvents) {
+            const c = (e.data as { comment: { id?: string; reply_to: string; body_preview?: string; author_name?: string | null; is_anonymous?: boolean } }).comment;
+            const reply = c.id ? rows.get(c.id) : undefined;
+            const parent = rows.get(c.reply_to);
+            if (!reply || !parent || !parent.author_id) continue;
+            if (reply.moderation?.hidden || parent.moderation?.hidden) continue;
+            if (hiddenProcessIds.has(reply.process_id)) continue;
+            if (!(reply.process_id in replyTargets)) {
+              const target = await describeCommentTarget(reply.process_id);
+              if (!target) continue;
+              replyTargets[reply.process_id] = { title: target.title, href: `${uiBase}${target.path}` };
+            }
+            repliesByRecorded.push({
+              recorded_at: e.recorded_at,
+              reply: {
+                id: reply.id,
+                actor: reply.author_id,
+                parent_author_id: parent.author_id,
+                target_id: reply.process_id,
+                author_label: c.is_anonymous ? "Someone" : (c.author_name || "Someone"),
+                body_preview: c.body_preview ?? reply.body,
+                timestamp: e.timestamp,
+              },
+            });
+          }
+        } catch (err) {
+          console.warn(`[digest] reply lookup failed: ${err instanceof Error ? err.message : err}`);
+        }
+      }
+    }
+
     const now = Date.now();
 
     for (const user of users) {
@@ -346,7 +398,13 @@ export const digestJob: JobRunner = async (input) => {
               .map((e) => ({ ...toDigestEvent(e, uiBase), actor: e.actor })),
             supporters: editSupporters,
             processes: editProcesses,
-          }),
+          }).concat(
+            buildReplyItems({
+              user_id: user.id,
+              replies: recordedAfter(repliesByRecorded, since).map((r) => r.reply),
+              targets: replyTargets,
+            }),
+          ),
           process_titles: processTitles,
           process_thumbnails: processThumbnails,
           result_line: (type, data) => registry.handler(type)?.resultLine?.(data),

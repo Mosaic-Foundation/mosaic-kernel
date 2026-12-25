@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { submitInput, type CommunityInput } from "../services/api";
-import { announceInput } from "../services/inputEvents";
+import { announceInput, markCommentsOpen } from "../services/inputEvents";
 import { useAction } from "../hooks/useAction";
 import { useAuth } from "../context/authState";
 import { useRequireAuth } from "../hooks/useRequireAuth";
@@ -45,6 +45,9 @@ export default function ProposalCommentForm({
   const error = action.error;
   const [success, setSuccess] = useState(false);
   const identityMode = useCommentIdentityMode();
+  // While this form is on the page the item takes comments, so its comment
+  // list offers Reply (a creator's update form says nothing about that).
+  useEffect(() => (isUpdate ? undefined : markCommentsOpen(proposalId)), [isUpdate, proposalId]);
 
   async function doSubmit() {
     if (!actorId || body.trim().length === 0) return;

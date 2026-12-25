@@ -6,6 +6,7 @@ import { defaultJurisdiction } from "../config/hub.js";
 import {
   submitInput,
   getInputsByProcess,
+  getInputById,
   type CommunityInput,
   type CommentPhase,
 } from "../modules/civic.input/index.js";
@@ -25,6 +26,7 @@ import {
   redactForAudience, personFallbackName } from "../services/creatorDisplay.js";
 import { buildProcessAnonNumbers } from "../services/processAnonymity.js";
 import { currentHubId } from "../config/hubContext.js";
+import { describeCommentTarget } from "../services/commentTargets.js";
 /** Whether a proposal exists. Loaded on first use, never as the engine starts (engine 2, ADR-017). */
 // Something a package takes comments on that is no process (a proposal): the
 // package says so (PluginServer.inputTargets, kernel step 3).
@@ -55,9 +57,10 @@ function redactForPublic(input: CommunityInput): CommunityInput {
 
 export const handleSubmitInput = route(async (req, res) => {
   const processId = req.params.id as string;
-  const { body, is_anonymous } = req.body as {
+  const { body, is_anonymous, reply_to } = req.body as {
     body?: unknown;
     is_anonymous?: unknown;
+    reply_to?: unknown;
   };
 
   if (!body) {
@@ -101,6 +104,32 @@ export const handleSubmitInput = route(async (req, res) => {
     phase = "update";
   }
 
+  // A reply (2026-12-24): one level deep. It answers a comment on this item,
+  // or on the proposal a vote came from (those show on the vote's page). A
+  // reply to a reply goes under that reply's top-level comment, so the list
+  // never nests further. A creator's update is never a reply.
+  let replyTo: string | null = null;
+  if (reply_to !== undefined && reply_to !== null) {
+    if (typeof reply_to !== "string" || reply_to.length === 0) {
+      throw new ValidationError("Unknown comment to reply to.");
+    }
+    if (isUpdate) throw new ValidationError("An update can't be a reply.");
+    const parent = await getInputById(reply_to);
+    const onThisPage =
+      parent &&
+      (parent.process_id === processId ||
+        (process && parent.process_id === (await readSourceProposalId(processId))));
+    if (!parent || !onThisPage) {
+      throw new NotFoundError("That comment isn't here anymore.");
+    }
+    const top = parent.reply_to ? await getInputById(parent.reply_to) : parent;
+    if (!top) throw new NotFoundError("That comment isn't here anymore.");
+    if (top.moderation?.hidden) {
+      throw new ValidationError("That comment was removed, so it can't take replies.");
+    }
+    replyTo = top.id;
+  }
+
   // Hub-wide identity policy for comments. The mode overrides the
   // caller's flag in both directions so a stale client can't bypass
   // the admin's setting.
@@ -119,14 +148,17 @@ export const handleSubmitInput = route(async (req, res) => {
     // full_name present for all participants; display_name covers
     // legacy Board accounts).
     author_name: user.full_name ?? user.display_name ?? null,
-  });
+  }, replyTo);
   if (isUpdate && process) {
     await getProcessHandler(process.definition.type)?.onUpdatePosted?.(process, {
       id: input.id,
       actor: user.id,
     });
   }
-  res.status(201).json(redactForPublic(input));
+  // The "Author" label on the answer too, so a comment or reply the item's
+  // maker just posted shows it at once (the list reads it the same way).
+  const maker = input.is_anonymous || isUpdate ? null : (await describeCommentTarget(processId))?.authorId ?? null;
+  res.status(201).json(redactForPublic({ ...input, author_is_creator: maker !== null && maker === user.id }));
 });
 
 /**
@@ -191,6 +223,16 @@ export const handleGetInputs = route(async (req, res) => {
   // uses, so the thread and the byline agree.
   const { user: caller, actor } = await resolveCaller(req);
   const isAdmin = await can(actor, "hub.see_as_admin");
+
+  // Who made each item these comments are on (this one, and the proposal a
+  // vote came from), for the "Author" label. Compared here, on the server:
+  // the list never carries author ids to non-admins.
+  const makers = new Map<string, string | null>();
+  for (const pid of new Set(inputs.map((c) => c.process_id))) {
+    makers.set(pid, (await describeCommentTarget(pid))?.authorId ?? null);
+  }
+  const isMaker = (c: CommunityInput): boolean =>
+    !c.is_anonymous && c.phase !== "update" && !!c.author_id && makers.get(c.process_id) === c.author_id;
   const anonNumbers = caller
     ? undefined
     : await buildProcessAnonNumbers(processId);
@@ -208,6 +250,7 @@ export const handleGetInputs = route(async (req, res) => {
       );
       return {
         ...c,
+        author_is_creator: isMaker(c),
         author_name: shown.name,
         author_is_admin: shown.is_admin,
         author_official_type: shown.official?.type ?? null,
@@ -216,6 +259,7 @@ export const handleGetInputs = route(async (req, res) => {
     }
     return {
       ...c,
+      author_is_creator: isMaker(c),
       // Display name: the post-time snapshot wins (so later name edits don't
       // rewrite history), but legacy comments predate the snapshot and stored
       // null — fall back to the live-resolved name so they show the real

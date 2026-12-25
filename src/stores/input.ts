@@ -47,6 +47,11 @@ export const inputStoreImpl: InputStore = {
       .is("hidden_at", null);
   },
 
+  async findInputs(ids) {
+    if (ids.length === 0) return [];
+    return await db().from("community_inputs").select<InputRow>("*").in("id", [...ids]);
+  },
+
   async findInput(id) {
     return await db().from("community_inputs").select<InputRow>("*").eq("id", id).maybeSingle();
   },

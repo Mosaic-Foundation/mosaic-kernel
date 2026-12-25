@@ -132,7 +132,10 @@ export { draftsOf } from "../services/ownDrafts.js";
 export type { OwnDrafts } from "../services/ownDrafts.js";
 
 // --- Resident input on a process (src/modules/civic.input/) -----------------------------
-export { getInputsByProcess, listVisibleInPhase, countVisibleOutsidePhase } from "../modules/civic.input/index.js";
+export { getInputsByProcess, getInputsByIds, listVisibleInPhase, countVisibleOutsidePhase } from "../modules/civic.input/index.js";
+// What a comment is on: title, page and maker (2026-12-24, replies).
+export { describeCommentTarget } from "../services/commentTargets.js";
+export type { CommentTarget } from "../services/commentTargets.js";
 export { inputs } from "../services/processInputs.js";
 
 // --- Events (src/models/event.ts) ------------------------------------------------------

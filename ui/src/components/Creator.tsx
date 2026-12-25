@@ -37,6 +37,8 @@ interface CreatorProps {
   officialTitle?: string | null;
   /** Optional lead-in, e.g. "by", "Proposed by", "Created by", "Posted by". */
   prefix?: string;
+  /** A comment by the person who made the item (the proposal's author): an "Author" pill. */
+  isItemAuthor?: boolean;
 }
 
 export default function Creator({
@@ -45,6 +47,7 @@ export default function Creator({
   officialType,
   officialTitle,
   prefix,
+  isItemAuthor,
 }: CreatorProps) {
   const hub = useHub();
   const display = name && name.trim().length > 0 ? name : hub.person_label;
@@ -53,6 +56,7 @@ export default function Creator({
     <span className="creator">
       {prefix ? `${prefix} ` : null}
       <span className="creator-name">{display}</span>
+      {isItemAuthor && <span className="creator-author-badge">Author</span>}
       {badges.map((badge) => (
         <span key={badge.kind} className={badge.className}>
           {badge.text}

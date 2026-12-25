@@ -373,6 +373,10 @@ export interface CommunityInput {
   body: string;
   submitted_at: string;
   phase: CommentPhase | null;
+  /** The top-level comment this one answers; null for a comment on the item. */
+  reply_to?: string | null;
+  /** The (non-anonymous) author made the item (the proposal's author): an "Author" label. */
+  author_is_creator?: boolean;
   moderation: CommentModerationView | null;
 }
 
@@ -409,6 +413,8 @@ export async function submitInput(
   isAnonymous = false,
   /** "update" — a creator's update; the server allows it only for the creator. */
   phase?: "update",
+  /** The comment this one answers (a reply). */
+  replyTo?: string,
 ): Promise<CommunityInput> {
   // A comment is taking part (a creator's update is not): the one-time card first.
   if (!phase) await askAboutYouFirst();
@@ -416,6 +422,7 @@ export async function submitInput(
   // any caller-supplied identity.
   return request("POST", `/process/${processId}/input`, {
     ...(phase ? { phase } : {}),
+    ...(replyTo ? { reply_to: replyTo } : {}),
     body,
     is_anonymous: isAnonymous,
   });
