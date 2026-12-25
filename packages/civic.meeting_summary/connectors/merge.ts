@@ -16,6 +16,7 @@
 // The page's meetings keep their titles and documents; minutes still upgrade
 // a summary when they appear. Pure: the job and the tests share it.
 import type { MeetingEntry } from "../models.js";
+import { canonicalYouTubeUrl } from "../identity.js";
 
 /** True when the title contains any comma-separated needle. Empty list = no match. */
 export function titleMatchesAny(title: string, list: string): boolean {
@@ -103,4 +104,60 @@ export function addChannelVideos(
     added += 1;
   }
   return { entries, attached, added };
+}
+
+/** Whether a video link starts part-way in (`t=` or `start=`), as a page's link to one item of a meeting does. */
+function startsPartWay(url: string): boolean {
+  try {
+    const u = new URL(url.replace(/&amp;/g, "&"));
+    return u.searchParams.has("t") || u.searchParams.has("start");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A source's meetings with their YouTube links in the one form the transcript
+ * service takes, and one meeting per recording a day.
+ *
+ * WHY (2026-12-24): Floyd's agendas list linked its Dec 15 Regular Meeting and
+ * two public hearings held in it as /live/ links into the same stream
+ * (`youtube.com/live/<id>?si=…&amp;t=16895`). The transcript service takes
+ * only watch links, so all three waited a week. Once the links agree they are
+ * one recording, which would be summarized three times: the meeting whose
+ * link starts at the beginning keeps it, the items linked part-way into it are
+ * left out, as are their documents. Pure: the job and the tests share it.
+ */
+export function oneEntryPerVideo(entries: readonly MeetingEntry[]): { entries: MeetingEntry[]; dropped: MeetingEntry[] } {
+  const canon = (u: string | null) => (u ? canonicalYouTubeUrl(u.replace(/&amp;/g, "&")) ?? u : u);
+  const keep = new Map<string, { entry: MeetingEntry; partWay: boolean }>();
+  const out: Array<MeetingEntry | null> = [];
+  const dropped: MeetingEntry[] = [];
+  for (const e of entries) {
+    const video = canon(e.source_video_url);
+    const tidy: MeetingEntry = {
+      ...e,
+      source_video_url: video,
+      additional_video_urls: e.additional_video_urls.map((u) => canon(u) ?? u),
+    };
+    if (!video) {
+      out.push(tidy);
+      continue;
+    }
+    const key = `${e.meeting_date}::${video}`;
+    const partWay = e.source_video_url ? startsPartWay(e.source_video_url) : false;
+    const held = keep.get(key);
+    if (!held) {
+      keep.set(key, { entry: tidy, partWay });
+      out.push(tidy);
+    } else if (held.partWay && !partWay) {
+      // This one starts at the beginning: it is the meeting, the earlier an item of it.
+      out[out.indexOf(held.entry)] = tidy;
+      dropped.push(held.entry);
+      keep.set(key, { entry: tidy, partWay });
+    } else {
+      dropped.push(tidy);
+    }
+  }
+  return { entries: out.filter((e): e is MeetingEntry => e !== null), dropped };
 }

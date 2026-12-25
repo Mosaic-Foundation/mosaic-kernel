@@ -27,6 +27,7 @@ import {
   resolveEffectiveInstructions,
 } from "./prompts.js";
 import { buildProcessDescription } from "./service.js";
+import { oneEntryPerVideo } from "./connectors/merge.js";
 import {
   AiSummaryPendingError,
   blocksHaveTimestamps,
@@ -48,7 +49,14 @@ export async function discoverMeetings(
     callClaude: CallClaudeFn;
   },
 ): Promise<MeetingEntry[]> {
-  return connector.discover(cfg, deps);
+  const found = await connector.discover(cfg, deps);
+  const { entries, dropped } = oneEntryPerVideo(found);
+  for (const d of dropped) {
+    console.log(
+      `[meeting-summary] ${d.meeting_date} "${d.meeting_title}" links part-way into another meeting's recording; summarized with that meeting`,
+    );
+  }
+  return entries;
 }
 
 // --- Summarization ---------------------------------------------------------
