@@ -20,6 +20,7 @@
 import type { GeneratedTranscript } from "@civic-social/plugin-sdk";
 import type { TranscriptSegment } from "./models.js";
 import { meetingSummaryHost } from "./host.js";
+import { isTimedTranscript } from "./readiness.js";
 
 export const TRANSCRIPT_REQUESTS_TABLE = "meeting_transcript_requests";
 
@@ -209,7 +210,11 @@ export async function transcriptFor(
   }
 
   try {
-    return await video.transcript(videoUrl);
+    const captions = await video.transcript(videoUrl);
+    // An answer with no timed lines is no captions too (2026-12-24): Floyd's
+    // Dec 15 meeting got one every day and waited a week, never made.
+    if (isTimedTranscript(captions)) return captions;
+    if (!video.generateTranscript) return captions;
   } catch (err) {
     if (!isNoCaptions(err) || !video.generateTranscript) throw err;
   }

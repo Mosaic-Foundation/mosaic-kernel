@@ -4,7 +4,7 @@
 // kept.
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { addChannelVideos } from "../../packages/civic.meeting_summary/connectors/merge.js";
+import { addChannelVideos, oneEntryPerVideo } from "../../packages/civic.meeting_summary/connectors/merge.js";
 import {
   DEFAULT_TRANSCRIPT_BUDGET,
   GENERATE_AFTER_DAYS,
@@ -81,6 +81,31 @@ describe("addChannelVideos: the channel read alongside a page", () => {
     const channel = [entry("2026-11-17", "Regular Meeting", "https://www.youtube.com/watch?v=AAAAAAAAAAA")];
     const out = addChannelVideos(page, channel);
     expect(out).toMatchObject({ attached: 0, added: 0 });
+  });
+});
+
+describe("oneEntryPerVideo: Floyd's /live/ links (Dec 15 2026)", () => {
+  const live = (q: string) => `https://www.youtube.com/live/Wo0QwyFgkos?si=${q}`;
+  it("puts every link in the watch form the transcript service takes", () => {
+    const { entries } = oneEntryPerVideo([entry("2026-12-15", "Regular Meeting", live("KB2oMgwVUdHMqkf2"))]);
+    expect(entries[0].source_video_url).toBe("https://www.youtube.com/watch?v=Wo0QwyFgkos");
+  });
+  it("keeps the meeting and leaves out the items that link part-way into its recording", () => {
+    const { entries, dropped } = oneEntryPerVideo([
+      entry("2026-12-15", "Public Hearing - Ordinance to Relocate Registrar", live("1d817_NLG-1d880r&amp;t=18486")),
+      entry("2026-12-15", "Public Hearing - Concerning Proposed Sale of Public Property", live("nnmXMmhf5XnFm3B7&amp;t=16895")),
+      entry("2026-12-15", "Regular Meeting", live("KB2oMgwVUdHMqkf2")),
+      entry("2026-12-03", "Road Abandonment Workshop", null, { source_minutes_url: "https://x.test/m.pdf" }),
+    ]);
+    expect(entries.map((e) => e.meeting_title)).toEqual(["Regular Meeting", "Road Abandonment Workshop"]);
+    expect(dropped).toHaveLength(2);
+  });
+  it("leaves two different recordings on one day alone", () => {
+    const { entries } = oneEntryPerVideo([
+      entry("2026-12-15", "Budget Workshop", "https://www.youtube.com/watch?v=aaaaaaaaaaa"),
+      entry("2026-12-15", "Regular Meeting", "https://www.youtube.com/watch?v=bbbbbbbbbbb"),
+    ]);
+    expect(entries).toHaveLength(2);
   });
 });
 
@@ -173,6 +198,16 @@ describe("transcriptFor: captions first", () => {
     await expect(transcriptFor("https://x.test/no-captions", { daysSinceMeeting: 5, spending })).rejects.toThrow(/budget/);
     expect(spending.over_budget).toEqual(["https://x.test/no-captions"]);
     expect(video.generated).toEqual([]);
+  });
+
+  it("treats captions that come back empty as none, and makes one (Floyd, Dec 15 2026)", async () => {
+    const fake = fakeVideo();
+    video = Object.assign(fake, { transcript: async () => [] });
+    const url = "https://www.youtube.com/watch?v=Wo0QwyFgkos";
+    const lines = await transcriptFor(url, { daysSinceMeeting: 9, spending: newSpending(800) });
+    expect(lines.length).toBe(2);
+    expect(fake.generated).toEqual([url]);
+    expect(rows[0]).toMatchObject({ status: "done" });
   });
 
   it("keeps a slow job and collects it on a later run without asking again", async () => {
