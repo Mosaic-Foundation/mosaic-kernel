@@ -2889,6 +2889,42 @@
   margin-top: var(--space-2);
 }
 
+.input-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.input-reply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-target);
+  min-width: var(--tap-target);
+  padding: var(--space-1) var(--space-2);
+  /* A full-size tap target that doesn't make the byline row taller. */
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-end: calc(-1 * var(--space-2));
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.input-reply-btn:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.input-reply-btn:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+}
+
 .input-reply-form {
   margin-top: var(--space-3);
 }
