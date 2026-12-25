@@ -167,7 +167,7 @@ export default function CommunityInputPanel({ processId, config }: Props) {
     const hidden = !!input.moderation?.hidden;
     return (
             <div
-              className={`input-item${hidden ? " input-item-hidden" : ""}${input.reply_to ? " input-item-reply" : ""}`}
+              className={`input-item${hidden ? " input-item-hidden" : ""}${input.reply_to ? " input-item-reply" : ""}${input.author_is_creator && !hidden ? " input-item-by-author" : ""}`}
             >
               {hidden ? (
                 <p className="input-tombstone">
