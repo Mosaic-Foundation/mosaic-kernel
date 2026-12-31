@@ -111,6 +111,7 @@ const ADDED: Record<string, string> = {
   "GET /internal/fediverse/run": "the Fediverse job",
   "POST /admin/fediverse/run": "the Fediverse panel's Post now: the job's run for this hub, at once",
   "GET /roundup/issues/:id": "a roundup's public page (and /latest)",
+  "GET /roundup/issues/:id/image.png": "a roundup as an image: its link preview, or a tall one to post",
   "GET /admin/roundup": "the Roundup panel's latest roundup and settings",
   "GET /admin/roundup/issues/:id/share": "a roundup's text to paste and places to tick off, for admins",
   "POST /admin/roundup/issues/:id/shared": "tick a place off a roundup, or untick it",

@@ -40,12 +40,15 @@ import {
   openingLine,
   parsePlaces,
   periodLabel,
+  periodWords,
   PLACES_KEY,
   shareText,
+  tidySections,
   type Issue,
 } from "./build.js";
 import { makeRoundup, runRoundupJob, type JobDeps } from "./job.js";
 import { readyEmail, sendReadyEmail } from "./email.js";
+import { renderCard, type CardSize } from "./card.js";
 
 const ID = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -71,12 +74,28 @@ function textFor(issue: Issue): string {
   const s = settings();
   const hub = hubContext();
   return shareText({
-    sections: issue.sections,
+    sections: tidySections(issue.sections),
     opening: openingLine(s.opening, hub.name, s.interval),
     pageUrl: pageUrl(issue.id),
     origin: origin(),
     timeZone: hub.timeZone,
   });
+}
+
+/** "Dec 31, 2026" from a roundup's id (its local date). */
+function dateLabel(id: string): string {
+  const [y, m, d] = id.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/**
+ * A roundup's picture, as the API serves it: /api/roundup/issues/<id>/image.png.
+ * `v` changes when the roundup is made again that day, so Facebook and the
+ * rest fetch the new picture instead of their cached one.
+ */
+export function imagePath(issue: Pick<Issue, "id" | "published_at">, size: CardSize = "link"): string {
+  const v = Date.parse(issue.published_at) || 0;
+  return `/api/roundup/issues/${issue.id}/image.png?v=${v}${size === "post" ? "&size=post" : ""}`;
 }
 
 /** A roundup as its public page reads it. */
@@ -88,8 +107,12 @@ function publicView(issue: Issue) {
     period_to: issue.period_to,
     published_at: issue.published_at,
     period: periodLabel(issue.period_from, issue.period_to, hub.timeZone),
+    /** "this week", "these two weeks", "this month", as the hub runs Roundup now. */
+    period_words: periodWords(settings().interval),
+    /** Changes when the roundup is made again: the picture's ?v=. */
+    image_v: Date.parse(issue.published_at) || 0,
     time_zone: hub.timeZone,
-    sections: issue.sections,
+    sections: tidySections(issue.sections),
   };
 }
 
@@ -103,7 +126,7 @@ async function announce(issue: Issue): Promise<number> {
   const email = readyEmail({
     hubName: hub.name,
     pageUrl: pageUrl(issue.id),
-    sections: issue.sections,
+    sections: tidySections(issue.sections),
     shareText: textFor(issue),
     places: settings().places,
   });
@@ -122,6 +145,35 @@ function publicRouter(store: RoundupStore): Router {
       if (!issue) throw new NotFoundError("No roundup yet");
       res.setHeader("Cache-Control", "public, max-age=60");
       res.json(publicView(issue));
+    }),
+  );
+  // GET /roundup/issues/:id/image.png: the roundup as a picture, the link's
+  // preview (1200 x 630) or, with ?size=post, a tall one to post as a photo.
+  // Public: it shows what the page shows. Kept a day by browsers and
+  // crawlers; imagePath's ?v= changes when the roundup does.
+  r.get(
+    "/issues/:id/image.png",
+    route(async (req, res) => {
+      const id = String(req.params.id ?? "");
+      if (!ID.test(id)) throw new ValidationError("Not a roundup");
+      const issue = await store.issue(id);
+      if (!issue) throw new NotFoundError("No roundup here");
+      const size: CardSize = req.query.size === "post" ? "post" : "link";
+      const hub = hubContext();
+      const png = await renderCard(
+        {
+          hubName: hub.name,
+          domain: origin().replace(/^https?:\/\//, ""),
+          dateLabel: dateLabel(issue.id),
+          periodWords: periodWords(settings().interval),
+          sections: tidySections(issue.sections),
+        },
+        size,
+      );
+      res.setHeader("Content-Type", "image/png");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      if (size === "post") res.setHeader("Content-Disposition", `inline; filename="roundup-${issue.id}.png"`);
+      res.send(png);
     }),
   );
   return r;
@@ -188,7 +240,7 @@ function adminRouter(host: FeatureHost, store: RoundupStore): Router {
 
 const roundup: FeaturePackage = {
   name: "@civic-social/feature-roundup",
-  version: "0.1.0",
+  version: "0.2.0",
   displayName: "Roundup",
   manifest: ROUNDUP_MANIFEST,
   server(host: FeatureHost) {
@@ -197,7 +249,7 @@ const roundup: FeaturePackage = {
       routes: [{ path: "/roundup", router: publicRouter(store) }],
       adminRoutes: [{ path: "/roundup", router: adminRouter(host, store) }],
       // A roundup's link pasted into a Facebook group or Mastodon shows the
-      // roundup: its dates and what it lists, over the hub's banner.
+      // roundup: its dates and counts, over a picture of what it lists.
       shareMeta: {
         section: "roundup",
         async describe(id) {
@@ -207,7 +259,7 @@ const roundup: FeaturePackage = {
           return {
             title: `What's happening on ${hub.name}, ${periodLabel(issue.period_from, issue.period_to, hub.timeZone)}`,
             description: `${countsLine(issue.sections)}. See what's open and have your say.`,
-            image: null,
+            image: imagePath(issue),
           };
         },
       },

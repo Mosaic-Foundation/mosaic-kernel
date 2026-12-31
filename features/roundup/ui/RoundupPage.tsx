@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi } from "../../../ui/src/hooks/useApi";
-import { request } from "../../../ui/src/services/http";
+import { API_BASE, request } from "../../../ui/src/services/http";
 import { useHub } from "../../../ui/src/config/hub";
 import { useAuth } from "../../../ui/src/context/authState";
 import { useRequireAuth } from "../../../ui/src/hooks/useRequireAuth";
@@ -25,6 +25,8 @@ interface IssueView {
   id: string;
   period: string;
   published_at: string;
+  image_v: number;
+  period_words: string;
   time_zone: string;
   sections: { closing: Line[]; new: Line[]; results: Line[] };
 }
@@ -49,6 +51,27 @@ function ItemLink({ line }: { line: Line }) {
   return path ? <Link to={path}>{line.title}</Link> : <a href={line.url}>{line.title}</a>;
 }
 
+/**
+ * A line's pill colour: the hub's colour for that kind of item, as the feed
+ * wears it (feed-pill--type-<slug>). Roundups keep a word for what each line
+ * is, so the word picks the colour; anything else is the hub's plain colour.
+ */
+const PILL_SLUGS: Readonly<Record<string, string>> = {
+  Vote: "vote",
+  "Vote results": "vote",
+  Proposal: "proposal",
+  Conversation: "conversation",
+  "Conversation outcome": "conversation",
+  Project: "project",
+  "Word cloud": "wordcloud",
+  Announcement: "announcement",
+  "Meeting summary": "meeting",
+};
+
+function Pill({ label }: { label: string }) {
+  return <span className={`roundup-pill feed-pill--type-${PILL_SLUGS[label] ?? "generic"}`}>{label}</span>;
+}
+
 function Part({ title, lines, timeZone, testId }: { title: string; lines: Line[]; timeZone: string; testId: string }) {
   if (lines.length === 0) return null;
   const until = (iso: string) => new Intl.DateTimeFormat(undefined, { timeZone, weekday: "short", month: "short", day: "numeric" }).format(new Date(iso));
@@ -58,8 +81,11 @@ function Part({ title, lines, timeZone, testId }: { title: string; lines: Line[]
       <ul className="roundup-list">
         {lines.map((l) => (
           <li key={l.url}>
-            <span className="roundup-pill">{l.label}</span> <ItemLink line={l} />
-            {l.closes_at && <span className="roundup-until"> until {until(l.closes_at)}</span>}
+            <Pill label={l.label} />
+            <span className="roundup-item">
+              <ItemLink line={l} />
+              {l.closes_at && <span className="roundup-until">Until {until(l.closes_at)}</span>}
+            </span>
           </li>
         ))}
       </ul>
@@ -67,7 +93,8 @@ function Part({ title, lines, timeZone, testId }: { title: string; lines: Line[]
   );
 }
 
-function AdminTools({ id }: { id: string }) {
+function AdminTools({ id, imageV }: { id: string; imageV: number }) {
+  const image = `${API_BASE}/roundup/issues/${encodeURIComponent(id)}/image.png?v=${imageV}&size=post`;
   const share = useApi(`roundup/share/${id}`, () => request<ShareView>("GET", `/admin/roundup/issues/${encodeURIComponent(id)}/share`));
   const [text, setText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -106,6 +133,18 @@ function AdminTools({ id }: { id: string }) {
           {copied ? "Copied" : "Copy text"}
         </button>
       </p>
+      <h3>Or post it as an image</h3>
+      <p className="form-hint">
+        This image lists the roundup. Download it, post it as a photo, and put the roundup's link in the post so people can tap through. The roundup's link shows a wide version of it on its own.
+      </p>
+      <a href={image} target="_blank" rel="noopener noreferrer" className="roundup-image-link">
+        <img src={image} alt="This roundup as an image" className="roundup-image" width={1080} height={1350} loading="lazy" />
+      </a>
+      <p>
+        <a href={image} download={`roundup-${id}.png`} className="btn-secondary btn-sm" data-testid="roundup-download-image">
+          Download image
+        </a>
+      </p>
       {s.places.length > 0 ? (
         <ul className="roundup-places" data-testid="roundup-places">
           {s.places.map((p) => (
@@ -141,9 +180,17 @@ export default function RoundupPage() {
   const { requireAuth, showAuthModal, closeAuthModal, handleAuthComplete } = useRequireAuth();
   const view = useApi(`roundup/issue/${which}`, () => request<IssueView>("GET", `/roundup/issues/${encodeURIComponent(which)}`));
   const r = view.data;
+  const words = r?.period_words ?? "this week";
   return (
     <div className="page roundup-page" data-testid="roundup-page">
-      <h1>What's happening on {hub.name}</h1>
+      <header className="roundup-hero">
+        <p className="roundup-eyebrow">
+          {hub.name}
+          {r ? ` · ${r.period}` : ""}
+        </p>
+        <h1>What's happening {words}</h1>
+        <p className="roundup-sub">Tap anything below to see it and have your say.</p>
+      </header>
       {view.error && (
         <p className="form-error">
           {which === "latest" ? "There's no roundup yet." : "This roundup isn't here."} <Link to="/">See what's on the hub now.</Link>
@@ -151,20 +198,23 @@ export default function RoundupPage() {
       )}
       {r && (
         <>
-          <p className="admin-page-description">{r.period}</p>
-          <Part title="Closing soon" lines={r.sections.closing} timeZone={r.time_zone} testId="roundup-closing" />
-          <Part title="New" lines={r.sections.new} timeZone={r.time_zone} testId="roundup-new" />
-          <Part title="Results" lines={r.sections.results} timeZone={r.time_zone} testId="roundup-results" />
+          <div className="roundup-card">
+            <Part title="Closing soon" lines={r.sections.closing} timeZone={r.time_zone} testId="roundup-closing" />
+            <Part title={`New ${words}`} lines={r.sections.new} timeZone={r.time_zone} testId="roundup-new" />
+            <Part title="Results" lines={r.sections.results} timeZone={r.time_zone} testId="roundup-results" />
+          </div>
           {!user && (
             <div className="roundup-join" data-testid="roundup-join">
-              <p>Not a member yet? Joining is free and takes a minute.</p>
+              <p>Not a member yet? Joining is free and takes less than a minute.</p>
               <button type="button" className="btn-primary" onClick={() => requireAuth(() => undefined)}>
                 Join {hub.name}
               </button>
             </div>
           )}
-          <ShareButton title={`What's happening on ${hub.name}`} url={`${window.location.origin}/roundup/${r.id}`} />
-          {isAdmin && <AdminTools id={r.id} />}
+          <div className="roundup-share">
+            <ShareButton title={`What's happening on ${hub.name}`} url={`${window.location.origin}/roundup/${r.id}`} />
+          </div>
+          {isAdmin && <AdminTools id={r.id} imageV={r.image_v} />}
         </>
       )}
       {showAuthModal && <AuthModal onComplete={handleAuthComplete} onDismiss={closeAuthModal} />}

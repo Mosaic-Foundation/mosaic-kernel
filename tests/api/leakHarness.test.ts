@@ -519,6 +519,7 @@ const GET_PLAN: Record<string, Plan> = {
   // Roundup (2026-12-18): ids are a hub's local dates, so Floyd's ids are refused
   // outright; off on Athens and Floyd here, so 404 too. tests/unit/roundup walks the logic.
   "GET /roundup/issues/:id": {},
+  "GET /roundup/issues/:id/image.png": { query: ["", "?size=post"] },
   "GET /admin/roundup/": {},
   "GET /admin/roundup/issues/:id/share": {},
   "GET /\\.well-known/civic.json": {},
