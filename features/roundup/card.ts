@@ -89,8 +89,8 @@ export function titleLines(title: string, size: CardSize): number {
 }
 
 /**
- * Which lines fit, part by part in the page's order (closing soon, new,
- * results), and how many are left over for "and N more". Each line is
+ * Which lines fit, part by part in the page's order (closing soon, still
+ * open, new, results), and how many are left over for "and N more". Each line is
  * shown whole or not at all, and once one doesn't fit the rest go to
  * "and N more" too, so the list keeps the page's order.
  */
@@ -98,6 +98,7 @@ export function cardParts(sections: RoundupSections, periodWords: string, size: 
   const L = LAYOUT[size];
   const all: CardPart[] = [
     { heading: "Closing soon", lines: sections.closing },
+    { heading: "Still open", lines: sections.open ?? [] },
     { heading: `New ${periodWords}`, lines: sections.new },
     { heading: "Results", lines: sections.results },
   ].filter((p) => p.lines.length > 0);

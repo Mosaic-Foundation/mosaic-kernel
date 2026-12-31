@@ -15,6 +15,8 @@ import {
   periodStart,
   roundupDue,
   ROUNDUP_KINDS,
+  STILL_OPEN_MAX,
+  STILL_OPEN_TYPES,
   type Day,
   type Interval,
   type Issue,
@@ -22,7 +24,7 @@ import {
 import type { RoundupStore } from "./store.js";
 
 export interface JobDeps {
-  host: Pick<FeatureHost, "publicActivity" | "closingSoon">;
+  host: Pick<FeatureHost, "publicActivity" | "closingSoon" | "openItems">;
   store: RoundupStore;
   timeZone: string;
   interval: Interval;
@@ -50,11 +52,13 @@ export async function makeRoundup(deps: JobDeps, now: Date): Promise<Issue | nul
   // A second one on the same day replaces the first, and covers its period.
   const lastTo = last && last.id !== id ? last.period_to : (await previousTo(deps.store, id)) ?? null;
   const from = periodStart(deps.interval, now, lastTo);
-  const [activity, closing] = await Promise.all([
+  const [activity, closing, open] = await Promise.all([
     activitySince(deps.host, from),
     deps.host.closingSoon(closingWindowMs(deps.interval)),
+    // More than the cap: some are already listed as closing soon or new.
+    deps.host.openItems(STILL_OPEN_TYPES, STILL_OPEN_MAX * 3),
   ]);
-  const sections = buildSections(activity, closing);
+  const sections = buildSections(activity, closing, open);
   if (isEmpty(sections)) return null;
   const issue: Issue = { id, period_from: from, period_to: now.toISOString(), published_at: now.toISOString(), sections, shared: {} };
   await deps.store.save(issue);

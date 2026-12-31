@@ -9,8 +9,12 @@ const many = (n: number, label = "Proposal") => Array.from({ length: n }, (_, i)
 
 describe("which lines the image shows", () => {
   it("keeps the page's order and labels the parts", () => {
-    const { parts, more } = cardParts({ closing: [L("Vote", "A")], new: [L("Proposal", "B")], results: [L("Outcome", "C")] }, "this week", "post");
-    expect(parts.map((p) => p.heading)).toEqual(["Closing soon", "New this week", "Results"]);
+    const { parts, more } = cardParts(
+      { closing: [L("Vote", "A")], open: [L("Project", "D")], new: [L("Proposal", "B")], results: [L("Outcome", "C")] },
+      "this week",
+      "post",
+    );
+    expect(parts.map((p) => p.heading)).toEqual(["Closing soon", "Still open", "New this week", "Results"]);
     expect(more).toBe(0);
   });
 

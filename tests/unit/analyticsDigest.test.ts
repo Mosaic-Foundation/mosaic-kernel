@@ -21,6 +21,9 @@ const untouchable: FeatureHost = {
   closingSoon: () => {
     throw new Error("the line read what closes soon on a day it says nothing");
   },
+  openItems: () => {
+    throw new Error("the line read the open items on a day it says nothing");
+  },
   publicActivity: () => {
     throw new Error("the line read the public activity on a day it says nothing");
   },

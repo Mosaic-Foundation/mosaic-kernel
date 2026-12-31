@@ -339,6 +339,7 @@ export { guardPublicForm } from "../services/botDefense.js";
 export type {
   ActorCountPlan,
   ClosingSoonItem,
+  OpenItem,
   DayCount,
   EventLogReader,
   EventPair,

@@ -39,6 +39,22 @@ export interface ClosingSoonItem {
 }
 
 /**
+ * One open item on the hub (FeatureHost.openItems): anything people can still
+ * take part in, as anyone may see it. Never a sample.
+ */
+export interface OpenItem {
+  process_id: string;
+  type: string;
+  /** Its type's one word ("Proposal"). */
+  type_label: string;
+  title: string;
+  /** When it opened, ISO. */
+  created_at: string;
+  /** Its page on the hub, absolute. */
+  url: string;
+}
+
+/**
  * A link preview a feature gives for one of its own public pages
  * (FeatureServer.shareMeta): what a crawler sees for /<section>/<id>.
  */
@@ -210,6 +226,12 @@ export interface FeatureHost {
    * Only what anyone may see; never sample content.
    */
   closingSoon(withinMs: number): Promise<ClosingSoonItem[]>;
+  /**
+   * The open ("active") items of these process types on the hub in scope,
+   * newest first, at most `limit`: whose plugin is on, public (nothing
+   * archived, under review or restricted), never sample content.
+   */
+  openItems(types: readonly string[], limit: number): Promise<OpenItem[]>;
   /**
    * Take one attempt against each limit, shared by every server instance
    * (src/db/rateLimit.ts); the first limit already reached, or null.

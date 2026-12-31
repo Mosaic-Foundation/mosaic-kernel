@@ -1,6 +1,6 @@
 {
   "name": "@civic-social/feature-roundup",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Roundup: a regular public page of what's happening on the hub (closing soon, new, results), with text ready to paste into Facebook groups and other places, and an email to admins when one is ready. A hub feature built as a plugin package is; it depends on no other plugin.",
