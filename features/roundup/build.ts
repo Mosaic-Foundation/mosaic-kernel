@@ -1,14 +1,19 @@
 // What a roundup says, and when one is due. Pure: no database, no clock of
 // its own, so the tests can hold every rule.
 //
-// WHAT IT LISTS (plan of 2026-12-18, Adam). Three parts, in this order:
+// WHAT IT LISTS (plan of 2026-12-18, Adam; "Still open" Adam, 2026-12-31).
+// Four parts, in this order:
 //   1. Closing soon: open items whose deadline falls before the next roundup
 //      (at most two weeks ahead), earliest first. What needs people now.
-//   2. New: what opened in the period (a vote, proposal, project, word cloud,
+//   2. Still open: what people can still take part in (a vote, proposal,
+//      project, word cloud, conversation) that isn't in part 1 or 3, newest
+//      first, at most STILL_OPEN_MAX.
+//   3. New: what opened in the period (a vote, proposal, project, word cloud,
 //      conversation, event, announcement) and isn't already in part 1.
-//   3. Results: what was decided in the period (a vote's results, a
+//   4. Results: what was decided in the period (a vote's results, a
 //      conversation's outcome, a brief, a published meeting summary).
-// From the hub's own public feed (the host's publicActivity and closingSoon):
+// Still open alone never makes a roundup: a quiet period makes none.
+// From the hub's own public feed (the host's publicActivity, closingSoon and openItems):
 // never sample content, never who took part, never anything not public. News
 // synced from other sites is left out: it is the hub's neighbours' news, not
 // something to take part in.
@@ -17,7 +22,7 @@
 // morning, hub time; weekly, every two weeks or monthly. A period with
 // nothing in it makes no roundup, so a group never sees an empty one.
 
-import type { ClosingSoonItem, PublicActivityItem } from "../../src/sdk/index.js";
+import type { ClosingSoonItem, OpenItem, PublicActivityItem } from "../../src/sdk/index.js";
 
 export const INTERVAL_KEY = "plugin.roundup.interval";
 export const DAY_KEY = "plugin.roundup.day";
@@ -38,6 +43,17 @@ export const ROUNDUP_HOUR = 8;
 export const TEXT_SHOWN = 5;
 /** Lines a part keeps at most (the page shows them all). */
 export const KEPT = 30;
+
+/** The most lines "Still open" keeps (Adam, 2026-12-31: "cap it"). */
+export const STILL_OPEN_MAX = 10;
+/** The process types "Still open" lists: things people take part in. */
+export const STILL_OPEN_TYPES: readonly string[] = [
+  "civic.vote",
+  "civic.proposal",
+  "civic.project",
+  "civic.wordcloud",
+  "civic.polis_deliberation",
+];
 
 /** Days between roundups, and the least gap the job allows before the next. */
 const INTERVAL_DAYS: Record<Interval, { days: number; gap: number; words: string }> = {
@@ -100,6 +116,8 @@ export interface RoundupLine {
 
 export interface RoundupSections {
   closing: RoundupLine[];
+  /** Missing on roundups made before 0.3.0. */
+  open?: RoundupLine[];
   new: RoundupLine[];
   results: RoundupLine[];
 }
@@ -201,15 +219,20 @@ export function tidyTitle(title: string, label: string): string {
 /** Every line's title tidied: for roundups saved before tidyTitle, as they are read. */
 export function tidySections(s: RoundupSections): RoundupSections {
   const tidy = (lines: RoundupLine[]) => lines.map((l) => ({ ...l, title: tidyTitle(l.title, l.label) }));
-  return { closing: tidy(s.closing), new: tidy(s.new), results: tidy(s.results) };
+  return { closing: tidy(s.closing), open: tidy(s.open ?? []), new: tidy(s.new), results: tidy(s.results) };
 }
 
 /**
- * The three parts from what happened in the period (`activity`, oldest
- * first as the host gives it) and what closes soon. An item is listed once:
- * closing soon wins over new; the newest result of a process stands.
+ * The four parts from what happened in the period (`activity`, oldest
+ * first as the host gives it), what closes soon and what is open. An item is
+ * listed once: closing soon wins over new, new over still open; the newest
+ * result of a process stands.
  */
-export function buildSections(activity: readonly PublicActivityItem[], closing: readonly ClosingSoonItem[]): RoundupSections {
+export function buildSections(
+  activity: readonly PublicActivityItem[],
+  closing: readonly ClosingSoonItem[],
+  open: readonly OpenItem[] = [],
+): RoundupSections {
   const closingIds = new Set(closing.map((c) => c.process_id));
   const out: RoundupSections = {
     closing: closing.slice(0, KEPT).map((c) => ({ title: tidyTitle(c.title, c.type_label), label: c.type_label, url: c.url, closes_at: c.closes_at })),
@@ -235,7 +258,15 @@ export function buildSections(activity: readonly PublicActivityItem[], closing: 
   // Newest first was for "the newest stands"; a reader takes them in order.
   out.new = out.new.reverse().slice(-KEPT);
   out.results = out.results.reverse().slice(-KEPT);
-  return out;
+  const stillOpen: RoundupLine[] = [];
+  const seenOpen = new Set<string>();
+  for (const o of open) {
+    if (closingIds.has(o.process_id) || seenNew.has(o.process_id) || seenOpen.has(o.process_id) || !o.title.trim()) continue;
+    seenOpen.add(o.process_id);
+    stillOpen.push({ title: tidyTitle(o.title, o.type_label), label: o.type_label, url: o.url });
+    if (stillOpen.length >= STILL_OPEN_MAX) break;
+  }
+  return { closing: out.closing, open: stillOpen, new: out.new, results: out.results };
 }
 
 export function isEmpty(s: RoundupSections): boolean {
@@ -253,10 +284,11 @@ export function periodLabel(from: string, to: string, timeZone: string): string 
   return `${f.format(new Date(from))} – ${f.format(new Date(to))}`;
 }
 
-/** "2 closing soon, 5 new, 3 results": a link preview's description. */
+/** "2 closing soon, 4 still open, 5 new, 3 results": a link preview's description. */
 export function countsLine(s: RoundupSections): string {
   const parts: string[] = [];
   if (s.closing.length) parts.push(`${s.closing.length} closing soon`);
+  if (s.open?.length) parts.push(`${s.open.length} still open`);
   if (s.new.length) parts.push(`${s.new.length} new`);
   if (s.results.length) parts.push(s.results.length === 1 ? "1 result" : `${s.results.length} results`);
   return parts.join(", ");
@@ -336,6 +368,7 @@ export function shareText(opts: { sections: RoundupSections; opening: string; pa
   const { sections: s } = opts;
   const blocks: string[] = [opts.opening];
   if (s.closing.length) blocks.push(["Closing soon", ...partLines(s.closing, opts.timeZone, true)].join("\n"));
+  if (s.open?.length) blocks.push(["Still open", ...partLines(s.open, opts.timeZone, false)].join("\n"));
   if (s.new.length) blocks.push(["New", ...partLines(s.new, opts.timeZone, false)].join("\n"));
   if (s.results.length) blocks.push(["Results", ...partLines(s.results, opts.timeZone, false)].join("\n"));
   blocks.push(`See it all and have your say: ${opts.pageUrl}`);

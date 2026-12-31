@@ -1,5 +1,5 @@
 // A roundup's public page (/roundup/:id, and /roundup for the latest): what
-// is closing soon, what is new and what was decided, each linking to its
+// is closing soon, what is still open, what is new and what was decided, each linking to its
 // page; a Share button; and for anyone not yet a member, that joining is
 // easy. Admins also see the text to paste and the places to tick off.
 
@@ -28,7 +28,7 @@ interface IssueView {
   image_v: number;
   period_words: string;
   time_zone: string;
-  sections: { closing: Line[]; new: Line[]; results: Line[] };
+  sections: { closing: Line[]; open?: Line[]; new: Line[]; results: Line[] };
 }
 
 interface ShareView {
@@ -200,6 +200,7 @@ export default function RoundupPage() {
         <>
           <div className="roundup-card">
             <Part title="Closing soon" lines={r.sections.closing} timeZone={r.time_zone} testId="roundup-closing" />
+            <Part title="Still open" lines={r.sections.open ?? []} timeZone={r.time_zone} testId="roundup-open" />
             <Part title={`New ${words}`} lines={r.sections.new} timeZone={r.time_zone} testId="roundup-new" />
             <Part title="Results" lines={r.sections.results} timeZone={r.time_zone} testId="roundup-results" />
           </div>

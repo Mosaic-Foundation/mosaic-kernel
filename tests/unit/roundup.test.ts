@@ -4,7 +4,7 @@
 // same whether Fediverse, or any other, is on or off.
 
 import { describe, expect, it } from "vitest";
-import type { ClosingSoonItem, PublicActivityItem } from "../../src/sdk/index.js";
+import type { ClosingSoonItem, OpenItem, PublicActivityItem } from "../../src/sdk/index.js";
 import {
   buildSections,
   countsLine,
@@ -17,6 +17,7 @@ import {
   roundupDue,
   shareText,
   TEXT_SHOWN,
+  tidySections,
 } from "../../features/roundup/build.js";
 import { readyEmail } from "../../features/roundup/email.js";
 import { makeRoundup, runRoundupJob, type JobDeps } from "../../features/roundup/job.js";
@@ -53,6 +54,10 @@ function closing(id: string, title: string, at = "2026-12-22T22:00:00Z"): Closin
   return { process_id: id, type: "civic.vote", type_label: "Vote", title, closes_at: at, url: `${HUB}/vote/${id}` };
 }
 
+function openItem(id: string, title: string, label = "Proposal"): OpenItem {
+  return { process_id: id, type: "civic.proposal", type_label: label, title, created_at: "2026-11-01T12:00:00Z", url: `${HUB}/proposals/${id}` };
+}
+
 describe("what a roundup lists", () => {
   it("puts closing soon first, then new, then results, each item once", () => {
     const s = buildSections(
@@ -78,6 +83,30 @@ describe("what a roundup lists", () => {
       [],
     );
     expect(isEmpty(s)).toBe(true);
+  });
+
+  it("lists what is still open after closing soon, without repeating closing soon or new, at most 10", () => {
+    const s = buildSections(
+      [item("proposal", "Crosswalk on Main", { process_id: "p_walk" })],
+      [closing("p_lib", "Library hours")],
+      [
+        openItem("p_walk", "Crosswalk on Main"),
+        openItem("p_lib", "Library hours", "Vote"),
+        openItem("p_trail", "Trail clean-up", "Project"),
+        ...Array.from({ length: 12 }, (_, i) => openItem(`p_${i}`, `Idea ${i}`)),
+      ],
+    );
+    expect(s.open?.map((l) => l.title)).toEqual(["Trail clean-up", ...Array.from({ length: 9 }, (_, i) => `Idea ${i}`)]);
+    expect(s.open?.[0]).toEqual({ title: "Trail clean-up", label: "Project", url: `${HUB}/proposals/p_trail` });
+    expect(countsLine(s)).toBe("1 closing soon, 10 still open, 1 new");
+  });
+
+  it("makes no roundup from still open alone", () => {
+    expect(isEmpty(buildSections([], [], [openItem("p_a", "A")]))).toBe(true);
+  });
+
+  it("reads a roundup saved before Still open", () => {
+    expect(tidySections({ closing: [], new: [], results: [] }).open).toEqual([]);
   });
 
   it("says its counts in plain words", () => {
@@ -190,6 +219,7 @@ describe("the job", () => {
       host: {
         publicActivity: async () => ({ items: activity, cursor: null }),
         closingSoon: async () => soon,
+        openItems: async () => [openItem("p_old", "Trail clean-up", "Project")],
       },
       store: memoryStore(),
       timeZone: TZ,
@@ -209,6 +239,7 @@ describe("the job", () => {
     expect(await runRoundupJob(d, thu9)).toEqual({ made: true, id: "2026-12-17", emailed: 1 });
     expect(await runRoundupJob(d, new Date("2026-12-17T15:00:00Z"))).toEqual({ made: false, skipped: "not due" });
     expect(d.sent).toEqual(["2026-12-17"]);
+    expect(d.store.all[0].sections.open?.map((l) => l.title)).toEqual(["Trail clean-up"]);
   });
 
   it("makes nothing, and sends nothing, when nothing happened", async () => {

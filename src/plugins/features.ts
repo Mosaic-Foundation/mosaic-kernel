@@ -19,12 +19,16 @@ import type { RequestHandler, Router } from "express";
 import { getAllSettings, isPluginEnabledSync } from "../services/hubSettings.js";
 import { publicActivitySince } from "../services/publicActivity.js";
 import { readClosingSoon } from "../services/closingSoon.js";
-import { getManifest } from "../processes/registry.js";
+import { getManifest, processDetailPath } from "../processes/registry.js";
+import { openProcessRows } from "../services/processRows.js";
+import { isProcessTypeEnabled } from "../services/pluginGate.js";
+import { getHiddenProcessIds } from "../services/processService.js";
 import { uiBaseUrl } from "../utils/baseUrl.js";
 import { takeRateLimit } from "../db/rateLimit.js";
 import type {
   ActorCountPlan,
   ClosingSoonItem,
+  OpenItem,
   FeatureShareMeta,
   DayCount,
   EventLogReader,
@@ -140,6 +144,29 @@ async function closingSoon(withinMs: number): Promise<ClosingSoonItem[]> {
     }));
 }
 
+/** Open processes read for a feature's list, at most. */
+const OPEN_ITEMS_MAX = 100;
+
+/** The hub in scope's open, public items of these types, newest first (no samples, absolute pages). */
+async function openItems(types: readonly string[], limit: number): Promise<OpenItem[]> {
+  const on = types.filter((t) => getManifest(t) && isProcessTypeEnabled(t));
+  const max = Math.min(Math.max(0, Math.floor(limit)), OPEN_ITEMS_MAX);
+  if (on.length === 0 || max === 0) return [];
+  const [rows, hidden] = await Promise.all([openProcessRows(on, OPEN_ITEMS_MAX), getHiddenProcessIds()]);
+  const origin = uiBaseUrl().replace(/\/$/, "");
+  return rows
+    .filter((r) => !(r.is_sample && !r.added_in_demo) && !hidden.has(r.id) && r.title?.trim())
+    .slice(0, max)
+    .map((r) => ({
+      process_id: r.id,
+      type: r.type,
+      type_label: getManifest(r.type)?.descriptor.display.label ?? r.type,
+      title: r.title,
+      created_at: r.created_at ?? "",
+      url: `${origin}${processDetailPath(r.type, r.id)}`,
+    }));
+}
+
 interface LoadedFeature {
   pkg: FeaturePackage;
   server: FeatureServer;
@@ -157,6 +184,7 @@ function load(): LoadedFeature[] {
         launchedAt,
         publicActivity: publicActivitySince,
         closingSoon,
+        openItems,
         rateLimit: (checks) => takeRateLimit(checks),
         switchedOnAt: async () => {
           const row = (await getAllSettings(currentHubId()))[`plugin.${pkg.manifest.feature}.enabled`];
