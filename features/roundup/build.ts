@@ -180,6 +180,31 @@ function backdated(item: PublicActivityItem): boolean {
 }
 
 /**
+ * A line's title as a reader wants it: without the kind's own word in front
+ * (a meeting summary is titled "Meeting summary: 2026-12-03", and its pill
+ * already says so), and a bare date written out ("Meeting on Dec 3, 2026").
+ */
+export function tidyTitle(title: string, label: string): string {
+  let t = title.trim();
+  const prefix = `${label}:`;
+  if (t.toLowerCase().startsWith(prefix.toLowerCase())) t = t.slice(prefix.length).trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (iso) {
+    const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(
+      new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))),
+    );
+    t = label === "Meeting summary" ? `Meeting on ${day}` : day;
+  }
+  return t || title.trim();
+}
+
+/** Every line's title tidied: for roundups saved before tidyTitle, as they are read. */
+export function tidySections(s: RoundupSections): RoundupSections {
+  const tidy = (lines: RoundupLine[]) => lines.map((l) => ({ ...l, title: tidyTitle(l.title, l.label) }));
+  return { closing: tidy(s.closing), new: tidy(s.new), results: tidy(s.results) };
+}
+
+/**
  * The three parts from what happened in the period (`activity`, oldest
  * first as the host gives it) and what closes soon. An item is listed once:
  * closing soon wins over new; the newest result of a process stands.
@@ -187,7 +212,7 @@ function backdated(item: PublicActivityItem): boolean {
 export function buildSections(activity: readonly PublicActivityItem[], closing: readonly ClosingSoonItem[]): RoundupSections {
   const closingIds = new Set(closing.map((c) => c.process_id));
   const out: RoundupSections = {
-    closing: closing.slice(0, KEPT).map((c) => ({ title: c.title, label: c.type_label, url: c.url, closes_at: c.closes_at })),
+    closing: closing.slice(0, KEPT).map((c) => ({ title: tidyTitle(c.title, c.type_label), label: c.type_label, url: c.url, closes_at: c.closes_at })),
     new: [],
     results: [],
   };
@@ -195,7 +220,8 @@ export function buildSections(activity: readonly PublicActivityItem[], closing: 
   const seenResult = new Set<string>();
   for (const item of [...activity].reverse()) {
     if (backdated(item) || !item.title.trim()) continue;
-    const line: RoundupLine = { title: item.title, label: KIND_LABELS[item.kind] ?? item.pill, url: item.url };
+    const label = KIND_LABELS[item.kind] ?? item.pill;
+    const line: RoundupLine = { title: tidyTitle(item.title, label), label, url: item.url };
     if (OPENING_KINDS.has(item.kind)) {
       if (closingIds.has(item.process_id) || seenNew.has(item.process_id)) continue;
       seenNew.add(item.process_id);
