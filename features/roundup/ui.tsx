@@ -40,7 +40,7 @@ const roundupUi: FeatureUi = {
         k="plugin.roundup.interval"
         label="How often"
         labels={INTERVAL_LABELS}
-        hint="A roundup lists what's closing soon, what's new and what was decided since the last one. When nothing happened, there's no roundup."
+        hint="A roundup lists what's closing soon, what's still open, what's new and what was decided since the last one. When there's none of that, there's no roundup."
       />
       <ChoiceField
         f={f}

@@ -12,7 +12,8 @@
 //      conversation, event, announcement) and isn't already in part 1.
 //   4. Results: what was decided in the period (a vote's results, a
 //      conversation's outcome, a brief, a published meeting summary).
-// Still open alone never makes a roundup: a quiet period makes none.
+// A roundup is made when any part has something, Still open too (Adam,
+// 2027-01-01: Make one now on a quiet week found nothing to list).
 // From the hub's own public feed (the host's publicActivity, closingSoon and openItems):
 // never sample content, never who took part, never anything not public. News
 // synced from other sites is left out: it is the hub's neighbours' news, not
@@ -270,7 +271,7 @@ export function buildSections(
 }
 
 export function isEmpty(s: RoundupSections): boolean {
-  return s.closing.length === 0 && s.new.length === 0 && s.results.length === 0;
+  return s.closing.length === 0 && (s.open?.length ?? 0) === 0 && s.new.length === 0 && s.results.length === 0;
 }
 
 /** "Thu, Dec 24" in the hub's time zone. */
