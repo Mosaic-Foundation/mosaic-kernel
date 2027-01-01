@@ -26,7 +26,7 @@ export default function RoundupStatus({ on }: { on: boolean }) {
     setRan(null);
     try {
       const r = await request<{ made: boolean; url?: string }>("POST", "/admin/roundup/run");
-      setRan(r.made ? { text: "Done.", url: r.url } : { text: "Nothing to list yet: nothing is closing soon, new or decided since the last roundup." });
+      setRan(r.made ? { text: "Done.", url: r.url } : { text: "Nothing to list yet: nothing is open, new or decided since the last roundup." });
       void status.reload();
     } catch (err) {
       setRan({ text: err instanceof Error ? err.message : "It couldn't run just now." });

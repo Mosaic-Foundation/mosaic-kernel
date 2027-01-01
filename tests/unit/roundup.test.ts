@@ -101,8 +101,9 @@ describe("what a roundup lists", () => {
     expect(countsLine(s)).toBe("1 closing soon, 10 still open, 1 new");
   });
 
-  it("makes no roundup from still open alone", () => {
-    expect(isEmpty(buildSections([], [], [openItem("p_a", "A")]))).toBe(true);
+  it("makes a roundup from still open alone", () => {
+    expect(isEmpty(buildSections([], [], [openItem("p_a", "A")]))).toBe(false);
+    expect(isEmpty(buildSections([], [], []))).toBe(true);
   });
 
   it("reads a roundup saved before Still open", () => {
@@ -213,13 +214,13 @@ describe("the places to share it", () => {
 });
 
 describe("the job", () => {
-  function deps(activity: PublicActivityItem[], soon: ClosingSoonItem[] = []): JobDeps & { store: ReturnType<typeof memoryStore>; sent: string[] } {
+  function deps(activity: PublicActivityItem[], soon: ClosingSoonItem[] = [], open: OpenItem[] = []): JobDeps & { store: ReturnType<typeof memoryStore>; sent: string[] } {
     const sent: string[] = [];
     return {
       host: {
         publicActivity: async () => ({ items: activity, cursor: null }),
         closingSoon: async () => soon,
-        openItems: async () => [openItem("p_old", "Trail clean-up", "Project")],
+        openItems: async () => open,
       },
       store: memoryStore(),
       timeZone: TZ,
@@ -235,7 +236,7 @@ describe("the job", () => {
   const thu9 = new Date("2026-12-17T14:00:00Z");
 
   it("makes the roundup on its day and emails the admins once", async () => {
-    const d = deps([item("proposal", "Crosswalk")]);
+    const d = deps([item("proposal", "Crosswalk")], [], [openItem("p_old", "Trail clean-up", "Project")]);
     expect(await runRoundupJob(d, thu9)).toEqual({ made: true, id: "2026-12-17", emailed: 1 });
     expect(await runRoundupJob(d, new Date("2026-12-17T15:00:00Z"))).toEqual({ made: false, skipped: "not due" });
     expect(d.sent).toEqual(["2026-12-17"]);

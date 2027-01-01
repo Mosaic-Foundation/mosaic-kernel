@@ -240,7 +240,7 @@ function adminRouter(host: FeatureHost, store: RoundupStore): Router {
 
 const roundup: FeaturePackage = {
   name: "@civic-social/feature-roundup",
-  version: "0.3.0",
+  version: "0.3.1",
   displayName: "Roundup",
   manifest: ROUNDUP_MANIFEST,
   server(host: FeatureHost) {
